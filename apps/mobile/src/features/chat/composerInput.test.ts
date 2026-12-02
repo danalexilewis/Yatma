@@ -41,6 +41,8 @@ describe("conversation command boundaries", () => {
       "/task Dentist",
       "/project Home",
       "/heading Work",
+      "/create-skill",
+      "/create-skill keep evenings free",
       "/list?",
       "https://example.test/list",
     ]) {

@@ -15,6 +15,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { TodayEntryRow } from "./TodayEntryRow";
 import type { useStackPlayer } from "../player/PlayerProvider";
 
+vi.mock("../task/TaskCover", () => ({ TaskCover: () => null }));
+vi.mock("expo-crypto", () => ({
+  CryptoDigestAlgorithm: { SHA256: "SHA-256" },
+  digestStringAsync: vi.fn().mockResolvedValue("test-hash"),
+}));
 vi.mock("react-native", async () => {
   const native = await vi.importActual<typeof import("react-native")>("react-native-web");
   // RN Web's test export completes animations immediately; exercise the fade lifecycle.

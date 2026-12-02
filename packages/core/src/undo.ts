@@ -1,7 +1,7 @@
 // Copyright (c) T3 Tools / MIT — adapted for Yatma
 import { compareEvents } from "./fold.ts";
 import type { Event, PageUpdatedEvent, ProjectUpdatedEvent, TaskUpdatedEvent } from "./events.ts";
-import type { ChatId, PageId, ProjectId, TaskId } from "./ids.ts";
+import type { ChatId, PageId, ProjectId, SkillId, TaskId } from "./ids.ts";
 import type { EventId } from "./ids.ts";
 import type {
   Chat,
@@ -10,6 +10,8 @@ import type {
   PageUpdatedFields,
   Project,
   ProjectUpdatedFields,
+  Skill,
+  SkillFields,
   Task,
   TaskUpdatedFields,
 } from "./schemas.ts";
@@ -37,6 +39,7 @@ export type Entities = {
   readonly tasks: ReadonlyMap<TaskId, Task>;
   readonly pages: ReadonlyMap<PageId, Page>;
   readonly chats: ReadonlyMap<ChatId, Chat>;
+  readonly skills?: ReadonlyMap<SkillId, Skill>;
 };
 
 export type UndoSkip = {
@@ -96,6 +99,17 @@ export type UndoRevert =
       readonly pageId: PageId;
       readonly set: { readonly deleted: true };
       readonly fromCreate: true;
+    }
+  | {
+      readonly type: "skill.saved";
+      readonly skillId: SkillId;
+      readonly name: string;
+      readonly description: string;
+      readonly body: string;
+    }
+  | {
+      readonly type: "skill.removed";
+      readonly skillId: SkillId;
     };
 
 export type UndoPlan = {
@@ -180,6 +194,7 @@ export function latestWritesFromEvents(events: readonly Event[]): LatestWrites {
             "quadrant",
             "position",
             "deleted",
+            "imageUrl",
           ],
           event.id,
         );
@@ -193,7 +208,7 @@ export function latestWritesFromEvents(events: readonly Event[]): LatestWrites {
         write(
           "project",
           event.projectId,
-          ["title", "color", "description", "targetDate", "bookmarks", "archived"],
+          ["title", "color", "description", "targetDate", "bookmarks", "imageUrl", "archived"],
           event.id,
         );
         break;
@@ -210,6 +225,12 @@ export function latestWritesFromEvents(events: readonly Event[]): LatestWrites {
         break;
       case "page.updated":
         write("page", event.pageId, Object.keys(event.set), event.id);
+        break;
+      case "skill.saved":
+        write("skill", event.skillId, ["name", "description", "body"], event.id);
+        break;
+      case "skill.removed":
+        write("skill", event.skillId, ["name", "description", "body"], event.id);
         break;
       case "chat.created":
         write("chat", event.chatId, ["projectId", "title", "summary", "headings"], event.id);
@@ -246,7 +267,7 @@ function readTaskField(task: Task, field: keyof TaskUpdatedFields): unknown {
   if (field === "priority" || field === "scheduledDate") return task[field] ?? null;
   if (field === "todos") return task.todos ?? [];
   if (field === "tags") return task.tags ?? [];
-  if (field === "estimateMinutes" || field === "place" || field === "mentalMode")
+  if (field === "estimateMinutes" || field === "place" || field === "mentalMode" || field === "imageUrl")
     return task[field] ?? null;
   return task[field as keyof Task];
 }
@@ -256,6 +277,7 @@ function readProjectField(project: Project, field: keyof ProjectUpdatedFields): 
   if (field === "description") return project.description ?? "";
   if (field === "targetDate") return project.targetDate ?? null;
   if (field === "bookmarks") return project.bookmarks ?? [];
+  if (field === "imageUrl") return project.imageUrl ?? null;
   return project[field as keyof Project];
 }
 
@@ -648,7 +670,65 @@ export function planUndo(
   );
   reverts.push(...planDailyUndo(batchEvents, currentEntities, latestWrites, skipped));
   reverts.push(...planReviewUndo(batchEvents, currentEntities, latestWrites, skipped));
+  reverts.push(...planSkillUndo(batchEvents, currentEntities, latestWrites, skipped));
   return { reverts, skipped };
+}
+
+/** Restore or remove a skill so the batch's first preimage is the live record again. */
+function planSkillUndo(
+  events: readonly Event[],
+  current: Entities,
+  latestWrites: LatestWrites | undefined,
+  skipped: UndoSkip[],
+): UndoRevert[] {
+  const aggregates = new Map<
+    SkillId,
+    {
+      firstPrev: SkillFields | null | undefined;
+      lastId: Event["id"];
+    }
+  >();
+  for (const event of events) {
+    if (event.type !== "skill.saved" && event.type !== "skill.removed") continue;
+    const existing = aggregates.get(event.skillId);
+    aggregates.set(event.skillId, {
+      firstPrev: existing === undefined ? event.prev : existing.firstPrev,
+      lastId: event.id,
+    });
+  }
+  const result: UndoRevert[] = [];
+  for (const [skillId, aggregate] of aggregates) {
+    if (aggregate.firstPrev === undefined) {
+      skipped.push({ entityId: skillId, field: "snapshot", reason: "missing_preimage" });
+      continue;
+    }
+    const latest = latestWrites?.get(`skill:${skillId}`);
+    if (latestWrites && latest) {
+      const changed = [...latest.values()].some((eventId) => eventId !== aggregate.lastId);
+      if (changed) {
+        skipped.push({ entityId: skillId, field: "snapshot", reason: "changed_since" });
+        continue;
+      }
+    }
+    const skill = current.skills?.get(skillId);
+    if (aggregate.firstPrev === null) {
+      if (skill) result.push({ type: "skill.removed", skillId });
+      continue;
+    }
+    const nameReused = [...(current.skills?.values() ?? [])].some(
+      (other) => other.id !== skillId && other.name === aggregate.firstPrev?.name,
+    );
+    if (nameReused) {
+      skipped.push({ entityId: skillId, field: "name", reason: "changed_since" });
+      continue;
+    }
+    result.push({
+      type: "skill.saved",
+      skillId,
+      ...aggregate.firstPrev,
+    });
+  }
+  return result;
 }
 
 function planDailyUndo(

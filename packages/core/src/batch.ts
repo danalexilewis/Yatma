@@ -8,17 +8,18 @@ import { planDailyCommand, taskTerminalDrafts } from "./dailyPolicy.ts";
 import { applyStackEvent, copyStackMaps } from "./stackFold.ts";
 import type { Event } from "./events.ts";
 import { Event as EventSchema } from "./events.ts";
-import type { BatchId, ChatId, EventId, PageId, ProjectId, TaskId } from "./ids.ts";
+import type { BatchId, ChatId, EventId, PageId, ProjectId, SkillId, TaskId } from "./ids.ts";
 import {
   ChatId as ChatIdSchema,
   PageId as PageIdSchema,
   ProjectId as ProjectIdSchema,
+  SkillId as SkillIdSchema,
   TaskId as TaskIdSchema,
 } from "./ids.ts";
 import { nextAt } from "./clock.ts";
 import type { Entities } from "./undo.ts";
 import { planCreate, planProjectCreate, planProjectUpdate, planUpdate } from "./rules.ts";
-import type { Actor, Chat, Page, Project, Task } from "./schemas.ts";
+import type { Actor, Chat, Page, Project, Skill, Task } from "./schemas.ts";
 import {
   ChatDeliverables,
   ChatMessageRole,
@@ -27,6 +28,9 @@ import {
   Reason,
   ProjectCreateInput,
   ProjectUpdateInput,
+  SkillBody,
+  SkillDescription,
+  SkillName,
   TaskCreateInput,
   TaskUpdateInput,
   TaskTags,
@@ -62,6 +66,12 @@ const ChatUpdateInput = Schema.Struct({
   summary: Schema.optional(Schema.NullOr(Schema.String)),
   headings: Schema.optional(TaskTags),
 });
+const SkillSaveInput = Schema.Struct({
+  name: SkillName,
+  description: SkillDescription,
+  body: SkillBody,
+  reason: Schema.optional(Reason),
+});
 const BatchCommandSchema = Schema.Union([
   DailyCommand,
   ReviewCommand,
@@ -96,6 +106,16 @@ const BatchCommandSchema = Schema.Union([
     role: ChatMessageRole,
     text: Schema.String,
     deliverables: Schema.optional(ChatDeliverables),
+  }),
+  Schema.Struct({
+    type: Schema.Literal("skill.save"),
+    skillId: SkillIdSchema,
+    input: SkillSaveInput,
+  }),
+  Schema.Struct({
+    type: Schema.Literal("skill.remove"),
+    skillId: SkillIdSchema,
+    reason: Schema.optional(Reason),
   }),
 ]);
 
@@ -138,6 +158,16 @@ export type BatchCommand =
       readonly role: "user" | "assistant" | "system";
       readonly text: string;
       readonly deliverables?: typeof ChatDeliverables.Type;
+    }
+  | {
+      readonly type: "skill.save";
+      readonly skillId: SkillId;
+      readonly input: typeof SkillSaveInput.Type;
+    }
+  | {
+      readonly type: "skill.remove";
+      readonly skillId: SkillId;
+      readonly reason?: string;
     };
 
 export type EventDraft = Event extends infer E
@@ -217,6 +247,7 @@ export function planBatch(
   const tasks = new Map(snapshot.tasks);
   const pages = new Map(snapshot.pages);
   const chats = new Map(snapshot.chats);
+  const skills = new Map(snapshot.skills);
   const stack = copyStackMaps(snapshot);
   const reviewItems = new Map(snapshot.reviewItems);
   const drafts: EventDraft[] = [];
@@ -233,7 +264,7 @@ export function planBatch(
     const reviewCommand = Schema.decodeUnknownOption(ReviewCommand)(command);
     if (Option.isSome(reviewCommand)) {
       const planned = planReviewCommand(
-        { projects, tasks, pages, chats, ...stack, reviewItems },
+        { projects, tasks, pages, chats, skills, ...stack, reviewItems },
         reviewCommand.value,
         context,
       );
@@ -254,7 +285,7 @@ export function planBatch(
     const dailyCommand = Schema.decodeUnknownOption(DailyCommand)(command);
     if (Option.isSome(dailyCommand)) {
       const planned = planDailyCommand(
-        { projects, tasks, pages, chats, ...stack },
+        { projects, tasks, pages, chats, skills, ...stack },
         dailyCommand.value,
         context,
       );
@@ -282,7 +313,7 @@ export function planBatch(
         drafts.push(draft);
         const staged = { ...draft, id: ZERO_ID, at: context.now ?? INVALID_AT } as Event;
         applyStackEvent(stack, staged);
-        stageEvent(staged, projects, tasks, pages, chats, context.actor);
+        stageEvent(staged, projects, tasks, pages, chats, skills, context.actor);
       }
       continue;
     }
@@ -329,6 +360,7 @@ export function planBatch(
           status: "todo",
           quadrant: null,
           position: planned.success.position,
+          ...(command.input.imageUrl !== undefined ? { imageUrl: command.input.imageUrl } : {}),
           ...(planned.success.reason ? { reason: planned.success.reason } : {}),
         };
         break;
@@ -384,7 +416,7 @@ export function planBatch(
               key,
               key === "deleted"
                 ? existing.deletedAt !== null
-                : key === "priority" || key === "scheduledDate"
+                : key === "priority" || key === "scheduledDate" || key === "imageUrl"
                   ? (existing[key] ?? null)
                   : key === "todos"
                     ? (existing.todos ?? [])
@@ -664,6 +696,72 @@ export function planBatch(
         } as Event;
         break;
       }
+      case "skill.save": {
+        if (context.actor.kind === "agent" && !command.input.reason?.trim())
+          return Result.fail(
+            failure("reason_required", index, "Agent commands require a reason", "input.reason"),
+          );
+        for (const skill of skills.values()) {
+          if (skill.id !== command.skillId && skill.name === command.input.name)
+            return Result.fail(
+              failure(
+                "entity_conflict",
+                index,
+                `A skill named ${command.input.name} already exists`,
+                "input.name",
+                skill.id,
+              ),
+            );
+        }
+        const current = skills.get(command.skillId);
+        if (
+          current &&
+          current.name === command.input.name &&
+          current.description === command.input.description &&
+          current.body === command.input.body
+        ) {
+          noops.push({ commandIndex: index, reason: "unchanged" });
+          break;
+        }
+        event = {
+          v: 1,
+          id: ZERO_ID,
+          at: INVALID_AT,
+          by: context.actor,
+          type: "skill.saved",
+          skillId: command.skillId,
+          name: command.input.name,
+          description: command.input.description,
+          body: command.input.body,
+          prev: current
+            ? { name: current.name, description: current.description, body: current.body }
+            : null,
+          ...(command.input.reason ? { reason: command.input.reason.trim() } : {}),
+        };
+        break;
+      }
+      case "skill.remove": {
+        const current = skills.get(command.skillId);
+        if (!current)
+          return Result.fail(
+            failure("missing_reference", index, "Skill does not exist", "skillId", command.skillId),
+          );
+        if (context.actor.kind === "agent" && !command.reason?.trim())
+          return Result.fail(
+            failure("reason_required", index, "Agent commands require a reason", "reason"),
+          );
+        event = {
+          v: 1,
+          id: ZERO_ID,
+          at: INVALID_AT,
+          by: context.actor,
+          type: "skill.removed",
+          skillId: command.skillId,
+          prev: { name: current.name, description: current.description, body: current.body },
+          ...(command.reason ? { reason: command.reason.trim() } : {}),
+        };
+        break;
+      }
     }
     if (event) {
       const draft = eventDraft(event, context);
@@ -677,13 +775,13 @@ export function planBatch(
           failure("invalid_command", index, "Planned event failed schema validation", "event"),
         );
       drafts.push(draft);
-      stageEvent(event, projects, tasks, pages, chats, context.actor);
+      stageEvent(event, projects, tasks, pages, chats, skills, context.actor);
       if (
         event.type === "task.updated" &&
         (event.set.status === "done" || event.set.deleted === true)
       ) {
         const effects = taskTerminalDrafts(
-          { projects, tasks, pages, chats, ...stack },
+          { projects, tasks, pages, chats, skills, ...stack },
           event.taskId,
           event.set.deleted === true,
           context,
@@ -719,7 +817,7 @@ export function planBatch(
         );
       if (!affected) continue;
       const synced = planDailyCommand(
-        { projects, tasks, pages, chats, ...stack },
+        { projects, tasks, pages, chats, skills, ...stack },
         { type: "day.ensure", date: day.date, timezone: day.timezone },
         context,
       );
@@ -733,7 +831,7 @@ export function planBatch(
   return Result.succeed({
     drafts,
     noops,
-    finalSnapshot: { projects, tasks, pages, chats, ...stack, reviewItems },
+    finalSnapshot: { projects, tasks, pages, chats, skills, ...stack, reviewItems },
   });
 }
 
@@ -814,6 +912,7 @@ function stageEvent(
   tasks: Map<TaskId, Task>,
   pages: Map<PageId, Page>,
   chats: Map<ChatId, Chat>,
+  skills: Map<SkillId, Skill>,
   actor: Actor,
 ): void {
   switch (event.type) {
@@ -822,6 +921,7 @@ function stageEvent(
         id: event.projectId,
         title: event.title,
         color: event.color ?? null,
+        imageUrl: event.imageUrl ?? null,
         description: "",
         targetDate: null,
         bookmarks: [],
@@ -837,6 +937,8 @@ function stageEvent(
         ...current,
         title: event.set.title ?? current.title,
         color: event.set.color !== undefined ? event.set.color : current.color,
+        imageUrl:
+          event.set.imageUrl !== undefined ? event.set.imageUrl : (current.imageUrl ?? null),
         description: event.set.description ?? current.description ?? "",
         targetDate:
           event.set.targetDate !== undefined ? event.set.targetDate : (current.targetDate ?? null),
@@ -868,6 +970,7 @@ function stageEvent(
         status: event.status,
         quadrant: event.quadrant,
         position: event.position,
+        imageUrl: event.imageUrl ?? null,
         createdAt: INVALID_AT,
         createdBy: actor,
         updatedAt: INVALID_AT,
@@ -904,6 +1007,8 @@ function stageEvent(
         status,
         quadrant: event.set.quadrant !== undefined ? event.set.quadrant : current.quadrant,
         position: event.set.position ?? current.position,
+        imageUrl:
+          event.set.imageUrl !== undefined ? event.set.imageUrl : (current.imageUrl ?? null),
         deletedAt:
           event.set.deleted === true
             ? (current.deletedAt ?? INVALID_AT)
@@ -1000,5 +1105,21 @@ function stageEvent(
       });
       break;
     }
+    case "skill.saved": {
+      const current = skills.get(event.skillId);
+      skills.set(event.skillId, {
+        id: event.skillId,
+        name: event.name,
+        description: event.description,
+        body: event.body,
+        createdAt: current?.createdAt ?? INVALID_AT,
+        updatedAt: INVALID_AT,
+        lastReason: event.reason ?? current?.lastReason ?? null,
+      });
+      break;
+    }
+    case "skill.removed":
+      skills.delete(event.skillId);
+      break;
   }
 }

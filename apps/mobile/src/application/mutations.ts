@@ -195,6 +195,18 @@ function commandFromRevert(revert: UndoRevert): BatchCommand {
       return { type: "page.update", input: { pageId: revert.pageId, ...revert.set } };
     case "chat.updated":
       return { type: "chat.update", input: { chatId: revert.chatId, ...revert.set } };
+    case "skill.saved":
+      return {
+        type: "skill.save",
+        skillId: revert.skillId,
+        input: {
+          name: revert.name,
+          description: revert.description,
+          body: revert.body,
+        },
+      };
+    case "skill.removed":
+      return { type: "skill.remove", skillId: revert.skillId };
   }
 }
 

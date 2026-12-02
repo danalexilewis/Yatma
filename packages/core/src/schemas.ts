@@ -8,6 +8,7 @@ import {
   DeviceId,
   PageId,
   ProjectId,
+  SkillId,
   TaskId,
   TrimmedNonEmptyString,
 } from "./ids.ts";
@@ -43,6 +44,13 @@ export const CalendarDate = Schema.String.check(
   ),
 );
 
+/** HTTPS image the person uploaded or that we stored from Open Graph. */
+export const ImageUrl = Schema.String.check(
+  Schema.isMaxLength(2048),
+  Schema.isPattern(/^https:\/\/[^\s/]+(?:\/\S*)?$/),
+);
+export type ImageUrl = typeof ImageUrl.Type;
+
 /** A saved project resource. Only web links may be opened by the client. */
 export const ProjectBookmark = Schema.Struct({
   title: Title,
@@ -62,6 +70,37 @@ export type PageKind = typeof PageKind.Type;
 
 export const PageBody = Schema.String.check(Schema.isMaxLength(20_000));
 export type PageBody = typeof PageBody.Type;
+
+/** Lowercase letters, numbers, and hyphens. `create-skill` is reserved. */
+export const SkillName = Schema.String.check(
+  Schema.isPattern(/^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/),
+  Schema.makeFilter((value: string) => value !== "create-skill" || "create-skill is reserved"),
+);
+export type SkillName = typeof SkillName.Type;
+
+export const SkillDescription = TrimmedNonEmptyString.check(Schema.isMaxLength(120));
+export type SkillDescription = typeof SkillDescription.Type;
+
+export const SkillBody = TrimmedNonEmptyString.check(Schema.isMaxLength(1_000));
+export type SkillBody = typeof SkillBody.Type;
+
+export const SkillFields = Schema.Struct({
+  name: SkillName,
+  description: SkillDescription,
+  body: SkillBody,
+});
+export type SkillFields = typeof SkillFields.Type;
+
+export const Skill = Schema.Struct({
+  id: SkillId,
+  name: SkillName,
+  description: SkillDescription,
+  body: SkillBody,
+  createdAt: IsoDateTime,
+  updatedAt: IsoDateTime,
+  lastReason: Schema.NullOr(Reason),
+});
+export type Skill = typeof Skill.Type;
 
 /** Exact pasteable or file text attached to a chat reply. */
 export const DeliverableBody = Schema.String.check(
@@ -163,6 +202,8 @@ export const Task = Schema.Struct({
   quadrant: Schema.NullOr(Quadrant),
   /** Fractional order key; global across projects. */
   position: Position,
+  /** Uploaded or stored cover; missing means resolve from the link/email/project. */
+  imageUrl: Schema.optional(Schema.NullOr(ImageUrl)),
   createdAt: IsoDateTime,
   createdBy: Actor,
   updatedAt: IsoDateTime,
@@ -179,6 +220,7 @@ export const Project = Schema.Struct({
   description: Schema.optional(Notes),
   targetDate: Schema.optional(Schema.NullOr(DueDate)),
   bookmarks: Schema.optional(ProjectBookmarks),
+  imageUrl: Schema.optional(Schema.NullOr(ImageUrl)),
   archivedAt: Schema.NullOr(IsoDateTime),
   createdAt: IsoDateTime,
   updatedAt: IsoDateTime,
@@ -235,6 +277,7 @@ export const TaskCreateInput = Schema.Struct({
   priority: Schema.optional(Schema.NullOr(TaskPriority)),
   scheduledDate: Schema.optional(Schema.NullOr(CalendarDate)),
   dueDate: Schema.optional(Schema.NullOr(CalendarDate)),
+  imageUrl: Schema.optional(Schema.NullOr(ImageUrl)),
   reason: Schema.optional(Reason),
 });
 export type TaskCreateInput = typeof TaskCreateInput.Type;
@@ -257,6 +300,7 @@ export const TaskUpdateInput = Schema.Struct({
   placement: Schema.optional(Placement),
   /** true deletes; false restores. */
   deleted: Schema.optional(Schema.Boolean),
+  imageUrl: Schema.optional(Schema.NullOr(ImageUrl)),
   reason: Schema.optional(Reason),
 });
 export type TaskUpdateInput = typeof TaskUpdateInput.Type;
@@ -275,6 +319,7 @@ export const ProjectUpdateInput = Schema.Struct({
   description: Schema.optional(Notes),
   targetDate: Schema.optional(Schema.NullOr(CalendarDate)),
   bookmarks: Schema.optional(ProjectBookmarks),
+  imageUrl: Schema.optional(Schema.NullOr(ImageUrl)),
   archived: Schema.optional(Schema.Boolean),
   reason: Schema.optional(Reason),
 });
@@ -296,6 +341,7 @@ export const TaskUpdatedFields = Schema.Struct({
   quadrant: Schema.optional(Schema.NullOr(Quadrant)),
   position: Schema.optional(Position),
   deleted: Schema.optional(Schema.Boolean),
+  imageUrl: Schema.optional(Schema.NullOr(ImageUrl)),
 });
 export type TaskUpdatedFields = typeof TaskUpdatedFields.Type;
 
@@ -305,6 +351,7 @@ export const ProjectUpdatedFields = Schema.Struct({
   description: Schema.optional(Notes),
   targetDate: Schema.optional(Schema.NullOr(DueDate)),
   bookmarks: Schema.optional(ProjectBookmarks),
+  imageUrl: Schema.optional(Schema.NullOr(ImageUrl)),
   archived: Schema.optional(Schema.Boolean),
 });
 export type ProjectUpdatedFields = typeof ProjectUpdatedFields.Type;

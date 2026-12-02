@@ -178,8 +178,16 @@ describe("prioritisation methods", () => {
         { bucket: "schedule", count: 1 },
       ],
     });
+    tasks.set(A, { ...tasks.get(A)!, notes: "Visit https://example.com", imageUrl: "https://example.com/before.png" });
     const closed = closeSession(open, tasks);
+    tasks.set(A, { ...tasks.get(A)!, title: "Changed later", imageUrl: "https://example.com/after.png" });
+    expect(closed.items?.[0]).toMatchObject({ title: "One", notes: "Visit https://example.com", imageUrl: "https://example.com/before.png" });
     expect(formatClosedSummary(closed)).toBe("Eisenhower · 2 changed · 1 Do, 1 Schedule");
+    expect(closed.items).toMatchObject([
+      { id: A, title: "One", value: "do" },
+      { id: B, title: "Two", value: "do" },
+      { id: C, title: "Three", value: "schedule" },
+    ]);
   });
 
   it("reports a reorder count for rank and card pick", () => {

@@ -4,6 +4,7 @@ import { type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { parseMessageParts, type MessagePart } from './messageParts';
+import { TaskCover } from '../task/TaskCover';
 import { TaskMetadata } from '../task/TaskMetadata';
 import { TaskStatusCircle } from '../task/TaskStatusCircle';
 import { useTaskInteraction } from '../task/useTaskInteraction';
@@ -122,6 +123,7 @@ export function TaskBlock(props: {
 	readonly prefix?: string;
 }) {
 	const theme = useTheme();
+	const folded = useFoldedState();
 	const navigation = useTaskNavigation();
 	const interaction = useTaskInteraction(props.taskId);
 	const task = interaction.task;
@@ -144,6 +146,17 @@ export function TaskBlock(props: {
 					</Text>
 				) : null}
 				<TaskStatusCircle taskId={props.taskId} fallbackLabel={props.label} />
+				{task ? (
+					<TaskCover
+						task={task}
+						project={
+							task.projectId
+								? folded.projects.get(task.projectId)
+								: undefined
+						}
+						size={36}
+					/>
+				) : null}
 				<Pressable
 					accessibilityRole='link'
 					accessibilityLabel={`Open task: ${task?.title ?? props.label}`}

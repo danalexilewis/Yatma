@@ -15,6 +15,8 @@ import type {
   StackTemplate,
   StackPreferences,
   ReviewItem,
+  Skill,
+  SkillId,
 } from "@yatma/core";
 import { dedupeAndSortEvents } from "@yatma/core";
 
@@ -28,7 +30,8 @@ export type EntityKind =
   | "workInterval"
   | "stackTemplate"
   | "stackPreferences"
-  | "review";
+  | "review"
+  | "skill";
 
 export type CachedEntityMaps = {
   readonly reviewItems: Map<string, ReviewItem>;
@@ -36,6 +39,7 @@ export type CachedEntityMaps = {
   readonly tasks: Map<TaskId, Task>;
   readonly pages: Map<PageId, Page>;
   readonly chats: Map<ChatId, Chat>;
+  readonly skills: Map<SkillId, Skill>;
   readonly days: Map<string, Day>;
   readonly dayEntries: Map<string, DayEntry>;
   readonly workIntervals: Map<string, WorkInterval>;
@@ -56,7 +60,8 @@ export function entityKindOf(event: Event): EntityKind {
     kind === "dayEntry" ||
     kind === "workInterval" ||
     kind === "stackTemplate" ||
-    kind === "stackPreferences"
+    kind === "stackPreferences" ||
+    kind === "skill"
   ) {
     return kind;
   }
@@ -99,6 +104,9 @@ export function entityIdOf(event: Event): string {
       return event.template.id;
     case "stackPreferences.updated":
       return "default";
+    case "skill.saved":
+    case "skill.removed":
+      return event.skillId;
   }
 }
 
@@ -110,6 +118,7 @@ export function foldedFromCache(cache: CachedEntityMaps, events: readonly Event[
     tasks: cache.tasks,
     pages: cache.pages,
     chats: cache.chats,
+    skills: cache.skills,
     days: cache.days,
     dayEntries: cache.dayEntries,
     workIntervals: cache.workIntervals,
@@ -164,6 +173,14 @@ export function entityRowsFromFolded(folded: FoldedEntities): ReadonlyArray<{
       id: chat.id,
       payload: JSON.stringify(chat),
       updatedAt: chat.updatedAt,
+    });
+  }
+  for (const skill of folded.skills.values()) {
+    rows.push({
+      kind: "skill",
+      id: skill.id,
+      payload: JSON.stringify(skill),
+      updatedAt: skill.updatedAt,
     });
   }
   const dailyMaps = [

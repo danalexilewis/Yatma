@@ -1,3 +1,4 @@
+import { ImageStorageSettingsPanel } from "./ImageStorageSettingsPanel";
 import { useAuth, useUser } from "@clerk/expo";
 import {
   PRIORITISATION_METHODS,
@@ -21,6 +22,7 @@ import { Link } from "expo-router";
 import { useAppStore } from "../../state/atoms";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { ModelSettingsPanel } from "./ModelSettingsPanel";
+import { SkillsSettingsPanel } from "./SkillsSettingsPanel";
 
 function isClerkConfigured(): boolean {
   return Boolean(process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim());
@@ -206,6 +208,14 @@ function SettingsBody(props: {
 
       <Section title="AI chat">
         <ModelSettingsPanel key={state.accountId ?? "anonymous"} />
+      </Section>
+
+      <Section title="Image storage">
+        <ImageStorageSettingsPanel key={state.accountId ?? "anonymous"} />
+      </Section>
+
+      <Section title="Skills">
+        <SkillsSettingsPanel key={state.accountId ?? "anonymous"} />
       </Section>
 
       <Section title="Prioritisation methods">

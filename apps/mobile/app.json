@@ -92,6 +92,14 @@
           "recordAudioAndroid": true,
           "enableBackgroundRecording": false
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Yatma lets you choose a photo as a task or project cover.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {

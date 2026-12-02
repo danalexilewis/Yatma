@@ -1,3 +1,7 @@
+import { imageRpcGroup, ImageContentType } from "@yatma/contracts/images";
+import * as Schema from "effect/Schema";
+import { imagePrefix, decodeImage, encodeImage } from "./images.ts";
+import { ImageBucket } from "./imageBucket.ts";
 import * as Semaphore from "effect/Semaphore";
 import * as ReviewSchedule from "./application/reviewSchedule.ts";
 import * as Gmail from "./application/gmail.ts";
@@ -31,17 +35,20 @@ import { deleteClerkUser } from "./auth.ts";
 import * as Curator from "./curator.ts";
 import * as EventStore from "./eventStore.ts";
 
+const UserSpaceRpcGroup = SpaceRpcGroup.merge(imageRpcGroup);
+
 /**
  * One Durable Object per Clerk user id.
  * Surface is Effect RPC over hibernating WebSocket (alchemy RpcDurableObject).
  */
 export class UserSpace extends Cloudflare.RpcDurableObject<UserSpace>()("UserSpace", {
-  schema: SpaceRpcGroup,
+  schema: UserSpaceRpcGroup,
 }) {}
 
 export const UserSpaceLive = UserSpace.make(
   Effect.gen(function* () {
     const state = yield* Cloudflare.DurableObjectState;
+    const images = yield* Cloudflare.R2.ReadWriteBucket(ImageBucket);
     const model = yield* Config.String("OPENROUTER_MODEL").pipe(
       Config.withDefault("openai/gpt-4o-mini"),
     );
@@ -226,7 +233,21 @@ export const UserSpaceLive = UserSpace.make(
         );
       }
 
-      return SpaceRpcGroup.toLayer({
+      return UserSpaceRpcGroup.toLayer({
+        "image.upload": ({ base64, contentType }) => commitHub.exclusive(Effect.gen(function* () {
+          yield* ensureAccountActive();
+          const bytes = yield* Effect.try(() => decodeImage(base64, contentType));
+          const id = crypto.randomUUID();
+          yield* images.put(`${imagePrefix(userId)}${id}`, bytes, { httpMetadata: { contentType } });
+          return { id };
+        })).pipe(Effect.mapError(() => "image_upload_failed")),
+        "image.read": ({ id }) => commitHub.exclusive(Effect.gen(function* () {
+          yield* ensureAccountActive();
+          const image = yield* images.get(`${imagePrefix(userId)}${id}`);
+          if (!image) return null;
+          const contentType = yield* Schema.decodeUnknownEffect(ImageContentType)(image.httpMetadata?.contentType);
+          return { contentType, base64: encodeImage(yield* image.bytes()) };
+        })).pipe(Effect.mapError(() => "image_read_failed")),
         "model.settings.get": () =>
           ensureAccountActive().pipe(
             Effect.andThen(modelSettings.get),
@@ -496,6 +517,15 @@ export const UserSpaceLive = UserSpace.make(
             yield* supervisor.stopAll.pipe(
               Effect.mapError(() => new InternalError({ message: "account_delete_incomplete" })),
             );
+            // Deletion has already fenced uploads under the same commit hub.
+            yield* Effect.gen(function* () {
+              let cursor: string | undefined;
+              do {
+                const page = yield* images.list({ prefix: imagePrefix(userId), ...(cursor ? { cursor } : {}) });
+                if (page.objects.length) yield* images.delete(page.objects.map((object) => object.key));
+                cursor = page.truncated ? page.cursor : undefined;
+              } while (cursor);
+            }).pipe(Effect.mapError(() => new InternalError({ message: "account_delete_incomplete" })));
             yield* modelSettings.remove.pipe(
               Effect.mapError(() => new InternalError({ message: "account_delete_incomplete" })),
             );

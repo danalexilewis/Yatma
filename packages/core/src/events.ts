@@ -7,6 +7,7 @@ import {
   EventId,
   PageId,
   ProjectId,
+  SkillId,
   TaskId,
   TrimmedNonEmptyString,
 } from "./ids.ts";
@@ -15,12 +16,17 @@ import {
   ChatDeliverables,
   ChatMessageRole,
   ChatUpdatedFields,
+  ImageUrl,
   IsoDateTime,
   Notes,
   PageBody,
   PageKind,
   PageUpdatedFields,
   ProjectUpdatedFields,
+  SkillBody,
+  SkillDescription,
+  SkillFields,
+  SkillName,
   Quadrant,
   Reason,
   TaskStatus,
@@ -65,6 +71,7 @@ export const ProjectCreatedEvent = Schema.Struct({
   projectId: ProjectId,
   title: Title,
   color: Schema.optional(Schema.NullOr(Schema.String)),
+  imageUrl: Schema.optional(Schema.NullOr(ImageUrl)),
 });
 export type ProjectCreatedEvent = typeof ProjectCreatedEvent.Type;
 
@@ -96,6 +103,7 @@ export const TaskCreatedEvent = Schema.Struct({
   status: TaskStatus,
   quadrant: Schema.NullOr(Quadrant),
   position: TrimmedNonEmptyString,
+  imageUrl: Schema.optional(Schema.NullOr(ImageUrl)),
 });
 export type TaskCreatedEvent = typeof TaskCreatedEvent.Type;
 
@@ -129,6 +137,25 @@ export const PageUpdatedEvent = Schema.Struct({
   prev: Schema.optional(PageUpdatedFields),
 });
 export type PageUpdatedEvent = typeof PageUpdatedEvent.Type;
+
+export const SkillSavedEvent = Schema.Struct({
+  ...EnvelopeFields,
+  type: Schema.Literal("skill.saved"),
+  skillId: SkillId,
+  name: SkillName,
+  description: SkillDescription,
+  body: SkillBody,
+  prev: Schema.optional(Schema.NullOr(SkillFields)),
+});
+export type SkillSavedEvent = typeof SkillSavedEvent.Type;
+
+export const SkillRemovedEvent = Schema.Struct({
+  ...EnvelopeFields,
+  type: Schema.Literal("skill.removed"),
+  skillId: SkillId,
+  prev: SkillFields,
+});
+export type SkillRemovedEvent = typeof SkillRemovedEvent.Type;
 
 export const ChatCreatedEvent = Schema.Struct({
   ...EnvelopeFields,
@@ -248,6 +275,8 @@ export const Event = Schema.Union([
   TaskUpdatedEvent,
   PageCreatedEvent,
   PageUpdatedEvent,
+  SkillSavedEvent,
+  SkillRemovedEvent,
   ChatCreatedEvent,
   ChatMessageEvent,
   ChatUpdatedEvent,

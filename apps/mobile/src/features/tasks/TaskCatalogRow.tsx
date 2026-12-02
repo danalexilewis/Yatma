@@ -2,8 +2,10 @@ import type { Task } from "@yatma/core";
 import { Ionicons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { TaskCover } from "../task/TaskCover";
 import { TaskMetadata } from "../task/TaskMetadata";
 import { TaskStatusCircle } from "../task/TaskStatusCircle";
+import { useFoldedState } from "../../state/atoms";
 import { useTheme } from "../../theme/theme";
 import { IconButton } from "../../ui";
 
@@ -19,7 +21,9 @@ export function TaskCatalogRow(props: {
   readonly onToggleToday: () => void;
 }) {
   const theme = useTheme();
+  const folded = useFoldedState();
   const task = props.task;
+  const project = task.projectId ? folded.projects.get(task.projectId) : undefined;
   const done = task.status === "done";
   const line = taskStatusLine(task);
   const scheduledToday = task.scheduledDate === props.todayDate && !task.deletedAt && !done;
@@ -49,6 +53,7 @@ export function TaskCatalogRow(props: {
         </View>
       </Pressable>
       <TaskStatusCircle taskId={task.id} fallbackLabel={task.title} />
+      <TaskCover task={task} project={project} size={36} />
       <Pressable
         accessibilityRole="link"
         accessibilityLabel={`Open task: ${task.title}`}

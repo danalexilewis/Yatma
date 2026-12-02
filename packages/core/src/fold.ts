@@ -11,12 +11,14 @@ import type {
   PageUpdatedEvent,
   ProjectCreatedEvent,
   ProjectUpdatedEvent,
+  SkillRemovedEvent,
+  SkillSavedEvent,
   TaskCreatedEvent,
   TaskUpdatedEvent,
 } from "./events.ts";
 import { Event as EventSchema } from "./events.ts";
-import type { ChatId, PageId, ProjectId, TaskId } from "./ids.ts";
-import type { Chat, Page, Project, Task } from "./schemas.ts";
+import type { ChatId, PageId, ProjectId, SkillId, TaskId } from "./ids.ts";
+import type { Chat, Page, Project, Skill, Task } from "./schemas.ts";
 
 import { applyStackEvent, copyStackMaps, reconcileTerminalIntervals } from "./stackFold.ts";
 import type {
@@ -87,6 +89,7 @@ function applyTaskCreated(tasks: Map<TaskId, Task>, event: TaskCreatedEvent): vo
     status: event.status,
     quadrant: event.quadrant,
     position: event.position,
+    imageUrl: event.imageUrl ?? null,
     createdAt: event.at,
     createdBy: event.by,
     updatedAt: event.at,
@@ -120,6 +123,7 @@ function applyTaskUpdated(tasks: Map<TaskId, Task>, event: TaskUpdatedEvent): vo
     status: nextStatus,
     quadrant: set.quadrant !== undefined ? set.quadrant : existing.quadrant,
     position: set.position ?? existing.position,
+    imageUrl: set.imageUrl !== undefined ? set.imageUrl : (existing.imageUrl ?? null),
     updatedAt: event.at,
     completedAt:
       nextStatus === "done"
@@ -143,6 +147,7 @@ function applyProjectCreated(projects: Map<ProjectId, Project>, event: ProjectCr
     id: event.projectId,
     title: event.title,
     color: event.color ?? null,
+    imageUrl: event.imageUrl ?? null,
     description: "",
     targetDate: null,
     bookmarks: [],
@@ -160,6 +165,7 @@ function applyProjectUpdated(projects: Map<ProjectId, Project>, event: ProjectUp
     ...existing,
     title: set.title ?? existing.title,
     color: set.color !== undefined ? set.color : existing.color,
+    imageUrl: set.imageUrl !== undefined ? set.imageUrl : (existing.imageUrl ?? null),
     description: set.description ?? existing.description ?? "",
     targetDate: set.targetDate !== undefined ? set.targetDate : (existing.targetDate ?? null),
     bookmarks: set.bookmarks ?? existing.bookmarks ?? [],
@@ -206,6 +212,23 @@ function applyPageUpdated(pages: Map<PageId, Page>, event: PageUpdatedEvent): vo
           : existing.deletedAt,
     lastReason: event.reason ?? existing.lastReason,
   });
+}
+
+function applySkillSaved(skills: Map<SkillId, Skill>, event: SkillSavedEvent): void {
+  const existing = skills.get(event.skillId);
+  skills.set(event.skillId, {
+    id: event.skillId,
+    name: event.name,
+    description: event.description,
+    body: event.body,
+    createdAt: existing?.createdAt ?? event.at,
+    updatedAt: event.at,
+    lastReason: event.reason ?? existing?.lastReason ?? null,
+  });
+}
+
+function applySkillRemoved(skills: Map<SkillId, Skill>, event: SkillRemovedEvent): void {
+  skills.delete(event.skillId);
 }
 
 function applyChatCreated(chats: Map<ChatId, Chat>, event: ChatCreatedEvent): void {
@@ -275,6 +298,7 @@ export type FoldedEntities = {
   readonly tasks: ReadonlyMap<TaskId, Task>;
   readonly pages: ReadonlyMap<PageId, Page>;
   readonly chats: ReadonlyMap<ChatId, Chat>;
+  readonly skills: ReadonlyMap<SkillId, Skill>;
   readonly events: readonly Event[];
   readonly skippedLines: number;
 };
@@ -287,6 +311,7 @@ function emptyFolded(skippedLines = 0): FoldedEntities {
     tasks: new Map(),
     pages: new Map(),
     chats: new Map(),
+    skills: new Map(),
     events: [],
     skippedLines,
   };
@@ -299,6 +324,7 @@ export function foldEvents(events: readonly Event[]): FoldedEntities {
   const tasks = new Map<TaskId, Task>();
   const pages = new Map<PageId, Page>();
   const chats = new Map<ChatId, Chat>();
+  const skills = new Map<SkillId, Skill>();
   const stack = copyStackMaps();
   const reviewItems = new Map<string, ReviewItem>();
 
@@ -324,6 +350,12 @@ export function foldEvents(events: readonly Event[]): FoldedEntities {
       case "page.updated":
         applyPageUpdated(pages, event);
         break;
+      case "skill.saved":
+        applySkillSaved(skills, event);
+        break;
+      case "skill.removed":
+        applySkillRemoved(skills, event);
+        break;
       case "chat.created":
         applyChatCreated(chats, event);
         break;
@@ -337,7 +369,17 @@ export function foldEvents(events: readonly Event[]): FoldedEntities {
   }
 
   reconcileTerminalIntervals(stack, ordered);
-  return { ...stack, reviewItems, projects, tasks, pages, chats, events: ordered, skippedLines: 0 };
+  return {
+    ...stack,
+    reviewItems,
+    projects,
+    tasks,
+    pages,
+    chats,
+    skills,
+    events: ordered,
+    skippedLines: 0,
+  };
 }
 
 /** Fold JSONL lines into entity state. Unknown/invalid lines are skipped. */

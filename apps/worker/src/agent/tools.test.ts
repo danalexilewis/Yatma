@@ -302,4 +302,46 @@ describe("agent/tools apply_changes", () => {
     expect(Tools.isToolFailure(path)).toBe(true);
     expect(presented).toHaveLength(1);
   });
+
+  it.effect("save_skill writes one event and rejects an over-length body", () =>
+    withStore(
+      Effect.gen(function* () {
+        const mutations = makeMutationService(yield* makeCommitHub);
+        const ctx = {
+          actor: AGENT,
+          batchId: BatchId.make("batch_skill_save"),
+          nowIso: "2026-12-02T12:00:00.000Z",
+          mutations,
+        };
+        const saved = yield* Tools.saveSkill(
+          {
+            name: "evenings",
+            description: "Protects evenings. Use when scheduling.",
+            body: "Leave evenings free.",
+            reason: "Person agreed to the draft",
+          },
+          ctx,
+        );
+        expect(Tools.isToolFailure(saved)).toBe(false);
+        if (Tools.isToolFailure(saved)) return;
+        expect(saved.events).toHaveLength(1);
+        expect(saved.events[0]?.type).toBe("skill.saved");
+        expect((yield* EventStore.loadFolded).skills.size).toBe(1);
+
+        const rejected = yield* Tools.saveSkill(
+          {
+            name: "evenings",
+            description: "Protects evenings. Use when scheduling.",
+            body: "x".repeat(1001),
+            reason: "Too long",
+          },
+          ctx,
+        );
+        expect(Tools.isToolFailure(rejected)).toBe(true);
+        if (!Tools.isToolFailure(rejected)) return;
+        expect(rejected.message).toContain("1000");
+        expect((yield* EventStore.loadFolded).skills.size).toBe(1);
+      }),
+    ),
+  );
 });

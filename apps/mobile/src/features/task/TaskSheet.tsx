@@ -1,3 +1,4 @@
+import { ImageUploadButton } from "./ImageUploadButton";
 import type { ProjectId, TaskStatus, TaskPriority } from "@yatma/core";
 import { ProjectId as ProjectIdSchema, TaskId as TaskIdSchema } from "@yatma/core";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -11,6 +12,7 @@ import {
 } from "@yatma/core";
 import { ChoiceMenu } from "../../ui/ChoiceMenu";
 import { TaskTodosEditor } from "./TaskTodosEditor";
+import { TaskCover } from "./TaskCover";
 import { TaskMetadata } from "./TaskMetadata";
 import { MinutesField } from "../today/TodayControls";
 import { useTaskInteraction } from "./useTaskInteraction";
@@ -49,6 +51,7 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
   const [draftKey, setDraftKey] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [notes, setNotes] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
   const [estimate, setEstimate] = useState("");
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -59,6 +62,7 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
     setDraftKey(task.id);
     setTitle(task.title);
     setNotes(task.notes ?? "");
+    setImageUrl(task.imageUrl ?? "");
     setEstimate(task.estimateMinutes == null ? "" : String(task.estimateMinutes));
     setFieldError(null);
   }
@@ -164,6 +168,19 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
   async function saveNotes() {
     if (notes === currentTask.notes) return;
     await updateTask({ taskId, notes });
+  }
+
+  async function saveImageUrl() {
+    const next = imageUrl.trim();
+    const current = currentTask.imageUrl ?? "";
+    if (next === current) return;
+    if (next && !/^https:\/\/[^\s/]+(?:\/\S*)?$/.test(next)) {
+      setFieldError("Use an https image URL, or leave this blank.");
+      setImageUrl(current);
+      return;
+    }
+    setFieldError(null);
+    await updateTask({ taskId, imageUrl: next === "" ? null : next });
   }
 
   async function setStatus(status: TaskStatus) {
@@ -313,6 +330,29 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
             </Text>
           </Pressable>
         ) : null}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginTop: 16 }}>
+          <TaskCover task={currentTask} project={project} size={56} />
+          <Text style={{ color: theme.colors.muted, fontSize: theme.type.meta, flex: 1 }}>
+            Cover comes from your uploaded image, a link or email in the task, the
+            project image, or a generated tile.
+          </Text>
+        </View>
+        <ImageUploadButton key={taskId} entityId={taskId} onUploaded={async (url) => {
+          await updateTask({ taskId, imageUrl: url });
+          setImageUrl(url);
+        }} />
+        <Text style={[styles.label, { color: theme.colors.ink }]}>Image URL</Text>
+        <TextInput
+          accessibilityLabel="Task image URL"
+          value={imageUrl}
+          onChangeText={setImageUrl}
+          onBlur={() => void saveImageUrl()}
+          autoCapitalize="none"
+          autoCorrect={false}
+          placeholder="https://…"
+          placeholderTextColor={theme.colors.muted}
+          style={inputStyle}
+        />
         <Text style={[styles.label, { color: theme.colors.ink }]}>Description</Text>
         <TextInput
           accessibilityLabel="Task description"

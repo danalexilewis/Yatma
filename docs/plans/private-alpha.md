@@ -40,6 +40,30 @@ and [Gurki spec](../specs/chat-deliverables.spec.md). Native clipboard/share-she
 and connected-model acceptance remain pending.
 
 
+Prioritisation, covers, and skills follow-on (2026-12-02): visual closed receipts
+snapshot task placements and cover inputs; saved skills have no count cap, a
+64-character unique name, 120-character description, and 1,000-character body.
+Settings and `/create-skill` use journal-backed commands and model tools. Reader
+capability 7 protects earlier clients from the new event types. HTTPS cover URLs,
+client-side Open Graph/site icons, Gravatar, project images, and generated tiles
+are implemented. Private user uploads use a stage-owned R2 bucket and authenticated
+host routes; bundled fallbacks need no storage service. See
+[Cloudflare image setup](../development/cloudflare-images.md).
+
+| Follow-on outcome | Implementation | Verified evidence / remaining acceptance |
+| --- | --- | --- |
+| Visual prioritisation receipts | Frozen task titles, placements, and cover inputs; themed board/rank summaries | Four React Native Web render regressions; core close/reload tests. Fresh responsive visual acceptance pending |
+| Task/project covers | Uploaded HTTPS references, Open Graph/site icons, Gravatar, project inheritance, generated tiles | Resolver, lifecycle, failed-image replacement, and Open Graph tests. Browser CORS can prevent metadata discovery |
+| Private uploads and owner setup | R2 bucket, authenticated byte routes, picker, task/project attachment, Settings guidance, deletion cleanup | Host auth/type/size/read tests; client origin/session tests; picker success/failure/account-switch tests. Deployed R2 and actual device/account-deletion acceptance pending |
+| Saved skills | Unlimited count; 64/120/1,000-character fields; Settings, prompt, tools, journal projections, undo, `/create-skill` | Schema/planning, context, persistence/tool and UI tests; JSON-reload undo and later-edit protection. Live-model interview acceptance pending |
+
+Local verification on Node 24.23.0: `pnpm test` passed **520 tests in 99 files**;
+`pnpm typecheck` passed all four packages; boundary checks, specification lint,
+and whitespace checks passed. Expo iOS JavaScript export passed (2,497 modules,
+`--no-bytecode`); this is bundle evidence, not native picker/device acceptance.
+No deployment was performed. Alchemy will provision private R2 resources in the
+owner's selected Cloudflare account/stage when they deploy.
+
 Status: active. Baseline: review of `5f94c25` on 2026-10-13; plan started 2026-10-14.
 
 Next-build sequence updated 2026-11-10:

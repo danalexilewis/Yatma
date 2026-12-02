@@ -11,6 +11,7 @@ import {
   type Page,
   type PageId,
   type Project,
+  type Skill,
   type ProjectId,
   type SyncPushResult,
   type Task,
@@ -20,9 +21,14 @@ import {
   ChatId as ChatIdSchema,
   PageId as PageIdSchema,
   PresentDeliverableTool,
+  SkillBody,
+  SkillDescription,
+  SkillId as SkillIdSchema,
+  SkillName,
   ProjectId as ProjectIdSchema,
   TaskId as TaskIdSchema,
   findDeliverable,
+  findSkillByName,
   generateEventId,
   latestWritesFromEvents,
   generateShortId,
@@ -679,6 +685,46 @@ export const applyChanges = Effect.fn("AgentTools.applyChanges")(function* (
             prev: prev as never,
           },
         });
+      } else if (revert.type === "skill.saved") {
+        const current = folded.skills.get(revert.skillId);
+        planned.push({
+          kind: "event",
+          event: {
+            v: 1,
+            type: "skill.saved",
+            id: generateEventId(),
+            at: ctx.nowIso,
+            by: ctx.actor,
+            reason: input.reason,
+            batch: ctx.batchId,
+            undoes: BatchIdSchema.make(op.batchId),
+            skillId: revert.skillId,
+            name: revert.name,
+            description: revert.description,
+            body: revert.body,
+            prev: current
+              ? { name: current.name, description: current.description, body: current.body }
+              : null,
+          },
+        });
+      } else if (revert.type === "skill.removed") {
+        const current = folded.skills.get(revert.skillId);
+        if (!current) continue;
+        planned.push({
+          kind: "event",
+          event: {
+            v: 1,
+            type: "skill.removed",
+            id: generateEventId(),
+            at: ctx.nowIso,
+            by: ctx.actor,
+            reason: input.reason,
+            batch: ctx.batchId,
+            undoes: BatchIdSchema.make(op.batchId),
+            skillId: revert.skillId,
+            prev: { name: current.name, description: current.description, body: current.body },
+          },
+        });
       }
     }
   }
@@ -770,6 +816,19 @@ export const applyChanges = Effect.fn("AgentTools.applyChanges")(function* (
             intervalId: event.intervalId,
             seconds: event.set.correctedSeconds,
           };
+        case "skill.saved":
+          return {
+            type: "skill.save",
+            skillId: event.skillId,
+            input: {
+              name: event.name,
+              description: event.description,
+              body: event.body,
+              reason: input.reason,
+            },
+          };
+        case "skill.removed":
+          return { type: "skill.remove", skillId: event.skillId, reason: input.reason };
         default:
           throw new Error(`Unsupported apply_changes event: ${event.type}`);
       }
@@ -938,6 +997,95 @@ export const writePage = Effect.fn("AgentTools.writePage")(function* (
     );
   }
   return { page, events: attachAssignedSeqs(events, push.result) } satisfies WritePageSuccess;
+});
+
+export type SaveSkillInput = {
+  readonly name: string;
+  readonly description: string;
+  readonly body: string;
+  readonly reason: string;
+};
+
+export type SaveSkillSuccess = {
+  readonly skill: Skill;
+  readonly events: readonly Event[];
+};
+
+function skillFieldError(
+  field: string,
+  schema: typeof SkillName | typeof SkillDescription | typeof SkillBody,
+  value: string,
+): string | null {
+  if (Option.isSome(Schema.decodeUnknownOption(schema)(value))) return null;
+  if (field === "name") {
+    return "name must be lowercase letters, numbers, and hyphens, at most 64 characters, and cannot be create-skill";
+  }
+  if (field === "description") return "description must be 1–120 characters";
+  return "body must be 1–1000 characters";
+}
+
+/** Create or replace a named skill after the person agrees to the exact text. */
+export const saveSkill = Effect.fn("AgentTools.saveSkill")(function* (
+  input: SaveSkillInput,
+  ctx: ToolActorContext,
+) {
+  const nameError = skillFieldError("name", SkillName, input.name);
+  if (nameError) return fail(nameError);
+  const descriptionError = skillFieldError("description", SkillDescription, input.description);
+  if (descriptionError) return fail(descriptionError);
+  const bodyError = skillFieldError("body", SkillBody, input.body);
+  if (bodyError) return fail(bodyError);
+  const folded = yield* EventStore.loadFolded;
+  const existing = findSkillByName(folded.skills, input.name);
+  const skillId = existing?.id ?? SkillIdSchema.make(generateShortId("sk_"));
+  if (ctx.mutations) {
+    const committed = yield* ctx.mutations.executeBatch({
+      commands: [
+        {
+          type: "skill.save",
+          skillId,
+          input: {
+            name: input.name,
+            description: input.description,
+            body: input.body,
+            reason: input.reason,
+          },
+        },
+      ],
+      actor: ctx.actor,
+      batchId: ctx.batchId,
+      now: ctx.nowIso,
+    });
+    const skill = committed.snapshot.skills?.get(skillId);
+    if (!skill) return fail(`skill not found after mutation: ${skillId}`);
+    return { skill, events: committed.events } satisfies SaveSkillSuccess;
+  }
+  return fail("save_skill requires the mutation writer");
+});
+
+export type RemoveSkillSuccess = {
+  readonly skillId: ReturnType<typeof SkillIdSchema.make>;
+  readonly events: readonly Event[];
+};
+
+/** Remove a saved skill by name. */
+export const removeSkill = Effect.fn("AgentTools.removeSkill")(function* (
+  input: { readonly name: string; readonly reason: string },
+  ctx: ToolActorContext,
+) {
+  const nameError = skillFieldError("name", SkillName, input.name);
+  if (nameError) return fail(nameError);
+  const folded = yield* EventStore.loadFolded;
+  const existing = findSkillByName(folded.skills, input.name);
+  if (!existing) return fail(`skill not found: ${input.name}`);
+  if (!ctx.mutations) return fail("remove_skill requires the mutation writer");
+  const committed = yield* ctx.mutations.executeBatch({
+    commands: [{ type: "skill.remove", skillId: existing.id, reason: input.reason }],
+    actor: ctx.actor,
+    batchId: ctx.batchId,
+    now: ctx.nowIso,
+  });
+  return { skillId: existing.id, events: committed.events } satisfies RemoveSkillSuccess;
 });
 
 export type PresentDeliverableSuccess = {

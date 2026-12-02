@@ -45,9 +45,9 @@ Outcome the board and the task stay in the same folded state
 Scenario: CP-03 Done freezes counts from the baseline
 Given an open Eisenhower card whose tasks have been placed
 When the person taps Done
-Then that message becomes a closed receipt with change counts
+Then that message becomes a closed receipt with a visual summary of the board
 And later quadrant edits do not rewrite those counts
-Output 1 closed count receipt
+Output 1 closed visual receipt
 Outcome old cards stay a record of that session
 # Tasks: core-session, chat-ui
 
@@ -98,3 +98,12 @@ And a wider desktop pane still grows with the card in the thread
 Output 1 viewport-filling compact card, 1 natural-height desktop card
 Outcome the board is a thread page, not a nested scroller
 # Tasks: chat-ui
+
+Scenario: CP-09 Closed receipts stay a visual record
+Given a closed Eisenhower card with snapshotted items
+When later edits change those tasks
+Then the receipt still shows the board from close time
+And each chip has a cover from the task image, a link, Gravatar, the project, or a generated tile
+Output 1 frozen visual receipt
+Outcome old cards remain a picture of that session
+# Tasks: core-session, chat-ui

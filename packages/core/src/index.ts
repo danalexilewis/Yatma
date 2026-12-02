@@ -2,6 +2,7 @@
 
 export * from "./ids.ts";
 export * from "./schemas.ts";
+export * from "./skills.ts";
 export * from "./stackSchemas.ts";
 export * from "./dailyCommands.ts";
 export * from "./dailyStack.ts";
@@ -20,6 +21,7 @@ export * from "./projects.ts";
 export * from "./dates.ts";
 export * from "./matrix.ts";
 export * from "./prioritisation.ts";
+export * from "./taskCover.ts";
 export * from "./buildContext.ts";
 export * from "./deliverables.ts";
 export * from "./refs.ts";

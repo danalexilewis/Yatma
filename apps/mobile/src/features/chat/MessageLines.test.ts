@@ -5,8 +5,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { MessageWithRefs } from "./RefUnfurl";
 
+vi.mock("../../sync/imageClient", () => ({ imageSession: () => null, isStoredImageUrl: () => false, readStoredImage: vi.fn() }));
+vi.mock("../../state/syncStatusAtom", () => ({ useSyncStatus: () => "connected" }));
+vi.mock("expo-crypto", () => ({
+  CryptoDigestAlgorithm: { SHA256: "SHA-256" },
+  digestStringAsync: vi.fn().mockResolvedValue("test-hash"),
+}));
 vi.mock("react-native", () => vi.importActual<typeof import("react-native")>("react-native-web"));
-vi.mock("expo-router", () => ({ Link: (props: { readonly children?: unknown }) => props.children ?? null }));
+vi.mock("expo-router", () => ({
+  Link: (props: { readonly children?: unknown }) => props.children ?? null,
+}));
 vi.mock("../task/TaskMetadata", () => ({ TaskMetadata: () => null }));
 vi.mock("../task/TaskStatusCircle", () => ({ TaskStatusCircle: () => null }));
 vi.mock("../task/useTaskInteraction", () => ({
