@@ -1,15 +1,14 @@
 import {
   assistantMessageId,
-  reconcileThreadMessages,
   pageThreadMessages,
+  reconcileThreadMessages,
   selectThreadMessages,
+  THREAD_PAGE_SIZE,
   threadMessageKey,
   type ChatId,
   type FoldedEntities,
-  type ThreadMessage,
-  type ThreadMessageWindow,
 } from "@yatma/core";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { flattenThreadMessages } from "./messageParts";
 
@@ -20,11 +19,17 @@ export type ActiveThreadTurn = {
   readonly at: string;
 };
 
-/** Bounded presentation over hydrated messages; entity edits never change message membership. */
+export type FocusedThreadMessage = {
+  readonly chatId: string;
+  readonly messageId: string;
+};
+
+/** Latest page on open. Scrolling up grows the window to the first message and keeps the tail. */
 export function useThreadTimeline(folded: FoldedEntities, active?: ActiveThreadTurn) {
-  const [selection, setSelection] = useState<ThreadMessageWindow | null>(null);
-  const anchor = useRef<string | undefined>(undefined);
-  const nearBottom = useRef(true);
+  const [startKey, setStartKey] = useState<string | null>(null);
+  const [followingLatest, setFollowingLatest] = useState(true);
+  const followingRef = useRef(true);
+  const paging = useRef(false);
   const messages = reconcileThreadMessages(
     selectThreadMessages(folded),
     active?.text
@@ -39,42 +44,62 @@ export function useThreadTimeline(folded: FoldedEntities, active?: ActiveThreadT
         }
       : undefined,
   );
-  const selectedKeys = selection ? new Set(selection.messages.map(threadMessageKey)) : null;
-  const retained = selectedKeys
-    ? messages.filter((entry) => selectedKeys.has(threadMessageKey(entry)))
-    : [];
-  const current =
-    !selection || nearBottom.current
-      ? pageThreadMessages(messages, [], "latest")
-      : {
-          messages: retained,
-          hasOlder:
-            retained.length > 0 &&
-            threadMessageKey(messages[0]!) !== threadMessageKey(retained[0]!),
-          hasNewer:
-            retained.length > 0 &&
-            threadMessageKey(messages.at(-1)!) !== threadMessageKey(retained.at(-1)!),
-        };
-  function reportViewport(messageKey: string | undefined, atBottom: boolean) {
-    anchor.current = messageKey;
-    if (nearBottom.current && !atBottom) setSelection(current);
-    nearBottom.current = atBottom && !current.hasNewer;
+  const found = startKey
+    ? messages.findIndex((message) => threadMessageKey(message) === startKey)
+    : -1;
+  const startIndex =
+    startKey && found >= 0 ? found : Math.max(0, messages.length - THREAD_PAGE_SIZE);
+  const visible = messages.slice(startIndex);
+
+  useEffect(() => {
+    paging.current = false;
+  }, [startKey]);
+
+  function reportViewport(atBottom: boolean) {
+    followingRef.current = atBottom;
+    if (atBottom !== followingLatest) setFollowingLatest(atBottom);
   }
-  function page(direction: "older" | "newer") {
-    nearBottom.current = false;
-    setSelection(pageThreadMessages(messages, current.messages, direction, anchor.current));
+  function pageOlder() {
+    if (paging.current || startIndex <= 0) return;
+    const next = pageThreadMessages(messages, visible, "older");
+    const first = next.messages[0];
+    if (!first) return;
+    const key = threadMessageKey(first);
+    if (key === startKey) return;
+    paging.current = true;
+    setStartKey(key);
   }
   function jumpToLatest() {
-    nearBottom.current = true;
-    setSelection(null);
+    followingRef.current = true;
+    paging.current = false;
+    setFollowingLatest(true);
+    setStartKey(null);
   }
+  function reveal(target: FocusedThreadMessage) {
+    const key = JSON.stringify([target.chatId, target.messageId]);
+    const index = messages.findIndex((message) => threadMessageKey(message) === key);
+    if (index < 0) return null;
+    followingRef.current = false;
+    setFollowingLatest(false);
+    if (index < startIndex) {
+      const context = Math.max(0, index - 2);
+      setStartKey(threadMessageKey(messages[context]!));
+    }
+    return key;
+  }
+  function isFollowing() {
+    return followingRef.current;
+  }
+
   return {
-    ...current,
-    rows: flattenThreadMessages(current.messages),
-    pageOlder: () => page("older"),
-    pageNewer: () => page("newer"),
+    messages: visible,
+    hasOlder: startIndex > 0,
+    rows: flattenThreadMessages(visible),
+    followingLatest,
+    pageOlder,
     reportViewport,
     jumpToLatest,
-    followingLatest: nearBottom.current && !current.hasNewer,
+    reveal,
+    isFollowing,
   };
 }

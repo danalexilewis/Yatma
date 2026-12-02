@@ -63,6 +63,56 @@ describe("deterministic message parts", () => {
     ).toEqual(rows.map((row) => row.key));
   });
 
+  it("renders markdown structure and lifts follow-up questions out of the reply", () => {
+    const entry = {
+      chatId: PERSONAL_THREAD_ID,
+      message: {
+        id: "reply",
+        role: "assistant" as const,
+        at: "2026-11-10T00:00:00Z",
+        text: "## Afternoon\n\n- **Cook** for an hour\n\n```followups\nSchedule cook for this afternoon?\nLeave the list as it is?\n```",
+      },
+    };
+    const rows = flattenThreadMessages([entry]);
+    const lines = rows.flatMap((row) => (row.kind === "lines" ? row.parts : []));
+    const heading = lines.find((part) => part.block === "h2");
+    const bullet = lines.find((part) => part.block === "bullet");
+    const followups = rows.find((row) => row.kind === "followups");
+    expect(heading?.parts ?? []).toEqual([{ kind: "text", text: "Afternoon" }]);
+    expect(bullet?.parts ?? []).toEqual([{ kind: "text", text: "**Cook** for an hour" }]);
+    expect(followups).toMatchObject({
+      questions: ["Schedule cook for this afternoon?", "Leave the list as it is?"],
+    });
+    expect(
+      lines.some((part) =>
+        part.parts.some((item) => item.kind === "text" && item.text.includes("followups")),
+      ),
+    ).toBe(false);
+  });
+
+  it("keeps a multiline message in one prose row, including a blank line", () => {
+    const rows = flattenThreadMessages([
+      {
+        chatId: PERSONAL_THREAD_ID,
+        message: {
+          id: "note",
+          role: "user",
+          at: "2026-11-10T00:00:00Z",
+          text: "One\r\n\r\nTwo",
+        },
+      },
+    ]);
+    expect(rows.map((row) => row.kind)).toEqual(["heading", "lines"]);
+    expect(rows[1]).toMatchObject({
+      kind: "lines",
+      parts: [
+        { block: "paragraph", parts: [{ kind: "text", text: "One" }] },
+        { block: "paragraph", parts: [{ kind: "text", text: "" }] },
+        { block: "paragraph", parts: [{ kind: "text", text: "Two" }] },
+      ],
+    });
+  });
+
   it("keeps project mentions as durable inline refs and rejects invalid project IDs", () => {
     const text = `Discuss ${formatRef("project", "p_AAAAAAA1", "Launch [phase]")} next.`;
     expect(parseMessageParts(text)[0]).toMatchObject({

@@ -305,10 +305,10 @@ Outcome the person can inspect a task and continue the draft from the same readi
 Scenario: WTW-17 Navigate from task details to its associated project
 Given I opened task details from the conversation
 And the task belongs to project "Launch"
-When I choose "Open project" and then navigate Back from its overview
-Then the task overlay has been dismissed before the Launch overview was shown
+When I choose "Open project" and then navigate Back from its task list
+Then the task overlay has been dismissed before the Launch task list was shown
 And I return to the originating conversation without a stranded overlay
-Output a visit to the associated project overview followed by return navigation
+Output a visit to the associated project task list followed by return navigation
 Outcome the person can inspect project context and resume the originating conversation
 # Facades: F3; Tasks: W4
 
@@ -505,7 +505,7 @@ And a task-detail overlay visit and a return to the originating control
 And a task-detail overlay visit and a return to the originating control
 And a task-detail overlay visit and a return to the originating control
 And a task-detail overlay visit and a return to the originating control
-And a visit to the associated project overview followed by return navigation
+And a visit to the associated project task list followed by return navigation
 And a safe home navigation result after closing the direct task view
 And 1 committed task and 1 committed system reference receipt
 And 0 new committed tasks, 0 new receipts, and a retryable error

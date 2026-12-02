@@ -21,6 +21,7 @@ export * from "./dates.ts";
 export * from "./matrix.ts";
 export * from "./buildContext.ts";
 export * from "./refs.ts";
+export * from "./replyFormat.ts";
 export * from "./rpc.ts";
 export * from "./tools.ts";
 

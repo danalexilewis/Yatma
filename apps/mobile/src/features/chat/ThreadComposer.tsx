@@ -30,6 +30,7 @@ type ThreadComposerProps = {
   readonly value: string;
   readonly onChangeText: (text: string) => void;
   readonly onMessage: (text: string) => Promise<void>;
+  readonly onSearch: (query: string) => void;
   readonly onLocalReply?: () => void;
   readonly onMic?: () => void;
   readonly busy?: boolean;
@@ -38,7 +39,34 @@ type ThreadComposerProps = {
   readonly submitRef?: { current: ((text: string) => Promise<void>) | null };
 };
 
-/** Ordinary conversation input with local /list and committed-entity mention selection. */
+type ThreadCommand = {
+  readonly name: "/list" | "/search";
+  readonly insert: string;
+  readonly detail: string;
+};
+
+const COMMANDS: readonly ThreadCommand[] = [
+  {
+    name: "/list",
+    insert: "/list",
+    detail: "List every open task locally, including while offline.",
+  },
+  {
+    name: "/search",
+    insert: "/search ",
+    detail: "Search past conversations and tasks, then open a result.",
+  },
+];
+
+function matchingCommands(value: string): readonly ThreadCommand[] {
+  if (value.includes("\n")) return [];
+  const text = value.trim().toLowerCase();
+  if (!text.startsWith("/") || text.includes(" ")) return [];
+  if (/\s$/.test(value) && COMMANDS.some((command) => command.name === text)) return [];
+  return COMMANDS.filter((command) => command.name.startsWith(text));
+}
+
+/** Ordinary conversation input with local /list, /search, and committed-entity mention selection. */
 export function ThreadComposer(props: ThreadComposerProps) {
   const theme = useTheme();
   const store = useAppStore();
@@ -73,9 +101,10 @@ export function ThreadComposer(props: ThreadComposerProps) {
   const candidates = mention ? selectMentionSuggestions(store.state.folded, mention) : [];
   const suggestions = candidates.slice(0, 8);
   const showMentions = mention !== null && dismissedQuery !== queryKey;
-  const showListCommand =
-    !showMentions && /^\/(?:l(?:i(?:s(?:t)?)?)?)?$/i.test(props.value.trimStart());
-  const selectedIndex = Math.min(activeIndex, Math.max(0, suggestions.length - 1));
+  const commands = showMentions ? [] : matchingCommands(props.value);
+  const showCommands = commands.length > 0;
+  const menuCount = showMentions ? suggestions.length : commands.length;
+  const selectedIndex = Math.min(activeIndex, Math.max(0, menuCount - 1));
   const disabled = saving || props.busy;
 
   useEffect(() => {
@@ -151,17 +180,23 @@ export function ThreadComposer(props: ThreadComposerProps) {
     setSelection(result.selection);
     requestAnimationFrame(() => input.current?.focus());
   }
-  function chooseListCommand() {
-    pendingCaret.current = { text: "/list", selection: { start: 5, end: 5 } };
-    locallyEditedValue.current = "/list";
-    props.onChangeText("/list");
-    setSelection({ start: 5, end: 5 });
+  function chooseCommand(command: ThreadCommand) {
+    const text = command.insert;
+    pendingCaret.current = { text, selection: { start: text.length, end: text.length } };
+    locallyEditedValue.current = text;
+    props.onChangeText(text);
+    setSelection({ start: text.length, end: text.length });
+    setActiveIndex(0);
     requestAnimationFrame(() => input.current?.focus());
   }
   async function send(textOverride?: string) {
     const submitted = textOverride ?? props.value;
     const request = parseComposerInput(submitted);
     if ((request.kind === "message" && !request.text) || savingRef.current || props.busy) return;
+    if (request.kind === "search" && !request.query) {
+      setError("Add a few words after /search to look through past conversations and tasks.");
+      return;
+    }
     const generation = account.current.generation;
     savingRef.current = true;
     setSaving(true);
@@ -174,7 +209,8 @@ export function ThreadComposer(props: ThreadComposerProps) {
         if (generation !== account.current.generation) return;
         listIdentity.current = null;
         props.onLocalReply?.();
-      } else await props.onMessage(request.text);
+      } else if (request.kind === "search") props.onSearch(request.query);
+      else await props.onMessage(request.text);
       if (
         generation === account.current.generation &&
         textOverride === undefined &&
@@ -197,12 +233,9 @@ export function ThreadComposer(props: ThreadComposerProps) {
   const onKeyPress: TextInputProps["onKeyPress"] = (event) => {
     const key = event.nativeEvent.key;
     if ("isComposing" in event.nativeEvent && event.nativeEvent.isComposing) return;
-    if (showMentions && suggestions.length && (key === "ArrowDown" || key === "ArrowUp")) {
+    if ((showMentions || showCommands) && menuCount && (key === "ArrowDown" || key === "ArrowUp")) {
       event.preventDefault();
-      setActiveIndex(
-        (index) =>
-          (index + (key === "ArrowDown" ? 1 : -1) + suggestions.length) % suggestions.length,
-      );
+      setActiveIndex((index) => (index + (key === "ArrowDown" ? 1 : -1) + menuCount) % menuCount);
       return;
     }
     if (showMentions && suggestions.length && (key === "Enter" || key === "Tab")) {
@@ -215,10 +248,15 @@ export function ThreadComposer(props: ThreadComposerProps) {
       setDismissedQuery(queryKey);
       return;
     }
-    if (showListCommand && key === "Tab") {
-      event.preventDefault();
-      chooseListCommand();
-      return;
+    if (showCommands && (key === "Tab" || key === "Enter")) {
+      const command = commands[selectedIndex];
+      const complete =
+        key === "Tab" || !command || props.value.trim().toLowerCase() !== command.name || command.name === "/search";
+      if (complete && command) {
+        event.preventDefault();
+        chooseCommand(command);
+        return;
+      }
     }
     if (
       Platform.OS === "web" &&
@@ -306,25 +344,32 @@ export function ThreadComposer(props: ThreadComposerProps) {
               </Text>
             ) : null}
           </View>
-        ) : showListCommand ? (
+        ) : showCommands ? (
           <View
             style={[
               styles.suggestions,
               { backgroundColor: theme.colors.surface, borderColor: theme.colors.line },
             ]}
           >
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Insert /list command"
-              disabled={disabled}
-              onPress={chooseListCommand}
-              style={styles.suggestion}
-            >
-              <Text style={{ color: theme.colors.pine, fontWeight: "600" }}>/list</Text>
-              <Text style={{ color: theme.colors.muted }}>
-                List every open task locally, including while offline.
-              </Text>
-            </Pressable>
+            {commands.map((command, index) => (
+              <Pressable
+                key={command.name}
+                accessibilityRole="button"
+                accessibilityLabel={`${command.name}. ${command.detail}`}
+                accessibilityState={{ selected: selectedIndex === index, disabled }}
+                disabled={disabled}
+                onPress={() => chooseCommand(command)}
+                style={[
+                  styles.suggestion,
+                  {
+                    backgroundColor: selectedIndex === index ? theme.colors.pineSoft : "transparent",
+                  },
+                ]}
+              >
+                <Text style={{ color: theme.colors.pine, fontWeight: "600" }}>{command.name}</Text>
+                <Text style={{ color: theme.colors.muted }}>{command.detail}</Text>
+              </Pressable>
+            ))}
           </View>
         ) : null}
         <Composer
@@ -340,13 +385,13 @@ export function ThreadComposer(props: ThreadComposerProps) {
           onKeyPress={onKeyPress}
           inputAccessibility={{
             role: "combobox",
-            "aria-expanded": showMentions,
+            "aria-expanded": showMentions || showCommands,
             "aria-controls": showMentions ? suggestionsId : undefined,
             "aria-activedescendant":
               showMentions && suggestions.length ? `${suggestionsId}-${selectedIndex}` : undefined,
             "aria-autocomplete": "list",
           }}
-          placeholder="Plan your day, ask a question, or /list…"
+          placeholder="Plan your day, ask a question, /list, or /search…"
           onSend={() => void send()}
           onMic={props.onMic}
           busy={disabled}

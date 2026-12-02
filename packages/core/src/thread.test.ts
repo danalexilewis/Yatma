@@ -230,25 +230,38 @@ describe("bounded conversation messages", () => {
     expect(messages).toHaveLength(3);
   });
 
-  it("pages 50 at a time, caps retention at 150, and keeps the visible message", () => {
+  it("pages 50 at a time toward the first message and keeps the latest tail", () => {
     const messages = Array.from({ length: 400 }, (_, index) => messageFixture(index));
     let window = pageThreadMessages(messages, [], "latest");
     expect(window.messages).toEqual(messages.slice(350));
+    expect(window.hasOlder).toBe(true);
     expect(window.hasNewer).toBe(false);
-    for (let index = 0; index < 6; index++) {
+    for (let step = 0; step < 6; step += 1) {
       const anchor = threadMessageKey(window.messages[0]!);
       window = pageThreadMessages(messages, window.messages, "older", anchor);
-      expect(window.messages.length).toBeLessThanOrEqual(150);
+      expect(window.messages.at(-1)).toEqual(messages.at(-1));
       expect(window.messages.some((entry) => threadMessageKey(entry) === anchor)).toBe(true);
     }
-    expect(window.messages).toEqual(messages.slice(50, 200));
-    window = pageThreadMessages(
+    expect(window.messages).toEqual(messages.slice(50));
+    expect(window.hasOlder).toBe(true);
+    while (window.hasOlder) window = pageThreadMessages(messages, window.messages, "older");
+    expect(window.messages).toEqual(messages);
+    expect(window.hasOlder).toBe(false);
+    expect(window.hasNewer).toBe(false);
+  });
+
+  it("extends a middle window forward without dropping its start", () => {
+    const messages = Array.from({ length: 400 }, (_, index) => messageFixture(index));
+    const retained = messages.slice(50, 100);
+    const window = pageThreadMessages(
       messages,
-      window.messages,
+      retained,
       "newer",
-      threadMessageKey(window.messages.at(-1)!),
+      threadMessageKey(retained.at(-1)!),
     );
-    expect(window.messages).toEqual(messages.slice(100, 250));
+    expect(window.messages).toEqual(messages.slice(50, 150));
+    expect(window.hasOlder).toBe(true);
+    expect(window.hasNewer).toBe(true);
   });
 
   it("reconciles streamed replies by identity even when another reply has identical text", () => {
