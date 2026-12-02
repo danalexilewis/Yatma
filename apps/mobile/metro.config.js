@@ -2,6 +2,7 @@ const path = require("node:path");
 const fs = require("node:fs");
 const { getDefaultConfig } = require("expo/metro-config");
 const { withDevelopmentStorageReset } = require("./development/resetStorage");
+const { withOpenRouterProxy } = require("./development/openrouterProxy");
 
 /** @type {import("expo/metro-config").MetroConfig} */
 const config = getDefaultConfig(__dirname);
@@ -22,7 +23,7 @@ config.server.enhanceMiddleware = function enhanceDevelopmentMiddleware(middlewa
   const enhanced = previousEnhanceMiddleware
     ? previousEnhanceMiddleware(middleware, server)
     : middleware;
-  return withDevelopmentStorageReset(enhanced);
+  return withOpenRouterProxy(withDevelopmentStorageReset(enhanced));
 };
 
 config.watchFolders = [...new Set([...(config.watchFolders ?? []), workspaceRoot])];

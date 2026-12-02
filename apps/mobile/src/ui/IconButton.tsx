@@ -37,7 +37,9 @@ export function IconButton(props: IconButtonProps) {
         {
           minWidth: theme.touch,
           minHeight: theme.touch,
-          opacity: props.disabled ? 0.4 : pressed ? 0.65 : 1,
+          borderRadius: theme.touch / 2,
+          backgroundColor: pressed && !props.disabled ? theme.colors.wash : "transparent",
+          opacity: props.disabled ? 0.4 : 1,
         },
         props.style,
       ]}

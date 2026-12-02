@@ -17,9 +17,25 @@ import { Action } from "./TodayControls";
 import { dayMoveFromDrop } from "./reorder";
 import { TodayList } from "./TodayList";
 import { TodayEntryRow } from "./TodayEntryRow";
+import { TodaySchedulePicker } from "./TodaySchedulePicker";
 import { useTheme } from "../../theme/theme";
 import { Screen, ScreenHeader } from "../../ui";
 import { formatDuration } from "../player/time";
+
+/** Long date for the Today header, parsed as a calendar day rather than UTC midnight. */
+function formatPlanDate(isoDate: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+  if (!match) return isoDate;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (!year || !month || !day) return isoDate;
+  return new Date(year, month - 1, day).toLocaleDateString(undefined, {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  });
+}
 
 /** Today's independently ordered plan, routine assembly, editable allocations and actual history. */
 export function TodayScreen() {
@@ -31,6 +47,7 @@ export function TodayScreen() {
   const [error, setError] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
+  const [choosingTasks, setChoosingTasks] = useState(false);
   const [activityTitle, setActivityTitle] = useState("");
   const [activityMinutes, setActivityMinutes] = useState("15");
   const intervals = [...state.folded.workIntervals.values()];
@@ -117,17 +134,21 @@ export function TodayScreen() {
       <View style={styles.column}>
         <ScreenHeader
           title="Today"
+          subtitle={formatPlanDate(date)}
           trailing={
             <Link href="/focus" asChild>
               <Pressable
                 accessibilityRole="link"
                 accessibilityLabel="Open focus mode"
                 style={{
-                  ...styles.button,
-                  backgroundColor: theme.colors.pine,
+                  minHeight: 40,
+                  paddingHorizontal: 16,
+                  borderRadius: 999,
                   flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "center",
                   gap: 8,
-                  paddingHorizontal: 18,
+                  backgroundColor: theme.colors.pine,
                 }}
               >
                 <Ionicons name="expand-outline" size={18} color={theme.colors.onPine} />
@@ -147,9 +168,6 @@ export function TodayScreen() {
         contentContainerStyle={{ paddingBottom: 28 }}
         ListHeaderComponent={
           <View style={[styles.column, { paddingHorizontal: theme.space.screenX }]}>
-            <Text style={{ color: theme.colors.muted, marginBottom: 16 }}>
-              {date} · {timezone}
-            </Text>
             {error ? (
               <Text accessibilityRole="alert" style={{ color: theme.colors.danger }}>
                 {error}
@@ -175,7 +193,11 @@ export function TodayScreen() {
               </Text>
             ) : null}
             <View style={styles.actions}>
-              <Action label="Choose tasks" onPress={() => router.push("/tasks")} />
+              <Action
+                label="Choose tasks"
+                expanded={choosingTasks}
+                onPress={() => setChoosingTasks(!choosingTasks)}
+              />
               <Pressable
                 accessibilityRole="button"
                 accessibilityState={{ expanded: showOptions }}
@@ -187,6 +209,7 @@ export function TodayScreen() {
                 </Text>
               </Pressable>
             </View>
+            {choosingTasks ? <TodaySchedulePicker /> : null}
             {showOptions ? (
               <View style={styles.actions}>
                 <Action
@@ -201,7 +224,8 @@ export function TodayScreen() {
                 />
                 <Action label="Routines" onPress={() => router.push("/routines")} />
                 <Text style={{ color: theme.colors.muted, marginBottom: 8 }}>
-                  Drag the handle to reorder, or focus it and use the arrow keys.
+                  Drag the handle to reorder, or focus it and use the arrow keys. Times use{" "}
+                  {timezone}.
                 </Text>
               </View>
             ) : null}
@@ -433,7 +457,7 @@ function IntervalRow(props: { readonly interval: WorkInterval }) {
 }
 const styles = StyleSheet.create({
   column: { width: "100%", maxWidth: 760, alignSelf: "center" },
-  heading: { fontSize: 18, fontWeight: "700", marginTop: 12, marginBottom: 8 },
+  heading: { fontSize: 15, fontWeight: "600", marginTop: 8, marginBottom: 4 },
   actions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 4, marginTop: 8 },
   button: {
     minHeight: 44,
@@ -448,8 +472,9 @@ const styles = StyleSheet.create({
   input: {
     minHeight: 44,
     borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 8,
-    paddingHorizontal: 10,
+    borderRadius: 12,
+    paddingHorizontal: 12,
     fontSize: 15,
+    backgroundColor: "transparent",
   },
 });

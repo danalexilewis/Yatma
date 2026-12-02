@@ -23,11 +23,22 @@ vi.mock("react-native", async () => {
   );
   return { ...native, Animated: { ...native.Animated, ...Animated } };
 });
-vi.mock("../../ui/useDesktopLayout", () => ({ useDesktopLayout: () => true }));
+const desktop = vi.hoisted(() => ({ current: true }));
+const setStatus = vi.hoisted(() => vi.fn());
+vi.mock("../../ui/useDesktopLayout", () => ({ useDesktopLayout: () => desktop.current }));
 vi.mock("../../ui", () => import("../../ui/IconButton"));
 vi.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
 vi.mock("expo-router", () => ({ useRouter: () => ({ push }) }));
 vi.mock("../task/useTaskNavigation", () => ({ useTaskNavigation: () => ({ openTask }) }));
+vi.mock("../task/useTaskInteraction", () => ({
+  useTaskInteraction: (id: string) => ({
+    task: player.state.folded.tasks.get(id as typeof task.id),
+    pending: false,
+    availability: "available" as const,
+    error: null,
+    setStatus,
+  }),
+}));
 vi.mock("../player/PlayerProvider", () => ({ useStackPlayer: () => player }));
 
 const push = vi.fn();
@@ -82,6 +93,7 @@ const entry: DayEntry = {
 beforeEach(() => {
   vi.useFakeTimers();
   vi.clearAllMocks();
+  desktop.current = true;
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   const folded = {
     ...emptyFolded(),
@@ -107,10 +119,17 @@ afterEach(async () => {
 function updateFolded(set: Partial<FoldedEntities>) {
   player = { ...player, state: { ...player.state, folded: { ...player.state.folded, ...set } } };
 }
-async function render(reveal = true) {
+async function render(reveal = true, row: DayEntry = entry, onFocusRow?: () => void) {
   await act(async () =>
     root.render(
-      createElement(TodayEntryRow, { entry, drag, dragging: false, moveUp: up, moveDown: down }),
+      createElement(TodayEntryRow, {
+        entry: row,
+        drag,
+        dragging: false,
+        moveUp: up,
+        moveDown: down,
+        onFocusRow,
+      }),
     ),
   );
   if (reveal)
@@ -282,5 +301,34 @@ describe("minimal Today rows", () => {
     expect(play).toHaveBeenCalledExactlyOnceWith(entry.id);
     expect(push).not.toHaveBeenCalled();
     expect(openTask).not.toHaveBeenCalled();
+  });
+
+  it("completes from the circle on a phone without focusing the row", async () => {
+    desktop.current = false;
+    const onFocusRow = vi.fn();
+    await render(false, entry, onFocusRow);
+    await press(control(`Complete ${task.title}`));
+    expect(setStatus).toHaveBeenCalledExactlyOnceWith("done");
+    expect(onFocusRow).not.toHaveBeenCalled();
+  });
+
+  it("omits the status circle on activities and breaks", async () => {
+    const activity: DayEntry = { ...entry, kind: "activity", taskId: null, title: "Walk" };
+    await render(false, activity);
+    expect(container.querySelector('[aria-label^="Complete "]')).toBeNull();
+    expect(container.querySelector('[aria-label^="Reopen "]')).toBeNull();
+    const rest: DayEntry = { ...activity, kind: "break", title: "Break" };
+    await render(false, rest);
+    expect(container.querySelector('[aria-label^="Complete "]')).toBeNull();
+    expect(container.querySelector('[aria-label^="Reopen "]')).toBeNull();
+  });
+
+  it("keeps Finish on the current row after the status circle is present", async () => {
+    player = { ...player, selected: entry };
+    await render();
+    expect(control(`Complete ${task.title}`)).toBeTruthy();
+    await press(control(`Finish ${task.title}`));
+    expect(finish).toHaveBeenCalledExactlyOnceWith(entry.id);
+    expect(setStatus).not.toHaveBeenCalled();
   });
 });

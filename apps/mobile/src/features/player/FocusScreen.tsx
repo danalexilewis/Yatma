@@ -49,7 +49,7 @@ export function FocusScreen() {
   const sceneClose = useRef<ComponentRef<typeof View>>(null);
   const sceneTrigger = useRef<ComponentRef<typeof View>>(null);
   const mobileStack = useRef<ComponentRef<typeof ScrollView>>(null);
-  const controlColors = desktop ? theme.colors : createTheme("dark").colors;
+  const controlColors = desktop ? theme.colors : createTheme("dark", theme.accent).colors;
   const sceneHeight = Math.min(height, viewportHeight);
   const compactControls = !desktop && sceneHeight < 600;
   const entry = player.selected?.status === "pending" ? player.selected : player.entries[0];

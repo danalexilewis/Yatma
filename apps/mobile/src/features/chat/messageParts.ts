@@ -1,10 +1,22 @@
-import { parseRefHref, type EntityRef, type ThreadMessage } from "@yatma/core";
+import {
+  parseRefHref,
+  splitAssistantReply,
+  type EntityRef,
+  type ThreadMessage,
+} from "@yatma/core";
 
+export type LineBlock = "paragraph" | "h1" | "h2" | "h3" | "bullet" | "ordered" | "quote";
 export type InlinePart =
   | { readonly kind: "text"; readonly text: string }
   | { readonly kind: "ref"; readonly ref: EntityRef };
 export type MessagePart =
-  | { readonly kind: "line"; readonly index: number; readonly parts: readonly InlinePart[] }
+  | {
+      readonly kind: "line";
+      readonly index: number;
+      readonly block: LineBlock;
+      readonly marker: string;
+      readonly parts: readonly InlinePart[];
+    }
   | {
       readonly kind: "task";
       readonly index: number;
@@ -16,19 +28,52 @@ export type MessagePart =
 export type TimelineRow =
   | { readonly kind: "heading"; readonly key: string; readonly entry: ThreadMessage }
   | {
+      readonly kind: "lines";
+      readonly key: string;
+      readonly entry: ThreadMessage;
+      readonly parts: readonly Extract<MessagePart, { kind: "line" }>[];
+    }
+  | {
       readonly kind: "part";
       readonly key: string;
       readonly entry: ThreadMessage;
       readonly part: MessagePart;
+    }
+  | {
+      readonly kind: "followups";
+      readonly key: string;
+      readonly entry: ThreadMessage;
+      readonly questions: readonly string[];
     };
 
 const LINK = /\[((?:\\.|[^\]\\])*)\]\((task|project|page|chat):([^\s)]+)\)/g;
 const TASK_LINE =
   /^(\s*(?:(?:[-*+]|\d+[.)])\s+)?(?:\[[ xX]\]\s+)?)\[((?:\\.|[^\]\\])*)\]\(task:([^\s)]+)\)(?:\s*[—–-]\s*(.*))?\s*$/;
 
+const HEADING = /^(#{1,3})\s+(.+)$/;
+const BULLET = /^[-*+]\s+(.+)$/;
+const ORDERED = /^(\d+[.)])\s+(.+)$/;
+const QUOTE = /^>\s?(.*)$/;
+
+function classifyLine(line: string): { readonly block: LineBlock; readonly marker: string; readonly content: string } {
+  const heading = HEADING.exec(line);
+  if (heading) {
+    const level = heading[1]?.length ?? 1;
+    const block = level === 1 ? "h1" : level === 2 ? "h2" : "h3";
+    return { block, marker: "", content: heading[2] ?? "" };
+  }
+  const ordered = ORDERED.exec(line);
+  if (ordered) return { block: "ordered", marker: ordered[1] ?? "", content: ordered[2] ?? "" };
+  const bullet = BULLET.exec(line);
+  if (bullet) return { block: "bullet", marker: "", content: bullet[1] ?? "" };
+  const quote = QUOTE.exec(line);
+  if (quote) return { block: "quote", marker: "", content: quote[1] ?? "" };
+  return { block: "paragraph", marker: "", content: line };
+}
+
 /** Preserves source order, repeated refs, numbering, commentary, invalid IDs and partial streams. */
 export function parseMessageParts(text: string): MessagePart[] {
-  return text.split("\n").map((line, index) => {
+  return text.replaceAll("\r\n", "\n").replaceAll("\r", "\n").split("\n").map((line, index) => {
     const task = TASK_LINE.exec(line);
     const parsed = task ? parseRefHref(`task:${task[3]}`, task[2] ?? "") : undefined;
     if (task && parsed?.ok && parsed.ref.kind === "task") {
@@ -41,7 +86,14 @@ export function parseMessageParts(text: string): MessagePart[] {
         prefix: task[1] ?? "",
       };
     }
-    return { kind: "line", index, parts: parseInlineParts(line) };
+    const classified = classifyLine(line);
+    return {
+      kind: "line",
+      index,
+      block: classified.block,
+      marker: classified.marker,
+      parts: parseInlineParts(classified.content),
+    };
   });
 }
 
@@ -60,19 +112,61 @@ export function parseInlineParts(line: string): InlinePart[] {
   return parts;
 }
 
-/** Every task occurrence is a separate list row; keys depend only on message identity and position. */
-export function flattenThreadMessages(messages: readonly ThreadMessage[]): TimelineRow[] {
-  return messages.flatMap((entry) => [
-    {
-      kind: "heading" as const,
-      key: JSON.stringify([entry.chatId, entry.message.id, "heading"]),
+/** Consecutive prose stays one row so line breaks share a bubble. Each task stays its own row. */
+function rowsForParts(entry: ThreadMessage, parts: readonly MessagePart[]): TimelineRow[] {
+  const rows: TimelineRow[] = [];
+  let lines: Extract<MessagePart, { kind: "line" }>[] = [];
+  function flushLines() {
+    const first = lines[0];
+    if (!first) return;
+    rows.push({
+      kind: "lines",
+      key: JSON.stringify([entry.chatId, entry.message.id, "lines", first.index]),
       entry,
-    },
-    ...parseMessageParts(entry.message.text).map((part) => ({
-      kind: "part" as const,
+      parts: lines,
+    });
+    lines = [];
+  }
+  for (const part of parts) {
+    if (part.kind === "line") {
+      lines.push(part);
+      continue;
+    }
+    flushLines();
+    rows.push({
+      kind: "part",
       key: JSON.stringify([entry.chatId, entry.message.id, part.index]),
       entry,
       part,
-    })),
-  ]);
+    });
+  }
+  flushLines();
+  return rows;
+}
+
+/** Every task occurrence is a separate list row; keys depend only on message identity and position. */
+export function flattenThreadMessages(messages: readonly ThreadMessage[]): TimelineRow[] {
+  return messages.flatMap((entry) => {
+    const reply =
+      entry.message.role === "assistant"
+        ? splitAssistantReply(entry.message.text)
+        : { body: entry.message.text, followups: [] as readonly string[] };
+    const rows: TimelineRow[] = [
+      {
+        kind: "heading",
+        key: JSON.stringify([entry.chatId, entry.message.id, "heading"]),
+        entry,
+      },
+      ...rowsForParts(entry, parseMessageParts(reply.body)),
+    ];
+    if (reply.followups.length > 0) {
+      rows.push({
+        kind: "followups",
+        key: JSON.stringify([entry.chatId, entry.message.id, "followups"]),
+        entry,
+        questions: reply.followups,
+      });
+    }
+    return rows;
+  });
 }

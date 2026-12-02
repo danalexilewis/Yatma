@@ -61,12 +61,25 @@ export function ProjectsScreen() {
         }
       />
 
-      <View style={styles.filters}>
-        <Text style={{ color: theme.colors.muted, flex: 1 }}>
+      <View style={[styles.filters, { paddingHorizontal: theme.space.screenX }]}>
+        <Text style={{ color: theme.colors.muted, flex: 1, fontSize: theme.type.meta }}>
           Organise sets of tasks. Tasks can also stand alone.
         </Text>
-        <Pressable accessibilityRole="button" onPress={() => setShowArchived((value) => !value)}>
-          <Text style={{ color: theme.colors.pine }}>{showArchived ? "Archived" : "Active"}</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={showArchived ? "Showing archived projects" : "Showing active projects"}
+          onPress={() => setShowArchived((value) => !value)}
+          style={{
+            minHeight: 32,
+            paddingHorizontal: 12,
+            borderRadius: 999,
+            backgroundColor: theme.colors.wash,
+            justifyContent: "center",
+          }}
+        >
+          <Text style={{ color: theme.colors.pine, fontWeight: "600", fontSize: 13 }}>
+            {showArchived ? "Archived" : "Active"}
+          </Text>
         </Pressable>
       </View>
 
@@ -204,7 +217,12 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     paddingBottom: 8,
   },
-  filters: { flexDirection: "row", justifyContent: "space-around", paddingVertical: 12 },
+  filters: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingBottom: 8,
+  },
   editRow: {
     flexDirection: "row",
     alignItems: "center",

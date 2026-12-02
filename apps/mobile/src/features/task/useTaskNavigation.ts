@@ -24,7 +24,7 @@ export function useTaskNavigation() {
   }
   function openProject(projectId: string) {
     // Replacing the detail route leaves its original screen directly beneath the project.
-    router.replace({ pathname: "/project/[id]/overview", params: { id: projectId } });
+    router.replace({ pathname: "/project/[id]/tasks", params: { id: projectId } });
   }
   return { openTask, closeTask, openProject };
 }

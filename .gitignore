@@ -3,6 +3,8 @@ node_modules
 dist
 .expo
 .env
+.env.dev
+.env.*.local
 .certs/
 .alchemy
 *.local

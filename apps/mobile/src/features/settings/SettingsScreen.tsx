@@ -10,8 +10,9 @@ import { getAutoSendDictation, setAutoSendDictation } from "./autoSendPreference
 import { useTheme } from "../../theme/theme";
 import { Screen } from "../../ui";
 import { Link } from "expo-router";
-import { ModelSettingsPanel } from "./ModelSettingsPanel";
 import { useAppStore } from "../../state/atoms";
+import { AppearanceSettings } from "./AppearanceSettings";
+import { ModelSettingsPanel } from "./ModelSettingsPanel";
 
 function isClerkConfigured(): boolean {
   return Boolean(process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim());
@@ -176,8 +177,13 @@ function SettingsBody(props: {
     <Screen
       edges={[]}
       scroll
-      contentStyle={{ paddingHorizontal: theme.space.screenX, paddingTop: 12, paddingBottom: 40 }}
+      style={{ backgroundColor: theme.colors.chrome }}
+      contentStyle={{ paddingHorizontal: theme.space.screenX, paddingTop: 8, paddingBottom: 40 }}
     >
+      <Section title="Theme">
+        <AppearanceSettings />
+      </Section>
+
       <Section title="Account">
         <Text style={{ color: theme.colors.ink, fontSize: theme.type.row }}>
           {props.email ?? (props.signedIn ? "Signed in" : "Signed out")}
@@ -287,36 +293,39 @@ function SettingsBody(props: {
 function Section(props: { readonly title: string; readonly children: ReactNode }) {
   const theme = useTheme();
   return (
-    <View
-      style={[
-        styles.section,
-        {
-          backgroundColor: theme.colors.surface,
-          borderColor: theme.colors.line,
-        },
-      ]}
-    >
+    <View style={styles.sectionBlock}>
       <Text
         style={{
           color: theme.colors.muted,
-          fontSize: theme.type.meta,
+          fontSize: 12,
           fontWeight: "600",
           marginBottom: 8,
+          marginLeft: 4,
         }}
       >
         {props.title}
       </Text>
-      {props.children}
+      <View
+        style={[
+          styles.section,
+          {
+            backgroundColor: theme.colors.surface,
+          },
+        ]}
+      >
+        {props.children}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  sectionBlock: {
+    marginBottom: 18,
+  },
   section: {
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 14,
-    marginBottom: 12,
+    borderRadius: 18,
+    padding: 16,
   },
   switchRow: {
     flexDirection: "row",
@@ -324,7 +333,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   button: {
-    borderRadius: 14,
+    borderRadius: 16,
     paddingVertical: 14,
     paddingHorizontal: 16,
     marginBottom: 10,

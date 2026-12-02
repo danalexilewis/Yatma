@@ -9,7 +9,7 @@ import {
   type ComponentRef,
   type ReactNode,
 } from "react";
-import { Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { requestCaptureOpen } from "../features/capture/captureIntent";
 import { useTaskNavigation } from "../features/task/useTaskNavigation";
@@ -186,11 +186,11 @@ export function WorkspaceShell(props: { readonly children: ReactNode }) {
             role="navigation"
             accessibilityLabel="Workspace navigation"
             style={{
-              width: collapsed ? 76 : 236,
-              backgroundColor: theme.colors.surface,
-              borderRightWidth: 1,
+              width: collapsed ? 76 : 248,
+              backgroundColor: theme.colors.chrome,
+              borderRightWidth: StyleSheet.hairlineWidth,
               borderRightColor: theme.colors.line,
-              padding: 12,
+              padding: 14,
             }}
           >
             <ScrollView
@@ -210,10 +210,10 @@ export function WorkspaceShell(props: { readonly children: ReactNode }) {
               >
                 <View
                   style={{
-                    height: 32,
-                    width: 32,
+                    height: 28,
+                    width: 28,
                     backgroundColor: theme.colors.pine,
-                    borderRadius: 11,
+                    borderRadius: 9,
                     alignItems: "center",
                     justifyContent: "center",
                   }}
@@ -222,7 +222,13 @@ export function WorkspaceShell(props: { readonly children: ReactNode }) {
                 </View>
                 {!collapsed ? (
                   <Text
-                    style={{ color: theme.colors.ink, fontSize: 21, fontWeight: "700", flex: 1 }}
+                    style={{
+                      color: theme.colors.ink,
+                      fontSize: 18,
+                      fontWeight: "700",
+                      letterSpacing: -0.4,
+                      flex: 1,
+                    }}
                   >
                     Yatma
                   </Text>
@@ -234,14 +240,13 @@ export function WorkspaceShell(props: { readonly children: ReactNode }) {
                 onPress={openMenu}
                 style={{
                   minHeight: 40,
-                  paddingHorizontal: 10,
-                  borderWidth: 1,
-                  borderColor: theme.colors.line,
-                  borderRadius: 10,
+                  paddingHorizontal: 12,
+                  borderRadius: 12,
                   flexDirection: "row",
                   alignItems: "center",
                   gap: 9,
-                  marginBottom: 24,
+                  marginBottom: 16,
+                  backgroundColor: theme.colors.wash,
                 }}
               >
                 <Ionicons name="search-outline" size={18} color={theme.colors.muted} />
@@ -260,7 +265,7 @@ export function WorkspaceShell(props: { readonly children: ReactNode }) {
                 onPress={() => activate({ title: "New task", subtitle: "", capture: true })}
                 style={{
                   minHeight: 40,
-                  borderRadius: 10,
+                  borderRadius: 12,
                   paddingHorizontal: 12,
                   flexDirection: "row",
                   alignItems: "center",
@@ -280,14 +285,13 @@ export function WorkspaceShell(props: { readonly children: ReactNode }) {
                 <Text
                   style={{
                     color: theme.colors.muted,
-                    fontSize: 10,
-                    letterSpacing: 1.4,
+                    fontSize: 12,
                     fontWeight: "600",
                     paddingHorizontal: 12,
-                    marginBottom: 10,
+                    marginBottom: 6,
                   }}
                 >
-                  WORKSPACE
+                  Workspace
                 </Text>
               ) : null}
               {destinations
@@ -308,15 +312,14 @@ export function WorkspaceShell(props: { readonly children: ReactNode }) {
                 <>
                   <Text
                     style={{
-                      color: theme.colors.muted,
-                      fontSize: 10,
-                      letterSpacing: 1.4,
-                      fontWeight: "600",
-                      paddingHorizontal: 12,
-                      marginBottom: 10,
+                    color: theme.colors.muted,
+                    fontSize: 12,
+                    fontWeight: "600",
+                    paddingHorizontal: 12,
+                    marginBottom: 6,
                     }}
                   >
-                    PROJECTS
+                    Projects
                   </Text>
                   <View>
                     {projects.length ? (
@@ -408,10 +411,11 @@ export function WorkspaceShell(props: { readonly children: ReactNode }) {
                 maxWidth: 580,
                 maxHeight: "75%",
                 backgroundColor: theme.colors.surface,
-                borderRadius: 18,
+                borderRadius: 20,
                 overflow: "hidden",
-                borderWidth: 1,
+                borderWidth: StyleSheet.hairlineWidth,
                 borderColor: theme.colors.line,
+                boxShadow: "0 24px 80px rgba(17, 18, 22, 0.18)",
               }}
             >
               <View
@@ -516,15 +520,15 @@ function NavigationItem(props: {
         style={{
           flexDirection: "row",
           alignItems: "center",
-          minHeight: 44,
+          minHeight: 40,
           gap: 11,
           paddingHorizontal: 12,
-          borderRadius: 10,
+          borderRadius: 12,
           marginVertical: 2,
           backgroundColor: props.active
             ? theme.colors.pineSoft
             : hovered
-              ? theme.colors.canvas
+              ? theme.colors.wash
               : "transparent",
         }}
       >
@@ -539,7 +543,7 @@ function NavigationItem(props: {
             style={{
               color: props.active ? theme.colors.pine : theme.colors.ink,
               fontSize: 14,
-              fontWeight: props.active ? "600" : "400",
+              fontWeight: props.active ? "600" : "500",
               flex: 1,
             }}
           >

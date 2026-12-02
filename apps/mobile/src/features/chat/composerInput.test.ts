@@ -9,12 +9,22 @@ describe("conversation command boundaries", () => {
     }
   });
 
+  it("recognizes /search and keeps the words that follow it", () => {
+    expect(parseComposerInput("/search")).toEqual({ kind: "search", query: "" });
+    expect(parseComposerInput("  /SEARCH dentist tomorrow  ")).toEqual({
+      kind: "search",
+      query: "dentist tomorrow",
+    });
+  });
+
   it("keeps command-looking prose and former capture modes as ordinary LLM messages", () => {
     for (const text of [
       "/lists",
       "/list today",
       "Show /list here",
       "/list\nthen prioritize",
+      "/searching",
+      "/search?",
       "/message Hello",
       "/task Dentist",
       "/project Home",

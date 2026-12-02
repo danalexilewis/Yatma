@@ -58,7 +58,7 @@ export function PriorityTaskRow(props: {
           style={{
             color: theme.colors.ink,
             fontSize: theme.type.row,
-            fontWeight: "600",
+            fontWeight: "500",
             lineHeight: 24,
           }}
         >

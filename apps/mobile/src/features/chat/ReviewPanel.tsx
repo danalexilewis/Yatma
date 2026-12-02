@@ -26,6 +26,7 @@ type Filter = "pending" | "later" | "waiting" | "today" | "dismissed";
 /** Durable intake choices remain usable while the assistant or connection is unavailable. */
 export function ReviewPanel(props: {
   readonly onDiscuss: (text: string) => void;
+  readonly onPlan: (text: string) => void;
   readonly busy: boolean;
 }) {
   const store = useAppStore();
@@ -68,7 +69,7 @@ export function ReviewPanel(props: {
         accessibilityRole="button"
         disabled={props.busy}
         onPress={() =>
-          discuss(
+          props.onPlan(
             "Help me decide what work to do today. Review new items, existing commitments and important work across my projects. Explain tradeoffs and ask about my available time before proposing a plan.",
           )
         }

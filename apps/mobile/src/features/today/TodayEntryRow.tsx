@@ -8,6 +8,7 @@ import { EntryDetailsDialog } from "../player/EntryDetailsDialog";
 import { useStackPlayer } from "../player/PlayerProvider";
 import { formatDuration } from "../player/time";
 import { TaskMetadata } from "../task/TaskMetadata";
+import { TaskStatusCircle } from "../task/TaskStatusCircle";
 import { useTaskNavigation } from "../task/useTaskNavigation";
 import { useTheme } from "../../theme/theme";
 import { useReducedMotion } from "../../ui/useReducedMotion";
@@ -77,8 +78,14 @@ export function TodayEntryRow(props: {
       style={[
         styles.entry,
         {
-          backgroundColor: props.dragging || current ? theme.colors.pineSoft : theme.colors.surface,
-          borderColor: props.dragging ? theme.colors.pine : theme.colors.line,
+          backgroundColor:
+            props.dragging || current
+              ? theme.colors.pineSoft
+              : hovered
+                ? theme.colors.wash
+                : "transparent",
+          borderColor: props.dragging ? theme.colors.pine : "transparent",
+          borderWidth: props.dragging ? StyleSheet.hairlineWidth : 0,
           opacity: props.dragging ? 0.9 : 1,
         },
       ]}
@@ -116,6 +123,9 @@ export function TodayEntryRow(props: {
         >
           <Ionicons name="reorder-two-outline" size={22} color={theme.colors.muted} />
         </Pressable>
+        {entry.taskId ? (
+          <TaskStatusCircle taskId={entry.taskId} fallbackLabel={title} />
+        ) : null}
         <Pressable
           accessibilityRole={entry.taskId ? "link" : "button"}
           accessibilityLabel={`Open details: ${title}`}
@@ -130,8 +140,8 @@ export function TodayEntryRow(props: {
             style={{
               color: theme.colors.ink,
               fontSize: theme.type.row,
-              fontWeight: "600",
-              lineHeight: 24,
+              fontWeight: current ? "600" : "500",
+              lineHeight: 22,
             }}
           >
             {title}
@@ -239,7 +249,7 @@ export function TodayEntryRow(props: {
 }
 
 const styles = StyleSheet.create({
-  entry: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, padding: 6, marginVertical: 4 },
+  entry: { borderRadius: 14, paddingHorizontal: 4, paddingVertical: 2, marginVertical: 1 },
   row: { flexDirection: "row", alignItems: "center", flexWrap: "wrap" },
   handle: { width: 44, minHeight: 48, alignItems: "center", justifyContent: "center" },
   copy: { flex: 1, minWidth: 120, minHeight: 48, justifyContent: "center", paddingVertical: 6 },

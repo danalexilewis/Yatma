@@ -52,8 +52,9 @@ for tested behavior and outstanding native/cloud acceptance.
   navigation and urgency/importance editor are removed; stored legacy fields remain
   readable. Task blocks have no drag handles.
 - **Conversation is the query and planning layer.** Ordinary text goes to the LLM.
-  `/list` lists every open task locally, including offline. `@` searches committed
-  tasks and projects, inserting references with stable identity. Task/project
+  `/list` lists every open task locally, including offline. `/search` looks through
+  past conversations and tasks and opens the matching message or task. `@` searches
+  committed tasks and projects, inserting references with stable identity. Task/project
   mentions resolve live names and open the existing detail views. There is no
   Message/Task/Project mode selector or Projects/Matrix shortcut above the input.
   Direct task capture remains available from New task. Messages and local command
@@ -64,12 +65,12 @@ for tested behavior and outstanding native/cloud acceptance.
   commitments. Device planning date/timezone travels with the turn. The model
   uses existing briefs/history as evidence and asks when preferences are unknown.
   Automatic preference learning and proactive morning delivery are future work.
-- **Bound the presentation.** Page older messages and virtualize task occurrences.
-  A task loaded from old history still resolves current state. Preserve the
-  reader's position during edits and new replies, with a Jump to latest action.
-  The implemented starting window is 50 messages per page and 150 retained messages;
-  these are tuning defaults, not verified performance limits. Database hydration
-  and model context have separate bounds and workstreams.
+- **Bound the presentation.** Open at the bottom on the latest page. Scrolling up
+  pages older messages through to the first one and keeps the loaded tail. Virtualize
+  task occurrences. A task loaded from old history still resolves current state.
+  Preserve the reader's position while they are reading earlier messages, with a
+  Jump to latest action. The starting page is 50 messages. Database hydration and
+  model context have separate bounds and workstreams.
 - **Quiet, readable rows.** Use the existing pine palette and system type in light
   and dark mode, with a narrow readable column on larger screens. Open circles
   are outlined; completed circles are filled. Titles remain readable without

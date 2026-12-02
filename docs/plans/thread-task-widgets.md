@@ -106,7 +106,7 @@ column, and separate checkbox/title hit targets. No drag handle in chat blocks.
 - **Details over the conversation.** Open the existing task route as a sheet on
   native and an overlay on web, backed by the same task ID. Provide Close, editing,
   history, and `Open project`. Close preserves scroll and draft. Project navigation
-  dismisses the overlay before showing `/project/[id]/overview`; Back returns to
+  dismisses the overlay before showing `/project/[id]/tasks`; Back returns to
   the thread. Direct task links still work without a pre-existing thread route.
 - **Unavailable entities.** Keep a disabled placeholder with the original label
   for missing tasks; deleted tasks show a deleted state and can open details for
@@ -261,7 +261,7 @@ overlay rules or reconstructing the navigation stack.
 | --- | --- | --- |
 | `openTask` | Task ID and origin route/focus target | Existing task route presented over its origin; checked state is unchanged. |
 | `closeTask` | Current task route and origin, if present | Dismiss to origin and restore focus; direct-link fallback goes home. |
-| `openProject` | Associated project ID from current committed task | Dismiss task overlay, then open project overview; Back returns to the originating thread when opened there. Unassigned/missing project has no enabled action. |
+| `openProject` | Associated project ID from current committed task | Dismiss task overlay, then open project task list; Back returns to the originating thread when opened there. Unassigned/missing project has no enabled action. |
 
 Lifetime: use the navigation tree; retain the thread component/window/draft
 behind the overlay. Keep task IDs in routes, not serialized task objects. Link

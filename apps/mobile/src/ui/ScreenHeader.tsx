@@ -19,8 +19,8 @@ export function ScreenHeader(props: ScreenHeaderProps) {
         styles.header,
         {
           paddingHorizontal: theme.space.screenX,
-          paddingTop: 12,
-          paddingBottom: 8,
+          paddingTop: 8,
+          paddingBottom: 12,
         },
       ]}
     >
@@ -30,7 +30,8 @@ export function ScreenHeader(props: ScreenHeaderProps) {
             color: theme.colors.ink,
             fontSize: theme.type.title,
             fontWeight: "700",
-            letterSpacing: -0.3,
+            letterSpacing: -0.8,
+            lineHeight: 36,
           }}
         >
           {props.title}
@@ -39,7 +40,7 @@ export function ScreenHeader(props: ScreenHeaderProps) {
           <Text
             style={{
               color: theme.colors.muted,
-              fontSize: theme.type.meta,
+              fontSize: 14,
               marginTop: 2,
             }}
           >

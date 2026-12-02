@@ -1,8 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
-import { StyleSheet, useColorScheme } from "react-native";
+import { StyleSheet } from "react-native";
 
-import { createTheme } from "../../src/theme/theme";
+import { useTheme } from "../../src/theme/theme";
 import { useDesktopLayout } from "../../src/ui/useDesktopLayout";
 
 function TabIcon(props: {
@@ -14,8 +14,7 @@ function TabIcon(props: {
 }
 
 export default function TabsLayout() {
-  const scheme = useColorScheme() === "dark" ? "dark" : "light";
-  const theme = createTheme(scheme);
+  const theme = useTheme();
   const desktop = useDesktopLayout();
 
   return (
@@ -26,7 +25,7 @@ export default function TabsLayout() {
         tabBarInactiveTintColor: theme.colors.muted,
         tabBarStyle: {
           display: desktop ? "none" : "flex",
-          backgroundColor: theme.colors.surface,
+          backgroundColor: theme.colors.chrome,
           borderTopColor: theme.colors.line,
           borderTopWidth: StyleSheet.hairlineWidth,
         },
@@ -70,8 +69,8 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="routines"
         options={{
-          href: null,
           title: "Routines",
+          tabBarButton: () => null,
           tabBarIcon: ({ color, size }) => (
             <TabIcon name="repeat-outline" color={String(color)} size={size} />
           ),
@@ -96,8 +95,8 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="projects"
         options={{
-          href: null,
           title: "Projects",
+          tabBarButton: () => null,
           tabBarIcon: ({ color, size }) => (
             <TabIcon name="folder-outline" size={size} color={String(color)} />
           ),
@@ -106,9 +105,13 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="settings"
         options={{
-          href: null,
           title: "Settings",
           headerShown: true,
+          headerShadowVisible: false,
+          headerStyle: { backgroundColor: theme.colors.chrome },
+          headerTintColor: theme.colors.ink,
+          headerTitleStyle: { color: theme.colors.ink, fontWeight: "600" },
+          tabBarButton: () => null,
           tabBarIcon: ({ color, size }) => (
             <TabIcon name="settings-outline" size={size} color={String(color)} />
           ),

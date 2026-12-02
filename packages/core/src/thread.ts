@@ -133,7 +133,6 @@ export type ThreadMessageWindow = {
 };
 
 export const THREAD_PAGE_SIZE = 50;
-export const THREAD_MAX_MESSAGES = 150;
 
 /** Durable assistant identity shared with the turn writer and transient reply renderer. */
 export function assistantMessageId(turnId: string): string {
@@ -170,7 +169,11 @@ export function compareThreadMessageCursors(
   return 0;
 }
 
-/** Pages the hydrated collection while retaining at most 150 messages and the visible anchor. */
+/**
+ * Pages a hydrated thread. The latest page is the last {@link THREAD_PAGE_SIZE} messages.
+ * Older pages step back toward the first message and keep the tail already on screen.
+ * Newer pages extend a middle window forward one page. A live anchor stays inside the result.
+ */
 export function pageThreadMessages(
   all: readonly ThreadMessage[],
   retained: readonly ThreadMessage[],
@@ -179,29 +182,28 @@ export function pageThreadMessages(
 ): ThreadMessageWindow {
   let start = Math.max(0, all.length - THREAD_PAGE_SIZE);
   let end = all.length;
-  if (direction !== "latest" && retained.length) {
+  if (direction !== "latest" && retained.length > 0) {
     const first = all.findIndex(
       (message) => threadMessageKey(message) === threadMessageKey(retained[0]!),
     );
     const last = all.findIndex(
       (message) => threadMessageKey(message) === threadMessageKey(retained.at(-1)!),
     );
-    if (first >= 0 && last >= 0) {
-      start = direction === "older" ? Math.max(0, first - THREAD_PAGE_SIZE) : first;
-      end = direction === "newer" ? Math.min(all.length, last + 1 + THREAD_PAGE_SIZE) : last + 1;
+    if (first >= 0 && last >= first) {
+      if (direction === "older") {
+        start = Math.max(0, first - THREAD_PAGE_SIZE);
+        end = all.length;
+      } else {
+        start = first;
+        end = Math.min(all.length, last + 1 + THREAD_PAGE_SIZE);
+      }
     }
   }
-  if (end - start > THREAD_MAX_MESSAGES) {
-    const anchor = anchorKey
-      ? all.findIndex((message) => threadMessageKey(message) === anchorKey)
-      : -1;
-    if (direction === "older") {
-      if (anchor >= start + THREAD_MAX_MESSAGES && anchor < end)
-        start = anchor - THREAD_MAX_MESSAGES + 1;
-      end = start + THREAD_MAX_MESSAGES;
-    } else {
-      if (anchor >= start && anchor < end - THREAD_MAX_MESSAGES) end = anchor + THREAD_MAX_MESSAGES;
-      start = end - THREAD_MAX_MESSAGES;
+  if (anchorKey && direction !== "latest") {
+    const anchor = all.findIndex((message) => threadMessageKey(message) === anchorKey);
+    if (anchor >= 0) {
+      start = Math.min(start, anchor);
+      end = Math.max(end, anchor + 1);
     }
   }
   return { messages: all.slice(start, end), hasOlder: start > 0, hasNewer: end < all.length };

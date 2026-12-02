@@ -64,6 +64,7 @@ export function Action(props: {
   readonly accessibilityLabel?: string;
   readonly disabled?: boolean;
   readonly selected?: boolean;
+  readonly expanded?: boolean;
   readonly onPress: () => void;
 }) {
   const theme = useTheme();
@@ -71,7 +72,11 @@ export function Action(props: {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={props.accessibilityLabel ?? props.label}
-      accessibilityState={{ disabled: props.disabled, selected: props.selected }}
+      accessibilityState={{
+        disabled: props.disabled,
+        selected: props.selected,
+        expanded: props.expanded,
+      }}
       disabled={props.disabled}
       onPress={props.onPress}
       style={[
