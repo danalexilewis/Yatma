@@ -1,5 +1,5 @@
 import { subscribeDatabaseChanges, withBrowserLock } from "../db/webCoordination";
-import { getDatabaseRuntime } from "../db/runtime";
+import { getDatabaseRuntime, isRetryableStorageError, storageErrorMessage } from "../db/runtime";
 import type {
   BatchCommand,
   BatchId,
@@ -36,7 +36,7 @@ import {
   wipeLocalData,
 } from "../db/database";
 import { lastSeenAtFromEvents } from "../db/entities";
-import { storageErrorMessage } from "../db/runtime";
+import { clearStorageRetry, reloadOnceForStorage } from "../db/sharedTransport";
 import {
   createLocalMutationWriter,
   localUserActor,
@@ -312,9 +312,11 @@ export function AppStateProvider(props: { readonly children: ReactNode }) {
             deviceId: hydrated.deviceId,
             lastSeenAt: hydrated.lastSeenAt,
           });
+          clearStorageRetry();
         });
       } catch (error) {
         if (cancelled || generation !== generationRef.current) return;
+        if (isRetryableStorageError(error) && reloadOnceForStorage()) return;
         console.error("Local database hydration failed", error);
         dispatch({
           type: "hydrationFailure",

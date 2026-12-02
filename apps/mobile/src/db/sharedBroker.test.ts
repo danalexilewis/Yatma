@@ -109,4 +109,28 @@ describe("shared SQLite broker", () => {
       "SELECT 1",
     ]);
   });
+
+  it("drops a wedged worker and asks clients to recover", async () => {
+    const api = broker();
+    const host = api.connect("host");
+    await vi.waitFor(() => expect(host.port.postMessage).toHaveBeenCalled());
+    const worker = {
+      start() {},
+      close: vi.fn(),
+      onmessage: null as any,
+      postMessage(message: any) {
+        queueMicrotask(() =>
+          worker.onmessage({
+            data: { id: message.id, error: "Error code 21: bad parameter or other API misuse" },
+          }),
+        );
+      },
+    };
+    host.send({ type: "worker-port", port: worker });
+    host.send({ type: "exec", id: 4, data: { nativeDatabaseId: 0, source: "PRAGMA user_version" } });
+    await vi.waitFor(() =>
+      expect(host.port.postMessage).toHaveBeenCalledWith({ type: "recover" }),
+    );
+    expect(worker.close).toHaveBeenCalled();
+  });
 });

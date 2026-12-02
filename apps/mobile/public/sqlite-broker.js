@@ -16,6 +16,23 @@ let owner;
 let ready;
 let ownership;
 
+function dropWorker() {
+  for (const [id, reply] of replies) reply({ id, error: "SQLite worker restarted." });
+  replies.clear();
+  worker?.close();
+  worker = undefined;
+  startup = undefined;
+  ready = undefined;
+  queue = [];
+  transaction = undefined;
+}
+
+function isWorkerMisuse(error) {
+  const text =
+    typeof error === "string" ? error : `${error?.message ?? ""} ${error?.name ?? ""}`;
+  return /Error code 21|bad parameter or other API misuse|Invalid VFS/.test(text);
+}
+
 function restart() {
   for (const [id, reply] of replies) reply({ id, error: "SQLite host exited; reconnecting." });
   replies.clear();
@@ -33,7 +50,13 @@ function restart() {
 }
 
 function start(port) {
-  if (startup) return startup;
+  // Another tab is still bringing the worker up. Share that attempt.
+  if (startup && !worker) return startup;
+  if (startup && worker) return replaceIfDead(port);
+  return boot(port);
+}
+
+function boot(port) {
   owner = port;
   ownership ??= new Promise((resolve, reject) => {
     navigator.locks
@@ -58,6 +81,43 @@ function start(port) {
   return startup;
 }
 
+/** A host page can die and leave the broker holding a closed worker port. */
+function replaceIfDead(port) {
+  const checked = probeWorker().then((alive) => {
+    if (alive) return;
+    dropWorker();
+    return boot(port);
+  });
+  startup = checked;
+  return checked;
+}
+
+function probeWorker() {
+  return new Promise((resolve) => {
+    const id = nextId++;
+    const timer = setTimeout(() => {
+      replies.delete(id);
+      resolve(false);
+    }, 800);
+    replies.set(id, (data) => {
+      clearTimeout(timer);
+      const text = typeof data.error === "string" ? data.error : `${data.error?.message ?? ""}`;
+      resolve(!data.error || text.includes("Database not found"));
+    });
+    try {
+      worker.postMessage({
+        id,
+        type: "exec",
+        data: { nativeDatabaseId: -1, source: "SELECT 1" },
+      });
+    } catch {
+      clearTimeout(timer);
+      replies.delete(id);
+      resolve(false);
+    }
+  });
+}
+
 function releaseClient(port) {
   if (!handles.has(port)) return;
   queue = queue.filter((request) => request.port !== port);
@@ -78,7 +138,11 @@ async function drain() {
       const { port, message, generation } = queue.splice(index, 1)[0];
       try {
         await generation;
-        if (generation !== startup || !handles.has(port)) continue;
+        if (!handles.has(port)) continue;
+        if (generation !== startup) {
+          queue.push({ port, message, generation: startup });
+          continue;
+        }
         if (message.type === "disconnect") {
           if (transaction?.port === port) {
             await invoke({
@@ -105,6 +169,13 @@ async function drain() {
           if (/^(COMMIT|END|ROLLBACK)$/.test(sql)) transaction = undefined;
         }
         port.postMessage({ ...result, id: message.id });
+        if (isWorkerMisuse(result.error)) {
+          // The shared worker's SQLite connection is wedged. Drop it so the next
+          // page load starts a fresh one instead of reusing this handle.
+          dropWorker();
+          for (const client of ports) client.postMessage({ type: "recover" });
+          return;
+        }
       } catch (error) {
         port.postMessage({ id: message.id, error: String(error) });
       }
@@ -149,7 +220,9 @@ self.onconnect = ({ ports: [port] }) => {
   handles.set(port, new Map());
   port.onmessage = ({ data: message }) => {
     if (message.type === "connect") {
-      void start(port).catch(() => {});
+      void start(port)
+        .then(() => port.postMessage({ type: "ready" }))
+        .catch(() => {});
       // A Web Lock lease ends even when a tab crashes without sending disconnect.
       void navigator.locks.request(message.lease, () => {
         if (port === owner) restart();

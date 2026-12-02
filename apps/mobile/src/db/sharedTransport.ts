@@ -1,10 +1,31 @@
+const STORAGE_RETRY_KEY = "yatma.storageRetry";
+
+/** Reload once after a wedged SQLite worker. A second failure stays on screen. */
+export function reloadOnceForStorage(): boolean {
+  if (typeof sessionStorage === "undefined") return false;
+  if (sessionStorage.getItem(STORAGE_RETRY_KEY) === "1") return false;
+  sessionStorage.setItem(STORAGE_RETRY_KEY, "1");
+  window.location.reload();
+  return true;
+}
+
+/** A recovered workspace can try this recovery again after a later interruption. */
+export function clearStorageRetry(): void {
+  if (typeof sessionStorage === "undefined") return;
+  sessionStorage.removeItem(STORAGE_RETRY_KEY);
+}
+
 /** Bridge Expo's async worker messages to the origin's single SQLite owner. */
 export function createSharedSQLiteTransport(url: URL) {
-  const shared = new SharedWorker("/sqlite-broker.js", { name: "yatma-sqlite-v1" });
+  const shared = new SharedWorker("/sqlite-broker.js", { name: "yatma-sqlite-v2" });
   const listeners = new Set<(event: MessageEvent) => void>();
   const pending = new Map<number, ReturnType<typeof setTimeout>>();
   let dedicated: Worker | undefined;
   let failure: string | undefined;
+  let markReady = () => {};
+  const workerReady = new Promise<void>((resolve) => {
+    markReady = resolve;
+  });
   function fail(message: string) {
     failure = message;
     for (const [id, timer] of pending) {
@@ -16,6 +37,10 @@ export function createSharedSQLiteTransport(url: URL) {
   }
   shared.onerror = () => fail("Shared SQLite could not start. Reload to reconnect.");
   shared.port.onmessage = (event: MessageEvent) => {
+    if (event.data.type === "ready") {
+      markReady();
+      return;
+    }
     if (event.data.type === "start-worker") {
       const base = url.href;
       const source = `
@@ -44,6 +69,10 @@ export function createSharedSQLiteTransport(url: URL) {
       window.location.reload();
       return;
     }
+    if (event.data.type === "recover") {
+      reloadOnceForStorage();
+      return;
+    }
     if (event.data.id !== undefined) {
       clearTimeout(pending.get(event.data.id));
       pending.delete(event.data.id);
@@ -63,8 +92,9 @@ export function createSharedSQLiteTransport(url: URL) {
   });
   window.addEventListener("pagehide", (event) => {
     if (!event.persisted) {
+      // Let the broker drop the worker. Terminating it here races a tab that has
+      // already attached to this host and surfaces as a SQLite misuse error.
       shared.port.postMessage({ type: "disconnect" });
-      dedicated?.terminate();
       shared.port.close();
     }
   });
@@ -84,7 +114,7 @@ export function createSharedSQLiteTransport(url: URL) {
         for (const listener of listeners) listener(event);
       }, 60_000);
       pending.set(message.id, timer);
-      void connected
+      void Promise.all([connected, workerReady])
         .then(() => shared.port.postMessage(message))
         .catch(() => fail("Could not coordinate local storage."));
     },

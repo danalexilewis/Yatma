@@ -68,12 +68,23 @@ export async function ensureWebStorageOwner(runtime: DatabaseRuntime): Promise<v
   return runtime.ownership;
 }
 
+/** SQLite misuse and a dropped worker are recoverable by reopening the shared worker. */
+export function isRetryableStorageError(error: unknown): boolean {
+  const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  return /Error code 21|bad parameter or other API misuse|SQLite worker|SQLite did not respond|SQLite host exited|worker restarted/i.test(
+    message,
+  );
+}
+
 /** Explain recoverable startup failures without discarding the journal or unsent edits. */
 export function storageErrorMessage(error: unknown): string {
   if (Platform.OS !== "web") {
     return "Local storage is unavailable. Try again to open your saved workspace.";
   }
   const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  if (/Web Locks are unavailable|not supported|secure context/i.test(message)) {
+    return "Local storage could not be opened. Use a supported browser on localhost or HTTPS, then reload this page. Your saved data has not been cleared.";
+  }
   if (
     /StorageInUseError|NoModificationAllowedError|createSyncAccessHandle|Invalid VFS state/.test(
       message,
@@ -81,5 +92,8 @@ export function storageErrorMessage(error: unknown): string {
   ) {
     return "Yatma is open in another tab or window. Close the other Yatma tabs, then reload this page to open your saved workspace.";
   }
-  return "Local storage could not be opened. Use a supported browser on localhost or HTTPS, then reload this page. Your saved data has not been cleared.";
+  if (isRetryableStorageError(error)) {
+    return "Local storage was interrupted while another tab was closing. Reload this page to open your saved workspace. Your saved data has not been cleared.";
+  }
+  return "Local storage could not be opened. Reload this page to try again. Your saved data has not been cleared.";
 }
