@@ -236,6 +236,9 @@ function applyChatMessage(chats: Map<ChatId, Chat>, event: ChatMessageEvent): vo
         role: event.role,
         text: event.text,
         at: event.at,
+        ...(event.deliverables && event.deliverables.length > 0
+          ? { deliverables: event.deliverables }
+          : {}),
       },
     ].toSorted((a, b) => {
       if (a.at < b.at) return -1;

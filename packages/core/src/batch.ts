@@ -20,6 +20,7 @@ import type { Entities } from "./undo.ts";
 import { planCreate, planProjectCreate, planProjectUpdate, planUpdate } from "./rules.ts";
 import type { Actor, Chat, Page, Project, Task } from "./schemas.ts";
 import {
+  ChatDeliverables,
   ChatMessageRole,
   PageBody,
   PageKind,
@@ -94,6 +95,7 @@ const BatchCommandSchema = Schema.Union([
     messageId: Schema.String.check(Schema.isNonEmpty()),
     role: ChatMessageRole,
     text: Schema.String,
+    deliverables: Schema.optional(ChatDeliverables),
   }),
 ]);
 
@@ -135,6 +137,7 @@ export type BatchCommand =
       readonly messageId: string;
       readonly role: "user" | "assistant" | "system";
       readonly text: string;
+      readonly deliverables?: typeof ChatDeliverables.Type;
     };
 
 export type EventDraft = Event extends infer E
@@ -589,6 +592,14 @@ export function planBatch(
           return Result.fail(
             failure("missing_reference", index, "Chat does not exist", "chatId", command.chatId),
           );
+        if (command.deliverables) {
+          const decoded = Schema.decodeUnknownOption(ChatDeliverables)(command.deliverables);
+          if (Option.isNone(decoded)) {
+            return Result.fail(
+              failure("invalid_command", index, "Invalid deliverables", "deliverables"),
+            );
+          }
+        }
         event = {
           v: 1,
           id: ZERO_ID,
@@ -599,6 +610,9 @@ export function planBatch(
           messageId: command.messageId,
           role: command.role,
           text: command.text,
+          ...(command.deliverables && command.deliverables.length > 0
+            ? { deliverables: command.deliverables }
+            : {}),
         };
         break;
       }
@@ -972,7 +986,15 @@ function stageEvent(
         ...current,
         messages: [
           ...messages,
-          { id: event.messageId, role: event.role, text: event.text, at: INVALID_AT },
+          {
+            id: event.messageId,
+            role: event.role,
+            text: event.text,
+            at: INVALID_AT,
+            ...(event.deliverables && event.deliverables.length > 0
+              ? { deliverables: event.deliverables }
+              : {}),
+          },
         ],
         updatedAt: INVALID_AT,
       });

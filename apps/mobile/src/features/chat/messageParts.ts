@@ -1,7 +1,10 @@
 import {
+  parsePrioritisationMessage,
   parseRefHref,
   splitAssistantReply,
+  type ChatDeliverable,
   type EntityRef,
+  type PrioritisationSession,
   type ThreadMessage,
 } from "@yatma/core";
 
@@ -44,6 +47,18 @@ export type TimelineRow =
       readonly key: string;
       readonly entry: ThreadMessage;
       readonly questions: readonly string[];
+    }
+  | {
+      readonly kind: "deliverable";
+      readonly key: string;
+      readonly entry: ThreadMessage;
+      readonly deliverable: ChatDeliverable;
+    }
+  | {
+      readonly kind: "prioritise";
+      readonly key: string;
+      readonly entry: ThreadMessage;
+      readonly session: PrioritisationSession;
     };
 
 const LINK = /\[((?:\\.|[^\]\\])*)\]\((task|project|page|chat):([^\s)]+)\)/g;
@@ -151,14 +166,32 @@ export function flattenThreadMessages(messages: readonly ThreadMessage[]): Timel
       entry.message.role === "assistant"
         ? splitAssistantReply(entry.message.text)
         : { body: entry.message.text, followups: [] as readonly string[] };
+    const prioritise = parsePrioritisationMessage(reply.body);
     const rows: TimelineRow[] = [
       {
         kind: "heading",
         key: JSON.stringify([entry.chatId, entry.message.id, "heading"]),
         entry,
       },
-      ...rowsForParts(entry, parseMessageParts(reply.body)),
     ];
+    if (prioritise.session) {
+      rows.push({
+        kind: "prioritise",
+        key: JSON.stringify([entry.chatId, entry.message.id, "prioritise"]),
+        entry,
+        session: prioritise.session,
+      });
+    } else {
+      rows.push(...rowsForParts(entry, parseMessageParts(prioritise.body)));
+    }
+    for (const [index, deliverable] of (entry.message.deliverables ?? []).entries()) {
+      rows.push({
+        kind: "deliverable",
+        key: JSON.stringify([entry.chatId, entry.message.id, "deliverable", deliverable.id, index]),
+        entry,
+        deliverable,
+      });
+    }
     if (reply.followups.length > 0) {
       rows.push({
         kind: "followups",

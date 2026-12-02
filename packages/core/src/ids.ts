@@ -35,6 +35,11 @@ export const ChatId = Schema.String.check(Schema.isPattern(shortIdPattern("c_"))
 );
 export type ChatId = typeof ChatId.Type;
 
+export const DeliverableId = Schema.String.check(Schema.isPattern(shortIdPattern("d_"))).pipe(
+  Schema.brand("DeliverableId"),
+);
+export type DeliverableId = typeof DeliverableId.Type;
+
 export const DeviceId = TrimmedNonEmptyString.pipe(Schema.brand("DeviceId"));
 export type DeviceId = typeof DeviceId.Type;
 
@@ -47,7 +52,7 @@ export const EventId = Schema.String.check(Schema.isPattern(ULID_PATTERN)).pipe(
 );
 export type EventId = typeof EventId.Type;
 
-export type ShortIdPrefix = "t_" | "p_" | "pg_" | "c_";
+export type ShortIdPrefix = "t_" | "p_" | "pg_" | "c_" | "d_";
 
 function randomCrockford(length: number): string {
   const bytes = new Uint8Array(length);

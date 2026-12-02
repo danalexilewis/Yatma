@@ -15,19 +15,27 @@ How turns, tools, context, undo, budget, and curation work inside `UserSpace`.
 - Backgrounding the app or dropping the socket must not cancel the turn. The final assistant message and events still land in the event log and arrive via `sync.subscribe`.
 - `chat.stop` cancels the in-flight turn for that chat.
 
-## Five tools
+## Agent tools
 
 Defined in `@yatma/core` (`tools.ts`), implemented in the worker against DO SQLite + core rules:
 
-| Tool            | Purpose                                                                               |
-| --------------- | ------------------------------------------------------------------------------------- |
-| `list_tasks`    | Filter by project, status, quadrant, date; priority order.                            |
-| `search`        | FTS5 over tasks (incl. done + reasons), pages, chat summaries.                        |
-| `read`          | One task + history, a page, or a chat summary.                                        |
-| `apply_changes` | One batch of project/task ops; core rules validate all-or-nothing; one shared reason. |
-| `write_page`    | Create or replace a page or brief (with reason).                                      |
+| Tool                   | Purpose                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------------- |
+| `list_tasks`           | Filter by project, status, quadrant, date; priority order.                            |
+| `search`               | FTS5 over tasks (incl. done + reasons), pages, chat summaries.                        |
+| `read`                 | One task + history, a page, or a chat summary.                                        |
+| `read_review`          | Page outstanding and deferred intake with bounded source snippets.                    |
+| `decide_review`        | Record an explicit review decision; Today is atomic with daily membership.            |
+| `read_day`             | Read the selected daily stack, intervals, and preferences.                            |
+| `plan_day`             | Apply explicit daily-stack changes as one atomic batch.                               |
+| `apply_changes`        | One batch of project/task ops; core rules validate all-or-nothing; one shared reason. |
+| `write_page`           | Create or replace a page or brief (with reason).                                      |
+| `present_deliverable`  | Attach copy-ready text or a `.md`/`.txt` file to this reply. Not a handbook page.     |
+| `read_deliverable`     | Read the full body of an earlier copy or file card.                                   |
 
 Agents must supply reasons on writes. No-op updates write nothing.
+`present_deliverable` is not a journal write of its own; accepted cards attach to
+the assistant `chat.message` when the turn completes. Image payloads are rejected.
 
 ## `buildContext`
 
@@ -51,6 +59,7 @@ Pure function in `@yatma/core`. The phone’s Context tab renders the same outpu
 **Conversation slice**
 
 - Rolling chat summary + last 12 messages
+- Copy cards include a short excerpt of their text; file cards include title, filename, and a short excerpt. `read_deliverable` returns the full body.
 
 **Token budget**
 

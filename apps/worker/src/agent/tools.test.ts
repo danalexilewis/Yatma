@@ -278,4 +278,28 @@ describe("agent/tools apply_changes", () => {
         }),
       ),
   );
+
+  it("accepts copy text and rejects path filenames without writing pages", () => {
+    const presented: import("@yatma/core").ChatDeliverable[] = [];
+    const copy = Tools.presentDeliverable(
+      { kind: "copy", title: "Email", body: "Hi Alex, can we meet tomorrow?" },
+      presented,
+    );
+    expect(Tools.isToolFailure(copy)).toBe(false);
+    if (Tools.isToolFailure(copy)) return;
+    expect(copy.deliverable.kind).toBe("copy");
+    expect(copy.deliverable.body).toBe("Hi Alex, can we meet tomorrow?");
+    expect(presented).toHaveLength(1);
+    const path = Tools.presentDeliverable(
+      {
+        kind: "file",
+        title: "Report",
+        body: "# Weekly",
+        filename: "../secret.md",
+      },
+      presented,
+    );
+    expect(Tools.isToolFailure(path)).toBe(true);
+    expect(presented).toHaveLength(1);
+  });
 });

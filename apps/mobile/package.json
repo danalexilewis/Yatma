@@ -29,6 +29,7 @@
     "expo-apple-authentication": "~58.0.2",
     "expo-audio": "catalog:",
     "expo-auth-session": "~58.0.9",
+    "expo-clipboard": "~58.0.4",
     "expo-constants": "~58.0.10",
     "expo-crypto": "~58.0.5",
     "expo-dev-client": "~58.0.10",

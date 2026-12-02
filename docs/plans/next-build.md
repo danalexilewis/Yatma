@@ -2,6 +2,12 @@
 
 Conversation review follow-on (2026-11-11): see [conversation prioritisation](conversation-prioritisation.md) for implementation status, Gmail setup, and remaining acceptance.
 
+Chat copy and file cards follow-on (2026-12-02): see
+[product](../product.md#copy-and-files-from-chat) and
+[chat-deliverables spec](../specs/chat-deliverables.spec.md). Local tests cover
+schema, turn attach, and card actions; native clipboard/share-sheet and
+connected-model acceptance remain pending.
+
 Planning date: 2026-11-10. Status updated 2026-11-11: local feature implementation
 is delivered; external acceptance remains pending at the user's direction.
 Evidence below does not imply native or deployed acceptance.
@@ -27,12 +33,15 @@ below. Existing event history and daily commitments are preserved.
 | Conversation as query/planning | Ordinary message input; local `/list` for the entire open backlog, task/project `@` autocomplete, live identity refs; mode picker and chat Projects/Matrix shortcuts removed                                                                                     | Local list/commit-failure/retry and >50-task tests; browser `/list`, keyboard project/task insertion, end caret plus typed suffix, and resize draft checks. Pure mention tests cover escaping, duplicate identity, stale/deleted records and middle edits |
 | Deliberate daily commitments   | New days instantiate the opening routine without pulling in all backlog. Manual selection, loaded routines, carried work and explicit model planning select the stack. Matrix navigation/settings/detail controls are removed; old matrix URLs redirect to Today | Application regression excludes unchosen backlog and retains explicit additions; existing daily/Undo/convergence tests pass. Existing days are not silently pruned                                                                                        |
 | LLM stack tools                | Shared `read_day`, `plan_day`, project read, paginated backlog; device planning calendar travels through the existing turn contract/supervisor. Explicit changes commit through the serialized mutation writer with audited reasons                              | Scripted real `runAgentTurn` read→plan→committed changes/reply; suggestion-only turn writes no day entries, invalid/foreign-day operations roll back, pagination/done filters, contract timezone rejection and turn retry identity tested                 |
+| Copy and file cards            | Assistant replies attach copy-ready text or a `.md`/`.txt` file snapshot. Copy writes the card text. File cards Open a read-only reader and Share through the system sheet. Reports do not become handbook pages. Images are declined. Reader capability 6.     | Core fold/context tests; scripted `runAgentTurn` attach and `read_deliverable` revision without `write_page`; thread flatten and card Copy/Share unit tests. Native clipboard, share-sheet, and live-model acceptance remain pending                        |
 
-Final local checks use Node 24.22.2 / pnpm 11.10.0: **304 tests in 49 files**,
+Final local checks (2026-11-11) use Node 24.22.2 / pnpm 11.10.0: **304 tests in 49 files**,
 all four package typechecks, package boundaries, Gurki lint and `git diff --check`
 pass. Expo exports Web, iOS and Android JavaScript successfully. Exporting is not
 a native build or device test. Actual model-provider, Cloudflare, Clerk and real
-device acceptance stays pending under N15–N17 as requested.
+device acceptance stays pending under N15–N17 as requested. Copy-and-file-card
+evidence is in the table row above; it is later local work and is not part of
+those 304 tests.
 
 Today/task presentation follow-up (2026-11-11): implemented compact title/project/
 worked-time metadata across Today, conversation widgets, project lists and the

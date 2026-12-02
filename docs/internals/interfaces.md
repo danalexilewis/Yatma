@@ -534,3 +534,22 @@ merely by retaining today's scheduled date. Activities remain independent entrie
 The mobile daily facade has one `scheduleTask` operation; the duplicate addTask
 operation and caller-side entry-removal planning have been removed. Schedule
 shortcuts use this same operation. No schema or transport capability change.
+
+## Chat copy and file cards — 2026-12-02
+
+Local implementation: optional `deliverables` on `chat.message` carry a copy card
+or a `.md`/`.txt` file snapshot for that turn. They are not handbook pages and
+are not undoable domain state. Reader capability **6** (event envelope remains
+v1) is required before producing the field. Deploy matching Worker readers/gates
+before new clients; older messages omit the field and still fold.
+
+`present_deliverable` validates and holds cards on the in-flight turn;
+`read_deliverable` returns a stored body so a later turn can revise it.
+`buildContext` includes copy text up to a small cap and a file title/excerpt.
+The assistant reply stays short; the thread renders Copy, Open, and Share from
+the structured payload. Image payloads are rejected.
+
+See the [product description](../product.md#copy-and-files-from-chat) and
+[Gurki acceptance model](../specs/chat-deliverables.spec.md). Scripted turn,
+fold, and UI tests do not establish native clipboard, share-sheet, or
+connected-model acceptance.

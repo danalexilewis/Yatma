@@ -13,7 +13,7 @@ Package boundaries and the phone ↔ Worker ↔ Durable Object shape for M2–M4
 ```mermaid
 flowchart LR
   subgraph phone [Mobile app]
-    screens[Screens and chat cards]
+    screens["Screens, live cards, copy and file cards"]
     atoms[Folded state atoms]
     localLog["SQLite: events, entities, outbox"]
     voice[Dictation]
@@ -72,5 +72,5 @@ Rules:
 | Milestone   | Surface                                                                                                             |
 | ----------- | ------------------------------------------------------------------------------------------------------------------- |
 | M2 Sync     | `sync.push` / `sync.subscribe`, DO store, clock, outbox, sign-out wipe, `account.delete` — see [sync.md](./sync.md) |
-| M3 Agent    | Detached turns, five tools, `buildContext`, change cards / undo, usage cap — see [agent.md](./agent.md)             |
+| M3 Agent    | Detached turns, shared toolkit, `buildContext`, change cards / undo, copy and file cards, usage cap — see [agent.md](./agent.md) |
 | M4 Handbook | Pages/briefs, Context tab, curator wrap-up + idle alarm — see [agent.md](./agent.md#curator-m4)                     |

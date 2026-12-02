@@ -2,10 +2,12 @@
 import * as Schema from "effect/Schema";
 import { Tool, Toolkit } from "effect/ai";
 
-import { BatchId, ChatId, PageId, ProjectId, TaskId } from "./ids.ts";
+import { BatchId, ChatId, DeliverableId, PageId, ProjectId, TaskId } from "./ids.ts";
 import { ReviewItem, ReviewDisposition } from "./review.ts";
 import { Event } from "./events.ts";
 import {
+  ChatDeliverable,
+  DeliverableBody,
   Page,
   PageBody,
   PageKind,
@@ -186,6 +188,37 @@ export const ApplyChangesTool = Tool.make("apply_changes", {
   }),
 }).annotate(Tool.Destructive, true);
 
+export const PresentDeliverableTool = Tool.make("present_deliverable", {
+  ...shared,
+  description:
+    "Attach copy-ready text or a markdown/plain-text file to this reply. Use kind copy when the person will paste the words (email, message, blurb). Use kind file for a report or document they will keep or share, with a safe .md or .txt filename and no path characters. Keep the spoken reply short and do not repeat the body. Do not write a handbook page. Images are unsupported.",
+  parameters: Schema.Struct({
+    kind: Schema.Literals(["copy", "file"]),
+    title: Title,
+    body: DeliverableBody,
+    filename: Schema.optional(Schema.String.check(Schema.isMaxLength(120))),
+  }),
+  success: Schema.Struct({
+    deliverable: ChatDeliverable,
+  }),
+})
+  .annotate(Tool.Readonly, false)
+  .annotate(Tool.Destructive, false);
+
+export const ReadDeliverableTool = Tool.make("read_deliverable", {
+  ...shared,
+  description:
+    "Read the full body of a previously presented copy or file deliverable by id. Use this before revising an earlier email or report. Context only includes a short excerpt.",
+  parameters: Schema.Struct({
+    id: DeliverableId,
+  }),
+  success: Schema.Struct({
+    deliverable: ChatDeliverable,
+  }),
+})
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false);
+
 export const WritePageTool = Tool.make("write_page", {
   ...shared,
   description: "Create or replace a page or brief. Agents must pass a reason.",
@@ -303,6 +336,8 @@ export const AgentToolkit = Toolkit.make(
   ReadTool,
   ApplyChangesTool,
   WritePageTool,
+  PresentDeliverableTool,
+  ReadDeliverableTool,
   ReadDayTool,
   PlanDayTool,
 );
