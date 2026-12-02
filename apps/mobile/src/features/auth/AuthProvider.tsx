@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { useAppStore } from "../../state/atoms";
 import { useSetSyncStatus } from "../../state/syncStatusAtom";
 import { startSyncEngine, type SyncEngine } from "../../sync/engine";
+import { resolveSyncAuth, tokenForSyncAuth, type SyncAuth } from "../../sync/localDevAuth";
 
 function resolveClerkPublishableKey(): string | null {
   const key = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim();
@@ -16,62 +17,60 @@ function resolveSyncUrl(): string | null {
   return url && url.length > 0 ? url : null;
 }
 
-function SyncBridge(props: { readonly children: ReactNode }) {
-  const { getToken, isLoaded, isSignedIn, sessionId, userId } = useAuth({
-    treatPendingAsSignedOut: false,
-  });
-  const { mergeRemoteEvents, state, switchLocalAccount } = useAppStore();
+function isMetroDev(): boolean {
+  return typeof __DEV__ !== "undefined" && __DEV__;
+}
+
+function useSyncEngineConnection(options: {
+  readonly sessionKey: string;
+  readonly enabled: boolean;
+  readonly auth: SyncAuth | null;
+  readonly getClerkToken: () => Promise<string | null>;
+}) {
+  const { mergeRemoteEvents, state } = useAppStore();
   const setSyncStatus = useSetSyncStatus();
   const engineRef = useRef<SyncEngine | null>(null);
-  const accountRequestRef = useRef<string | null>(null);
-  const sessionKey = isSignedIn
-    ? `${userId ?? ""}\u0000${sessionId ?? ""}\u0000${state.deviceId}\u0000${state.ready}`
-    : "signed-out";
-  const sessionGenerationRef = useRef({ key: sessionKey, generation: 0 });
-  if (sessionGenerationRef.current.key !== sessionKey) {
+  const sessionGenerationRef = useRef({ key: options.sessionKey, generation: 0 });
+  if (sessionGenerationRef.current.key !== options.sessionKey) {
     sessionGenerationRef.current = {
-      key: sessionKey,
+      key: options.sessionKey,
       generation: sessionGenerationRef.current.generation + 1,
     };
   }
-  const getTokenRef = useRef(getToken);
+  const getClerkTokenRef = useRef(options.getClerkToken);
   const mergeRemoteEventsRef = useRef(mergeRemoteEvents);
-  getTokenRef.current = getToken;
+  const authRef = useRef(options.auth);
+  getClerkTokenRef.current = options.getClerkToken;
   mergeRemoteEventsRef.current = mergeRemoteEvents;
-
-  const accountId = isSignedIn ? (userId ?? null) : null;
-  useEffect(() => {
-    if (!isLoaded || (isSignedIn && !userId)) return;
-    if (state.accountId === accountId && state.ready) return;
-    const requestKey = accountId ?? "anonymous";
-    if (accountRequestRef.current === requestKey) return;
-    accountRequestRef.current = requestKey;
-    void switchLocalAccount(accountId).catch((error) => {
-      console.error("Local account switch failed", error);
-    });
-  }, [accountId, isLoaded, isSignedIn, state.accountId, state.ready, switchLocalAccount, userId]);
+  authRef.current = options.auth;
+  const tokenMode = options.auth?.tokenMode ?? null;
+  const url = options.auth?.url ?? null;
+  const enabled = options.enabled;
+  const sessionKey = options.sessionKey;
+  const deviceId = state.deviceId;
 
   useEffect(() => {
-    if (!isLoaded) return;
-
-    if (!isSignedIn || !userId || !state.ready || state.accountId !== userId) {
+    const auth = authRef.current;
+    if (!enabled || !auth) {
       engineRef.current?.stop();
       engineRef.current = null;
       setSyncStatus("idle");
       return;
     }
 
-    const url = resolveSyncUrl();
-    if (!url) return;
     const sessionGeneration = sessionGenerationRef.current.generation;
     const isCurrentSession = () => sessionGenerationRef.current.generation === sessionGeneration;
 
     let engine: SyncEngine;
     try {
       engine = startSyncEngine({
-        url,
-        getToken: () => (isCurrentSession() ? getTokenRef.current() : Promise.resolve(null)),
-        deviceId: state.deviceId,
+        url: auth.url,
+        getToken: () => {
+          const current = authRef.current;
+          if (!isCurrentSession() || !current) return Promise.resolve(null);
+          return tokenForSyncAuth(current, () => getClerkTokenRef.current());
+        },
+        deviceId,
         onStatus: (status) => {
           if (isCurrentSession()) setSyncStatus(status);
         },
@@ -90,31 +89,85 @@ function SyncBridge(props: { readonly children: ReactNode }) {
       engine.stop();
       engineRef.current = null;
     };
-  }, [
-    isLoaded,
-    isSignedIn,
-    sessionId,
-    setSyncStatus,
-    state.accountId,
-    state.deviceId,
-    state.ready,
-    userId,
-  ]);
+  }, [deviceId, enabled, sessionKey, setSyncStatus, tokenMode, url]);
+}
+
+/** Unsigned Metro: connect with test-token. No Clerk hooks. */
+function DevSyncBridge(props: { readonly children: ReactNode }) {
+  const { state } = useAppStore();
+  const auth = resolveSyncAuth({
+    isDev: isMetroDev(),
+    isSignedIn: false,
+    userId: null,
+    syncUrl: resolveSyncUrl(),
+  });
+  useSyncEngineConnection({
+    sessionKey: `local-dev\u0000${state.deviceId}\u0000${state.ready ? "ready" : "boot"}`,
+    enabled: state.ready && auth !== null,
+    auth,
+    getClerkToken: async () => null,
+  });
+  return props.children;
+}
+
+function ClerkSyncBridge(props: { readonly children: ReactNode }) {
+  const { getToken, isLoaded, isSignedIn, sessionId, userId } = useAuth({
+    treatPendingAsSignedOut: false,
+  });
+  const { state, switchLocalAccount } = useAppStore();
+  const accountRequestRef = useRef<string | null>(null);
+  const signedIn = Boolean(isSignedIn && userId);
+  const sessionKey = signedIn
+    ? `${userId ?? ""}\u0000${sessionId ?? ""}\u0000${state.deviceId}\u0000${state.ready}`
+    : `unsigned-dev\u0000${sessionId ?? ""}\u0000${state.deviceId}\u0000${state.ready}`;
+  const getTokenRef = useRef(getToken);
+  getTokenRef.current = getToken;
+
+  const accountId = signedIn ? (userId ?? null) : null;
+  useEffect(() => {
+    if (!isLoaded || (isSignedIn && !userId)) return;
+    if (state.accountId === accountId && state.ready) return;
+    const requestKey = accountId ?? "anonymous";
+    if (accountRequestRef.current === requestKey) return;
+    accountRequestRef.current = requestKey;
+    void switchLocalAccount(accountId).catch((error) => {
+      console.error("Local account switch failed", error);
+    });
+  }, [accountId, isLoaded, isSignedIn, state.accountId, state.ready, switchLocalAccount, userId]);
+
+  const auth = resolveSyncAuth({
+    isDev: isMetroDev(),
+    isSignedIn: signedIn,
+    userId: userId ?? null,
+    syncUrl: resolveSyncUrl(),
+  });
+  const enabled =
+    isLoaded &&
+    state.ready &&
+    auth !== null &&
+    (auth.tokenMode === "test-token" || state.accountId === userId);
+
+  useSyncEngineConnection({
+    sessionKey,
+    enabled,
+    auth,
+    getClerkToken: () => getTokenRef.current(),
+  });
 
   return props.children;
 }
 
-/** Clerk + optional sync bridge. Renders children when Clerk is unconfigured. */
+/** Clerk when configured; Metro still opens the Worker without a session. */
 export function AuthProvider(props: { readonly children: ReactNode }) {
   const publishableKey = resolveClerkPublishableKey();
 
   if (!publishableKey) {
-    return props.children;
+    return <DevSyncBridge>{props.children}</DevSyncBridge>;
   }
 
   return (
     <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
-      <SyncBridge>{props.children}</SyncBridge>
+      <ClerkSyncBridge>{props.children}</ClerkSyncBridge>
     </ClerkProvider>
   );
 }

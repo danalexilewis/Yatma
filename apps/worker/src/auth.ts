@@ -46,6 +46,7 @@ function hasExpectedAudience(audience: unknown, expected: string): boolean {
 
 /**
  * Verify Clerk session JWT, or accept `test-token` in STAGE=dev when no secret.
+ * Metro unsigned clients send that stub; a Clerk secret (testers/prod) rejects it.
  */
 export function verifyClerkRequest(config: AuthConfig, request: Request) {
   return Effect.gen(function* () {
