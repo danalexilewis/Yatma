@@ -4,6 +4,18 @@ import { DeviceId, TaskId, TrimmedNonEmptyString } from "./ids.ts";
 import { CalendarDate, Title } from "./schemas.ts";
 import { isCalendarDate } from "./dates.ts";
 
+/** Shipped relative-judgement lenses. Missing preference means all four are approved. */
+export const PrioritisationMethod = Schema.Literals([
+  "eisenhower",
+  "importance",
+  "rank",
+  "cards",
+]);
+export type PrioritisationMethod = typeof PrioritisationMethod.Type;
+export const ApprovedPrioritisationMethods = Schema.Array(PrioritisationMethod).check(
+  Schema.isMaxLength(4),
+);
+
 /** New stack records require explicit ISO instants; permissive v1 task readers stay unchanged. */
 export const StackTimestamp = Schema.String.check(
   Schema.makeFilter((value: string) => {
@@ -156,6 +168,7 @@ export const StackPreferenceFields = {
     Schema.isLessThanOrEqualTo(1),
   ),
   muted: Schema.Boolean,
+  approvedPrioritisationMethods: Schema.optional(ApprovedPrioritisationMethods),
 };
 export const StackPreferences = Schema.Struct({
   ...StackPreferenceFields,
@@ -171,6 +184,7 @@ export const StackPreferencesUpdatedFields = Schema.Struct({
   scene: Schema.optional(StackPreferenceFields.scene),
   volume: Schema.optional(StackPreferenceFields.volume),
   muted: Schema.optional(StackPreferenceFields.muted),
+  approvedPrioritisationMethods: Schema.optional(ApprovedPrioritisationMethods),
 });
 export type StackPreferencesUpdatedFields = typeof StackPreferencesUpdatedFields.Type;
 
@@ -183,6 +197,7 @@ export const defaultStackPreferences: StackPreferences = {
   scene: "quiet",
   volume: 0.5,
   muted: true,
+  approvedPrioritisationMethods: ["eisenhower", "importance", "rank", "cards"],
   updatedAt: "1970-01-01T00:00:00.000Z",
 };
 

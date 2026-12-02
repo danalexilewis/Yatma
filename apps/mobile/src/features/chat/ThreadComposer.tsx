@@ -1,4 +1,8 @@
-import { generateEventId } from "@yatma/core";
+import {
+  generateEventId,
+  PRIORITISATION_METHODS,
+  resolvedApprovedMethods,
+} from "@yatma/core";
 import { useEffect, useLayoutEffect, useId, useRef, useState, type ComponentRef } from "react";
 import {
   Platform,
@@ -21,6 +25,7 @@ import {
   type ComposerSelection,
   type MentionSuggestion,
 } from "./mentions";
+import { startPrioritisation } from "../../application/prioritisationSession";
 import { showThreadTasks } from "../../application/threadCapture";
 import { useAppStore } from "../../state/atoms";
 import { useTheme } from "../../theme/theme";
@@ -40,12 +45,12 @@ type ThreadComposerProps = {
 };
 
 type ThreadCommand = {
-  readonly name: "/list" | "/search";
+  readonly name: string;
   readonly insert: string;
   readonly detail: string;
 };
 
-const COMMANDS: readonly ThreadCommand[] = [
+const BASE_COMMANDS: readonly ThreadCommand[] = [
   {
     name: "/list",
     insert: "/list",
@@ -58,15 +63,29 @@ const COMMANDS: readonly ThreadCommand[] = [
   },
 ];
 
-function matchingCommands(value: string): readonly ThreadCommand[] {
+function threadCommands(approved: readonly string[]): readonly ThreadCommand[] {
+  return [
+    ...BASE_COMMANDS,
+    ...PRIORITISATION_METHODS.filter((method) => approved.includes(method.id)).map((method) => ({
+      name: method.command,
+      insert: method.command,
+      detail: method.intro,
+    })),
+  ];
+}
+
+function matchingCommands(
+  value: string,
+  commands: readonly ThreadCommand[],
+): readonly ThreadCommand[] {
   if (value.includes("\n")) return [];
   const text = value.trim().toLowerCase();
   if (!text.startsWith("/") || text.includes(" ")) return [];
-  if (/\s$/.test(value) && COMMANDS.some((command) => command.name === text)) return [];
-  return COMMANDS.filter((command) => command.name.startsWith(text));
+  if (/\s$/.test(value) && commands.some((command) => command.name === text)) return [];
+  return commands.filter((command) => command.name.startsWith(text));
 }
 
-/** Ordinary conversation input with local /list, /search, and committed-entity mention selection. */
+/** Ordinary conversation input with local /list, /search, prioritisation methods, and mention selection. */
 export function ThreadComposer(props: ThreadComposerProps) {
   const theme = useTheme();
   const store = useAppStore();
@@ -90,6 +109,7 @@ export function ThreadComposer(props: ThreadComposerProps) {
   const [error, setError] = useState<string | null>(null);
   const savingRef = useRef(false);
   const listIdentity = useRef<string | null>(null);
+  const prioritiseIdentity = useRef<string | null>(null);
   const locallyEditedValue = useRef(props.value);
   const latestValue = useRef(props.value);
   latestValue.current = props.value;
@@ -101,7 +121,10 @@ export function ThreadComposer(props: ThreadComposerProps) {
   const candidates = mention ? selectMentionSuggestions(store.state.folded, mention) : [];
   const suggestions = candidates.slice(0, 8);
   const showMentions = mention !== null && dismissedQuery !== queryKey;
-  const commands = showMentions ? [] : matchingCommands(props.value);
+  const catalog = threadCommands(
+    resolvedApprovedMethods(store.state.folded.stackPreferences.get("default")),
+  );
+  const commands = showMentions ? [] : matchingCommands(props.value, catalog);
   const showCommands = commands.length > 0;
   const menuCount = showMentions ? suggestions.length : commands.length;
   const selectedIndex = Math.min(activeIndex, Math.max(0, menuCount - 1));
@@ -110,6 +133,7 @@ export function ThreadComposer(props: ThreadComposerProps) {
   useEffect(() => {
     savingRef.current = false;
     listIdentity.current = null;
+    prioritiseIdentity.current = null;
     setSaving(false);
     setError(null);
     setDismissedQuery(null);
@@ -208,6 +232,15 @@ export function ThreadComposer(props: ThreadComposerProps) {
         await showThreadTasks(store, listIdentity.current);
         if (generation !== account.current.generation) return;
         listIdentity.current = null;
+        props.onLocalReply?.();
+      } else if (request.kind === "prioritise") {
+        prioritiseIdentity.current ??= `prioritise_${generateEventId()}`;
+        await startPrioritisation(store, {
+          method: request.method,
+          messageId: prioritiseIdentity.current,
+        });
+        if (generation !== account.current.generation) return;
+        prioritiseIdentity.current = null;
         props.onLocalReply?.();
       } else if (request.kind === "search") props.onSearch(request.query);
       else await props.onMessage(request.text);
@@ -391,7 +424,7 @@ export function ThreadComposer(props: ThreadComposerProps) {
               showMentions && suggestions.length ? `${suggestionsId}-${selectedIndex}` : undefined,
             "aria-autocomplete": "list",
           }}
-          placeholder="Plan your day, ask a question, /list, or /search…"
+          placeholder="Plan your day, ask a question, /list, /eisenhower, /cards…"
           onSend={() => void send()}
           onMic={props.onMic}
           busy={disabled}

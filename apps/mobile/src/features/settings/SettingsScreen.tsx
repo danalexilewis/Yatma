@@ -1,5 +1,13 @@
 import { useAuth, useUser } from "@clerk/expo";
-import type { PingResult, UsageGetResult } from "@yatma/core";
+import {
+  PRIORITISATION_METHODS,
+  resolvedApprovedMethods,
+  withApprovedMethod,
+  withoutApprovedMethod,
+  type PingResult,
+  type PrioritisationMethod,
+  type UsageGetResult,
+} from "@yatma/core";
 import { useEffect, useState, type ReactNode } from "react";
 import { Alert, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 
@@ -65,7 +73,8 @@ function SettingsBody(props: {
   readonly onDeleteAccount: () => Promise<void>;
 }) {
   const theme = useTheme();
-  const { state } = useAppStore();
+  const { state, executeLocalCommands } = useAppStore();
+  const approved = resolvedApprovedMethods(state.folded.stackPreferences.get("default"));
   const [autoSend, setAutoSend] = useState(false);
   const [busy, setBusy] = useState(false);
   const [pingResult, setPingResult] = useState<PingResult | null>(null);
@@ -197,6 +206,42 @@ function SettingsBody(props: {
 
       <Section title="AI chat">
         <ModelSettingsPanel key={state.accountId ?? "anonymous"} />
+      </Section>
+
+      <Section title="Prioritisation methods">
+        <Text style={{ color: theme.colors.muted, fontSize: theme.type.meta, marginBottom: 8 }}>
+          Approved methods appear as slash commands and can be opened from conversation.
+        </Text>
+        {PRIORITISATION_METHODS.map((method) => {
+          const on = approved.includes(method.id);
+          return (
+            <View key={method.id} style={styles.switchRow}>
+              <Text style={{ color: theme.colors.ink, fontSize: theme.type.row, flex: 1 }}>
+                {method.title}
+              </Text>
+              <Switch
+                value={on}
+                onValueChange={(enabled) => {
+                  const next = enabled
+                    ? withApprovedMethod(state.folded.stackPreferences.get("default"), method.id)
+                    : withoutApprovedMethod(state.folded.stackPreferences.get("default"), method.id);
+                  void executeLocalCommands([
+                    {
+                      type: "preferences.update",
+                      set: { approvedPrioritisationMethods: [...next] as PrioritisationMethod[] },
+                    },
+                  ]).catch((error) => {
+                    Alert.alert(
+                      "Could not save methods",
+                      error instanceof Error ? error.message : String(error),
+                    );
+                  });
+                }}
+                trackColor={{ true: theme.colors.pine, false: theme.colors.line }}
+              />
+            </View>
+          );
+        })}
       </Section>
 
       <Section title="Usage today">

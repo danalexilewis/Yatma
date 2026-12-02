@@ -431,8 +431,9 @@ export function ChatDetailScreen() {
 					}}
 				>
 					Gather context and shape your plan for Today. /list shows your
-					backlog, /search looks through past conversations and tasks, and @
-					mentions pull one in.
+					backlog, /eisenhower and /cards judge relative priority, /search
+					looks through past conversations and tasks, and @ mentions pull one
+					in.
 				</Text>
 				<ReviewPanel
 					key={store.state.accountId ?? 'offline'}

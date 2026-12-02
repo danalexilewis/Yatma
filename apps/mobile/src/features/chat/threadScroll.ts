@@ -16,7 +16,7 @@ export function readThreadViewport(input: {
 }): ThreadViewport {
   const overflow = input.contentHeight - input.viewport;
   return {
-    atBottom: overflow <= 48 || input.offset >= overflow - 80,
+    atBottom: overflow <= 48 || input.offset >= overflow - 24,
     nearTop: input.offset < 80 && overflow > 80,
   };
 }

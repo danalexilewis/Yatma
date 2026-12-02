@@ -4,7 +4,7 @@ import { messageDeliverableContext } from "./deliverables.ts";
 import type { Chat, Page, Project, Task } from "./schemas.ts";
 import { selectDoingSummary } from "./selectors.ts";
 import { isOpenTask, sortTasksByPosition } from "./rules.ts";
-import type { DayEntry } from "./stackSchemas.ts";
+import type { DayEntry, PrioritisationMethod } from "./stackSchemas.ts";
 
 export type BuildContextInput = {
   readonly today: string;
@@ -23,6 +23,8 @@ export type BuildContextInput = {
   readonly chatId: ChatId | null;
   /** Approximate token budget for the whole context block. */
   readonly tokenBudget: number;
+  /** Approved relative-judgement methods. Omitted when the caller has not resolved them. */
+  readonly approvedPrioritisationMethods?: readonly PrioritisationMethod[];
 };
 
 type TaskIdLike = Task["id"];
@@ -72,6 +74,7 @@ export type BuiltContext = {
   readonly doingSummary: string;
   readonly conversationSummary: string | null;
   readonly recentMessages: readonly { readonly role: string; readonly text: string }[];
+  readonly approvedPrioritisationMethods: readonly PrioritisationMethod[] | null;
   readonly estimatedTokens: number;
   readonly trimmed: { readonly tasks: number; readonly pages: number };
 };
@@ -364,8 +367,18 @@ function serializeContext(parts: {
   readonly doingSummary: string;
   readonly conversationSummary: string | null;
   readonly recentMessages: readonly { readonly role: string; readonly text: string }[];
+  readonly approvedPrioritisationMethods?: readonly PrioritisationMethod[] | null;
 }): string {
   const chunks: string[] = [`Today: ${parts.today}`, `Doing: ${parts.doingSummary}`];
+  if (parts.approvedPrioritisationMethods && parts.approvedPrioritisationMethods.length > 0) {
+    chunks.push(
+      `Approved prioritisation methods: ${parts.approvedPrioritisationMethods.join(", ")}. For judging, ranking, triaging, or reconsidering relative priority, call open_prioritisation and stop; do not interview.`,
+    );
+  } else if (parts.approvedPrioritisationMethods) {
+    chunks.push(
+      "No prioritisation methods are approved. Offer to approve one in one sentence. Do not interview about relative priority.",
+    );
+  }
   if (parts.planningSummary) chunks.push(`Daily planning:\n${parts.planningSummary}`);
   if (parts.meBrief) chunks.push(`Me brief:\n${parts.meBrief}`);
   if (parts.projectBrief) chunks.push(`Project brief:\n${parts.projectBrief}`);
@@ -438,6 +451,7 @@ export function contextText(built: BuiltContext): string {
     doingSummary: built.doingSummary,
     conversationSummary: built.conversationSummary,
     recentMessages: built.recentMessages,
+    approvedPrioritisationMethods: built.approvedPrioritisationMethods,
   });
 }
 
@@ -495,6 +509,7 @@ export function buildContext(input: BuildContextInput): BuiltContext {
         doingSummary,
         conversationSummary,
         recentMessages,
+        approvedPrioritisationMethods: input.approvedPrioritisationMethods ?? null,
         estimatedTokens: 0,
         trimmed: { tasks: 0, pages: 0 },
       },
@@ -561,6 +576,7 @@ export function buildContext(input: BuildContextInput): BuiltContext {
       doingSummary,
       conversationSummary,
       recentMessages,
+      approvedPrioritisationMethods: input.approvedPrioritisationMethods ?? null,
       estimatedTokens: 0,
       trimmed: { tasks: 0, pages: 0 },
     },

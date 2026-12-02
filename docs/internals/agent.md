@@ -32,6 +32,7 @@ Defined in `@yatma/core` (`tools.ts`), implemented in the worker against DO SQLi
 | `write_page`           | Create or replace a page or brief (with reason).                                      |
 | `present_deliverable`  | Attach copy-ready text or a `.md`/`.txt` file to this reply. Not a handbook page.     |
 | `read_deliverable`     | Read the full body of an earlier copy or file card.                                   |
+| `open_prioritisation`  | Open an approved judgement method as a thread card. Does not change tasks.            |
 
 Agents must supply reasons on writes. No-op updates write nothing.
 `present_deliverable` is not a journal write of its own; accepted cards attach to
@@ -48,6 +49,7 @@ Pure function in `@yatma/core`. The phone’s Context tab renders the same outpu
 - Every project with the first line of its brief
 - Top 30 open tasks
 - Doing summary
+- Approved prioritisation methods
 
 **Project chat**
 

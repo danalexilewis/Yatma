@@ -412,11 +412,19 @@ day context or ask for an unknown timezone. No separate planning HTTP endpoint w
 introduced. Suggestions alone do not invoke `plan_day`.
 
 Mobile `/list` uses the serialized local writer and live task refs, without a
-model connection or silent 50-task truncation. Mention insertion rechecks committed
-entity identity and escapes labels. Focus keeps the same account-owned runtime,
-with no separate global dock. New daily assembly opts out of backlog import;
-manual/routine/carried selections remain explicit, and historical fields/readers
-remain compatible. Legacy matrix URLs redirect to Today without deleting data.
+model connection or silent 50-task truncation. `/eisenhower`, `/importance`,
+`/rank`, and `/cards` are the same local-writer shape: one system message with a
+`prioritise` fence, no model turn. `open_prioritisation` is the agent equivalent
+and is rejected for an unapproved method. Approved methods persist on
+`stackPreferences.updated` as `approvedPrioritisationMethods`; missing means all
+four shipped methods. Placements write existing `quadrant`, `priority`, or
+`position` fields immediately. Closing (or opening a newer session) rewrites the
+same message id to a count receipt from the stored baseline. Mention insertion
+rechecks committed entity identity and escapes labels. Focus keeps the same
+account-owned runtime, with no separate global dock. New daily assembly opts out
+of backlog import; manual/routine/carried selections remain explicit, and
+historical fields/readers remain compatible. Legacy matrix URLs redirect to Today
+without deleting data.
 Local automated/browser evidence is recorded in the next-build refinements ledger;
 provider, deployed and native acceptance remain separate.
 

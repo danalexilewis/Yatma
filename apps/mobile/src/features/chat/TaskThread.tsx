@@ -1,15 +1,21 @@
 import { threadMessageKey } from '@yatma/core';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { FlatList, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-
-import { DeliverableCard } from './DeliverableCard';
-import type { TimelineRow } from './messageParts';
-import { MessageLines, MessagePartView } from './RefUnfurl';
-import { planThreadScroll, readThreadViewport } from './threadScroll';
 import {
-	useThreadTimeline,
-	type ActiveThreadTurn
-} from './useThreadTimeline';
+	FlatList,
+	Platform,
+	Pressable,
+	StyleSheet,
+	Text,
+	View
+} from 'react-native';
+
+import { presentTaskLists, type PresentedTimelineRow } from './backlogList';
+import { DeliverableCard } from './DeliverableCard';
+import { PrioritisationCard } from './PrioritisationCard';
+import { MessageLines, MessagePartView } from './RefUnfurl';
+import { TaskListSummary } from './TaskListSummary';
+import { planThreadScroll, readThreadViewport } from './threadScroll';
+import { useThreadTimeline, type ActiveThreadTurn } from './useThreadTimeline';
 import { useAppStore } from '../../state/atoms';
 import { useTheme } from '../../theme/theme';
 
@@ -29,10 +35,18 @@ export function TaskThread(props: {
 	const theme = useTheme();
 	const store = useAppStore();
 	const timeline = useThreadTimeline(store.state.folded, props.activeTurn);
-	const scroll = useRef<FlatList<TimelineRow>>(null);
+	const [expandedLists, setExpandedLists] = useState<ReadonlySet<string>>(
+		() => new Set()
+	);
+	const rows = presentTaskLists(timeline.rows, {
+		latestKey: timeline.latestTaskListKey,
+		expandedKeys: expandedLists
+	});
+	const scroll = useRef<FlatList<PresentedTimelineRow>>(null);
 	const timelineRef = useRef(timeline);
 	timelineRef.current = timeline;
 	const viewportHeight = useRef(0);
+	const [paneHeight, setPaneHeight] = useState(0);
 	const previousHeight = useRef(0);
 	const previousFirstKey = useRef<string | undefined>(undefined);
 	const scrollOffset = useRef(0);
@@ -43,14 +57,26 @@ export function TaskThread(props: {
 	const pendingFocusId = useRef<string | null>(null);
 	const seenFocus = useRef(0);
 	const autoFills = useRef(0);
+	const holdFollow = useRef(false);
 	const [focusedKey, setFocusedKey] = useState<string | null>(null);
 
-	function scrollToLatest(animated: boolean) {
+	function scrollToMeasuredEnd(animated: boolean) {
+		const overflow = Math.max(
+			0,
+			previousHeight.current - viewportHeight.current
+		);
 		programmatic.current = true;
-		scroll.current?.scrollToEnd({ animated });
+		if (viewportHeight.current > 0 && previousHeight.current > 0)
+			scroll.current?.scrollToOffset({ offset: overflow, animated });
+		else scroll.current?.scrollToEnd({ animated });
 		requestAnimationFrame(() => {
-			if (timelineRef.current.isFollowing() && !pendingFocus.current)
-				scroll.current?.scrollToEnd({ animated: false });
+			if (timelineRef.current.isFollowing() && !pendingFocus.current) {
+				const again = Math.max(
+					0,
+					previousHeight.current - viewportHeight.current
+				);
+				scroll.current?.scrollToOffset({ offset: again, animated: false });
+			}
 			requestAnimationFrame(() => {
 				programmatic.current = false;
 				seenBottom.current = true;
@@ -59,8 +85,10 @@ export function TaskThread(props: {
 	}
 	function applyContentSize(height: number) {
 		const firstKey = timelineRef.current.rows[0]?.key;
+		const hold = holdFollow.current;
+		holdFollow.current = false;
 		const plan = planThreadScroll({
-			following: timelineRef.current.isFollowing(),
+			following: timelineRef.current.isFollowing() && !hold,
 			pendingFocus: pendingFocus.current !== null,
 			hasOlder: timelineRef.current.hasOlder,
 			grewUp:
@@ -74,7 +102,7 @@ export function TaskThread(props: {
 		previousFirstKey.current = firstKey;
 		previousHeight.current = height;
 		if (plan.type === 'end') {
-			scrollToLatest(false);
+			scrollToMeasuredEnd(false);
 			if (viewportHeight.current > 0 && height > 0) positioned.current = true;
 			if (plan.fillOlder && autoFills.current < 2) {
 				autoFills.current += 1;
@@ -92,6 +120,9 @@ export function TaskThread(props: {
 		}
 	}
 	useEffect(() => {
+		setExpandedLists(new Set());
+	}, [store.state.accountId]);
+	useEffect(() => {
 		const focus = props.focusMessage;
 		if (!focus || focus.request === seenFocus.current) return;
 		seenFocus.current = focus.request;
@@ -104,7 +135,7 @@ export function TaskThread(props: {
 	useEffect(() => {
 		const key = pendingFocus.current;
 		if (!key) return;
-		const index = timeline.rows.findIndex(
+		const index = rows.findIndex(
 			(row) => row.kind === 'heading' && threadMessageKey(row.entry) === key
 		);
 		if (index < 0) return;
@@ -125,36 +156,50 @@ export function TaskThread(props: {
 				programmatic.current = false;
 			});
 		});
-	}, [timeline.rows, focusedKey]);
+	}, [rows, focusedKey]);
 	useEffect(() => {
 		if (!props.followRequest) return;
 		setFocusedKey(null);
 		pendingFocus.current = null;
 		timelineRef.current.jumpToLatest();
-		scrollToLatest(true);
+		scrollToMeasuredEnd(true);
 	}, [props.followRequest]);
 	function jumpToLatest() {
 		setFocusedKey(null);
 		pendingFocus.current = null;
 		timeline.jumpToLatest();
-		scrollToLatest(true);
+		scrollToMeasuredEnd(true);
 	}
-	function renderRow({ item, index }: { item: TimelineRow; index: number }) {
-		const rows = timeline.rows;
+	function toggleTaskList(key: string) {
+		holdFollow.current = true;
+		setExpandedLists((current) => {
+			const next = new Set(current);
+			if (next.has(key)) next.delete(key);
+			else next.add(key);
+			return next;
+		});
+	}
+	function renderRow({
+		item,
+		index
+	}: {
+		item: PresentedTimelineRow;
+		index: number;
+	}) {
 		const user = item.entry.message.role === 'user';
 		const focused =
 			focusedKey !== null && threadMessageKey(item.entry) === focusedKey;
 		const first = !sameMessage(rows[index - 1], item);
 		const last = !sameMessage(item, rows[index + 1]);
 		return (
-				<View
-					nativeID={
-						item.kind === 'heading'
-							? threadRowId(item.entry.chatId, item.entry.message.id)
-							: undefined
-					}
-					style={[styles.column, { paddingHorizontal: theme.space.screenX }]}
-				>
+			<View
+				nativeID={
+					item.kind === 'heading'
+						? threadRowId(item.entry.chatId, item.entry.message.id)
+						: undefined
+				}
+				style={[styles.column, { paddingHorizontal: theme.space.screenX }]}
+			>
 				<View
 					style={[
 						styles.message,
@@ -169,7 +214,7 @@ export function TaskThread(props: {
 							backgroundColor: focused
 								? theme.colors.pineSoft
 								: user
-									? theme.colors.surface
+									? theme.colors.wash
 									: 'transparent',
 							marginLeft: user ? 36 : 0
 						}
@@ -214,7 +259,7 @@ export function TaskThread(props: {
 										borderRadius: 10,
 										paddingHorizontal: 12,
 										paddingVertical: 10,
-										backgroundColor: theme.colors.surface,
+										backgroundColor: 'transparent',
 										opacity: props.busy ? 0.5 : 1
 									}}
 								>
@@ -232,8 +277,20 @@ export function TaskThread(props: {
 						</View>
 					) : item.kind === 'lines' ? (
 						<MessageLines parts={item.parts} />
+					) : item.kind === 'taskListSummary' ? (
+						<TaskListSummary
+							row={item}
+							onToggle={() => toggleTaskList(threadMessageKey(item.entry))}
+						/>
 					) : item.kind === 'deliverable' ? (
 						<DeliverableCard deliverable={item.deliverable} />
+					) : item.kind === 'prioritise' ? (
+						<PrioritisationCard
+							session={item.session}
+							messageId={item.entry.message.id}
+							busy={props.busy}
+							paneHeight={paneHeight}
+						/>
 					) : (
 						<MessagePartView part={item.part} />
 					)}
@@ -246,19 +303,22 @@ export function TaskThread(props: {
 			<FlatList
 				ref={scroll}
 				style={styles.frame}
-				data={timeline.rows}
-				extraData={{ focusedKey, busy: props.busy }}
+				data={rows}
+				extraData={{ focusedKey, busy: props.busy, expandedLists, paneHeight }}
 				keyExtractor={(row) => row.key}
 				renderItem={renderRow}
 				accessibilityLabel='Conversation'
 				keyboardShouldPersistTaps='handled'
 				contentContainerStyle={styles.content}
-				initialNumToRender={24}
+				initialNumToRender={Math.max(24, rows.length)}
 				maxToRenderPerBatch={24}
 				windowSize={9}
 				onLayout={(event) => {
-					viewportHeight.current = event.nativeEvent.layout.height;
-					if (previousHeight.current > 0) applyContentSize(previousHeight.current);
+					const height = event.nativeEvent.layout.height;
+					viewportHeight.current = height;
+					setPaneHeight(height);
+					if (previousHeight.current > 0)
+						applyContentSize(previousHeight.current);
 				}}
 				onScroll={(event) => {
 					const { contentOffset, contentSize, layoutMeasurement } =
@@ -268,12 +328,13 @@ export function TaskThread(props: {
 						viewport: layoutMeasurement.height,
 						contentHeight: contentSize.height
 					});
-					if (reading.atBottom) seenBottom.current = true;
-					if (!positioned.current || programmatic.current || !seenBottom.current)
-						return;
 					scrollOffset.current = contentOffset.y;
-					timelineRef.current.reportViewport(reading.atBottom);
-					if (reading.nearTop) timelineRef.current.pageOlder();
+					if (reading.atBottom) seenBottom.current = true;
+					if (programmatic.current) return;
+					if (positioned.current)
+						timelineRef.current.reportViewport(reading.atBottom);
+					if (positioned.current && seenBottom.current && reading.nearTop)
+						timelineRef.current.pageOlder();
 				}}
 				scrollEventThrottle={32}
 				onContentSizeChange={(_width, height) => applyContentSize(height)}
@@ -322,7 +383,10 @@ export function TaskThread(props: {
 	);
 }
 
-function sameMessage(left?: TimelineRow, right?: TimelineRow) {
+function sameMessage(
+	left?: PresentedTimelineRow,
+	right?: PresentedTimelineRow
+) {
 	if (!left || !right) return false;
 	return threadMessageKey(left.entry) === threadMessageKey(right.entry);
 }
@@ -333,7 +397,8 @@ function threadRowId(chatId: string, messageId: string) {
 
 /** Brings a loaded message row into view. Web can see the row once FlatList has mounted it. */
 function revealThreadRow(id: string | null) {
-	if (!id || Platform.OS !== 'web' || typeof document === 'undefined') return false;
+	if (!id || Platform.OS !== 'web' || typeof document === 'undefined')
+		return false;
 	const node = document.getElementById(id);
 	node?.scrollIntoView({ block: 'center' });
 	return node !== null;
@@ -359,7 +424,12 @@ function ThreadAction(props: {
 
 const styles = StyleSheet.create({
 	frame: { flex: 1, width: '100%', minWidth: 0 },
-	content: { flexGrow: 1, justifyContent: 'flex-end', paddingTop: 8, paddingBottom: 24 },
+	content: {
+		flexGrow: 1,
+		justifyContent: 'flex-end',
+		paddingTop: 8,
+		paddingBottom: 24
+	},
 	column: { width: '100%', maxWidth: 760, alignSelf: 'center', minWidth: 0 },
 	message: {
 		width: '100%',
