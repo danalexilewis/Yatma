@@ -242,9 +242,13 @@ export function planDailyCommand(
     });
   } else if (command.type === "preferences.update") {
     const set = Object.fromEntries(
-      Object.entries(command.set).filter(
-        ([key, value]) => value !== preferences[key as keyof typeof preferences],
-      ),
+      Object.entries(command.set).filter(([key, value]) => {
+        const current = preferences[key as keyof typeof preferences];
+        if (key === "approvedPrioritisationMethods") {
+          return JSON.stringify(value ?? null) !== JSON.stringify(current ?? null);
+        }
+        return value !== current;
+      }),
     );
     if (Object.keys(set).length) {
       emit({

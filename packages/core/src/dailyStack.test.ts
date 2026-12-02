@@ -357,6 +357,21 @@ describe("daily stack and player policy", () => {
     });
   });
 
+  it("stores an approved prioritisation allow-list without rewriting other preference fields", () => {
+    let state = initial(1);
+    state = apply(state, [
+      { type: "preferences.update", set: { approvedPrioritisationMethods: ["cards"] } },
+    ]);
+    expect(state.stackPreferences.get("default")?.approvedPrioritisationMethods).toEqual(["cards"]);
+    expect(state.stackPreferences.get("default")?.scene).toBe("quiet");
+    state = apply(state, [
+      { type: "preferences.update", set: { approvedPrioritisationMethods: ["cards"] } },
+    ]);
+    expect(
+      [...state.events].filter((event) => event.type === "stackPreferences.updated"),
+    ).toHaveLength(1);
+  });
+
   it("uses calendar tomorrow across DST and separates independent scene preferences from runs", () => {
     expect(addCalendarDays("2026-09-26", 1)).toBe("2026-09-27");
     expect(addCalendarDays("2026-12-31", 1)).toBe("2027-01-01");

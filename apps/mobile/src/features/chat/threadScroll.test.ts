@@ -12,6 +12,10 @@ describe("conversation scroll", () => {
       atBottom: true,
       nearTop: false,
     });
+    expect(readThreadViewport({ offset: 850, viewport: 700, contentHeight: 1600 })).toEqual({
+      atBottom: false,
+      nearTop: false,
+    });
     expect(readThreadViewport({ offset: 20, viewport: 700, contentHeight: 1600 })).toEqual({
       atBottom: false,
       nearTop: true,

@@ -37,8 +37,9 @@ for tested behavior and outstanding native/cloud acceptance.
 - **Conversation is the home surface.** Open at recent conversation. Task lists
   appear as blocks inside replies, with no separate expanding task region or
   sticky priority summary. Earlier task lists in the thread open as a compact
-  count row you can expand; the latest list stays expanded. Existing conversation
-  messages remain accessible.
+  count row you can expand; the latest list stays expanded. Consecutive list
+  receipts merge into one deduped list. Existing conversation messages remain
+  accessible.
 - **Many appearances, one task.** The same task may appear in several replies.
   Every occurrence reads current shared task state. Checking one completes the
   task everywhere; unchecking another reopens it everywhere. Manual changes commit
@@ -53,15 +54,19 @@ for tested behavior and outstanding native/cloud acceptance.
   over the conversation, with editing, history, recovery, and Open project.
   Closing it preserves the thread's reading position and draft.
 - **Projects remain the grouping model.** A task belongs to one project or stays
-  unassigned. Project views remain available independently of chat. The matrix
-  navigation and urgency/importance editor are removed; stored legacy fields remain
-  readable. Task blocks have no drag handles.
+  unassigned. Project views remain available independently of chat. Task blocks have
+  no drag handles.
 - **Conversation is the query and planning layer.** Ordinary text goes to the LLM.
-  `/list` lists every open task locally, including offline. `/search` looks through
-  past conversations and tasks and opens the matching message or task. `@` searches
-  committed tasks and projects, inserting references with stable identity. Task/project
-  mentions resolve live names and open the existing detail views. There is no
-  Message/Task/Project mode selector or Projects/Matrix shortcut above the input.
+  `/list` lists every open task locally, including offline. `/eisenhower`, `/importance`,
+  `/rank`, and `/cards` open an approved judgement method as an interactive card in
+  the thread. On desktop the card grows in the thread; from iPad mini portrait down
+  it fills the thread pane when scrolled into view, without an inner scroll.
+  Asking to reconsider relative priority opens the same kind of card
+  instead of an interview. `/search` looks through past conversations and tasks and
+  opens the matching message or task. `@` searches committed tasks and projects,
+  inserting references with stable identity. Task/project mentions resolve live names
+  and open the existing detail views. There is no Message/Task/Project mode selector
+  or Projects/Matrix shortcut above the input.
   Direct task capture remains available from New task. Messages and local command
   results commit before the input clears; failures retain the draft.
 - **Choose the day together.** The model can inspect the backlog and a calendar
@@ -176,9 +181,13 @@ project-scoped; it must not implicitly expose unassigned tasks, personal Today
 plans or the rest of an account. See the future sharing boundary in
 [internals/interfaces.md](internals/interfaces.md#future-project-sharing-boundary).
 
-The prioritisation matrix is out of the current product surface. Existing matrix
-URLs redirect to Today. Historical quadrant/order data remains readable without
-exposing matrix controls or forcing a data migration.
+Relative priority is judged in Conversation. Eisenhower writes the stored quadrant
+field as four cells; importance writes High/Medium/Low/None; rank reorders the
+session; card pick compares two tasks at a time, with x2 jumping further in the
+order. Approved methods are an account preference and appear as slash commands.
+Finished cards remain in the thread as a count of what changed. Existing matrix
+URLs still redirect to Today. Historical quadrant/order data remains readable. The
+unlinked triage screen is not the Eisenhower method.
 
 ## Local-first and sync
 

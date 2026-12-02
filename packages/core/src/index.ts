@@ -19,6 +19,7 @@ export * from "./thread.ts";
 export * from "./projects.ts";
 export * from "./dates.ts";
 export * from "./matrix.ts";
+export * from "./prioritisation.ts";
 export * from "./buildContext.ts";
 export * from "./deliverables.ts";
 export * from "./refs.ts";

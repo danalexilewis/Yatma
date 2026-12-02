@@ -15,6 +15,7 @@ import {
   type SyncPushResult,
   type Task,
   type TaskId,
+  type PrioritisationMethod,
   BatchId as BatchIdSchema,
   ChatId as ChatIdSchema,
   PageId as PageIdSchema,
@@ -28,6 +29,8 @@ import {
   MAX_TURN_DELIVERABLES,
   presentDeliverable as acceptDeliverable,
   isOpenTask,
+  planOpenPrioritisation,
+  resolvedApprovedMethods,
   planCreate,
   planProjectCreate,
   planProjectUpdate,
@@ -966,6 +969,50 @@ export const readDeliverable = Effect.fn("AgentTools.readDeliverable")(function*
   const deliverable = findDeliverable(folded.chats.values(), id);
   if (!deliverable) return fail(`deliverable not found: ${id}`);
   return { deliverable } satisfies PresentDeliverableSuccess;
+});
+
+export type OpenPrioritisationSuccess = {
+  readonly messageId: string;
+  readonly method: PrioritisationMethod;
+  readonly taskCount: number;
+  readonly closedPrevious: number;
+};
+
+/** Open an approved method as a system-message card. Does not change tasks. */
+export const openPrioritisation = Effect.fn("AgentTools.openPrioritisation")(function* (
+  input: {
+    readonly method: PrioritisationMethod;
+    readonly taskIds?: readonly string[];
+    readonly perspective?: string;
+  },
+  ctx: ToolActorContext,
+) {
+  if (ctx.actor.kind !== "agent") return fail("open_prioritisation requires an agent turn");
+  if (!ctx.mutations) return fail("open_prioritisation requires the mutation writer");
+  const folded = yield* EventStore.loadFolded;
+  const messageId = `prioritise_${generateEventId()}`;
+  const planned = planOpenPrioritisation({
+    method: input.method,
+    chatId: ctx.actor.chatId,
+    messageId,
+    folded,
+    approved: resolvedApprovedMethods(folded.stackPreferences.get("default")),
+    ...(input.taskIds ? { taskIds: input.taskIds } : {}),
+    ...(input.perspective ? { perspective: input.perspective } : {}),
+  });
+  if (!planned.ok) return fail(planned.message);
+  yield* ctx.mutations.executeBatch({
+    commands: planned.commands,
+    actor: ctx.actor,
+    batchId: ctx.batchId,
+    now: ctx.nowIso,
+  });
+  return {
+    messageId,
+    method: input.method,
+    taskCount: planned.taskCount,
+    closedPrevious: planned.closedPrevious,
+  } satisfies OpenPrioritisationSuccess;
 });
 
 export function isToolFailure(value: unknown): value is ToolFailure {

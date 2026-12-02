@@ -53,9 +53,9 @@ export function RefUnfurl(props: {
 			<Pressable
 				accessibilityRole='link'
 				onPress={() => navigation.openTask(ref.id)}
-				style={[styles.chip, { backgroundColor: theme.colors.pineSoft }]}
+				style={[styles.chip, { backgroundColor: theme.colors.wash }]}
 			>
-				<Text style={{ color: theme.colors.pine, fontSize: theme.type.meta }}>
+				<Text style={{ color: theme.colors.ink, fontSize: theme.type.meta }}>
 					{task?.title ?? ref.label}
 					{task?.deletedAt ? ' (deleted)' : !task ? ' (unavailable)' : ''}
 				</Text>
@@ -77,9 +77,9 @@ export function RefUnfurl(props: {
 				<Pressable
 					accessibilityRole='link'
 					accessibilityLabel={`Open project: ${project.title}${project.archivedAt ? ' (archived)' : ''}`}
-					style={[styles.chip, { backgroundColor: theme.colors.pineSoft }]}
+					style={[styles.chip, { backgroundColor: theme.colors.wash }]}
 				>
-					<Text style={{ color: theme.colors.pine }}>
+					<Text style={{ color: theme.colors.ink }}>
 						{project.title}
 						{project.archivedAt ? ' (archived)' : ''}
 					</Text>
@@ -98,19 +98,17 @@ export function RefUnfurl(props: {
 		return (
 			<Link href={`/page/${page.id}`} asChild>
 				<Pressable
-					style={[styles.chip, { backgroundColor: theme.colors.pineSoft }]}
+					style={[styles.chip, { backgroundColor: theme.colors.wash }]}
 				>
-					<Text style={{ color: theme.colors.pine }}>{page.title}</Text>
+					<Text style={{ color: theme.colors.ink }}>{page.title}</Text>
 				</Pressable>
 			</Link>
 		);
 	}
 	return (
 		<Link href={`/chat/${ref.id}`} asChild>
-			<Pressable
-				style={[styles.chip, { backgroundColor: theme.colors.pineSoft }]}
-			>
-				<Text style={{ color: theme.colors.pine }}>{ref.label}</Text>
+			<Pressable style={[styles.chip, { backgroundColor: theme.colors.wash }]}>
+				<Text style={{ color: theme.colors.ink }}>{ref.label}</Text>
 			</Pressable>
 		</Link>
 	);
@@ -313,7 +311,10 @@ export function MessagePartView(props: {
 		)
 	);
 	const body = textual ? (
-		<RichText text={plain || ' '} style={[textStyle, styles.blockText, webTextWrap()]} />
+		<RichText
+			text={plain || ' '}
+			style={[textStyle, styles.blockText, webTextWrap()]}
+		/>
 	) : (
 		<View style={styles.line}>{inline}</View>
 	);
@@ -341,7 +342,9 @@ export function MessagePartView(props: {
 		);
 	}
 	return (
-		<View style={part.block !== 'paragraph' ? styles.headingBlock : styles.block}>
+		<View
+			style={part.block !== 'paragraph' ? styles.headingBlock : styles.block}
+		>
 			{body}
 		</View>
 	);
@@ -389,7 +392,10 @@ export function MessageLines(props: {
 			.join('\n');
 		nodes.push(
 			<View key={first.index} style={styles.block}>
-				<RichText text={text.length > 0 ? text : ' '} style={[textStyle, webTextWrap()]} />
+				<RichText
+					text={text.length > 0 ? text : ' '}
+					style={[textStyle, webTextWrap()]}
+				/>
 			</View>
 		);
 		buffer = [];

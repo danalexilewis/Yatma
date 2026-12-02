@@ -24,6 +24,7 @@ import {
   AllocationMinutes,
   Day,
   DayEntry,
+  PrioritisationMethod,
   StackPreferences,
   StackTimezone,
   WorkInterval,
@@ -327,6 +328,25 @@ export const DecideReviewTool = Tool.make("decide_review", {
   success: Schema.Struct({ batchId: BatchId, events: Schema.Array(Event), summary: Schema.String }),
 }).annotate(Tool.Destructive, true);
 
+export const OpenPrioritisationTool = Tool.make("open_prioritisation", {
+  ...shared,
+  description:
+    "Open an approved relative-judgement method as an interactive card in the thread. Use this when the person asks to judge, rank, triage, Eisenhower, or reconsider priority of a list. Do not interview about time, appointments, metaphors, or deadlines. One short sentence after the tool is enough. Omit taskIds to use the open backlog. This does not change tasks. Explicit single-task edits still use apply_changes.",
+  parameters: Schema.Struct({
+    method: PrioritisationMethod,
+    taskIds: Schema.optional(Schema.Array(TaskId).check(Schema.isMaxLength(200))),
+    perspective: Schema.optional(Schema.String.check(Schema.isMaxLength(200))),
+  }),
+  success: Schema.Struct({
+    messageId: TrimmedNonEmptyString,
+    method: PrioritisationMethod,
+    taskCount: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+    closedPrevious: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+  }),
+})
+  .annotate(Tool.Readonly, false)
+  .annotate(Tool.Destructive, false);
+
 /** Schema-only toolkit stubs; handlers live in the Worker. */
 export const AgentToolkit = Toolkit.make(
   ReadReviewTool,
@@ -340,4 +360,5 @@ export const AgentToolkit = Toolkit.make(
   ReadDeliverableTool,
   ReadDayTool,
   PlanDayTool,
+  OpenPrioritisationTool,
 );

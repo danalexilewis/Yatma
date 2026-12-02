@@ -17,6 +17,18 @@ describe("conversation command boundaries", () => {
     });
   });
 
+  it("recognizes complete prioritisation commands", () => {
+    expect(parseComposerInput("/eisenhower")).toEqual({
+      kind: "prioritise",
+      method: "eisenhower",
+    });
+    expect(parseComposerInput("/CARDS")).toEqual({ kind: "prioritise", method: "cards" });
+    expect(parseComposerInput("/rank extra")).toEqual({
+      kind: "message",
+      text: "/rank extra",
+    });
+  });
+
   it("keeps command-looking prose and former capture modes as ordinary LLM messages", () => {
     for (const text of [
       "/lists",

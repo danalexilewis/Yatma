@@ -452,4 +452,24 @@ describe("deliberate daily planning context", () => {
     expect(text).toContain("Use read_deliverable");
     expect(text).not.toContain(fullReport);
   });
+
+  it("names approved prioritisation methods when the caller supplies them", () => {
+    const base = {
+      today: "2026-12-02",
+      projects: new Map(),
+      tasks: new Map(),
+      pages: new Map(),
+      chats: new Map(),
+      projectId: null,
+      chatId: null,
+      tokenBudget: 6000,
+    };
+    expect(contextText(buildContext(base))).not.toContain("prioritisation methods");
+    expect(
+      contextText(buildContext({ ...base, approvedPrioritisationMethods: ["cards", "eisenhower"] })),
+    ).toContain("Approved prioritisation methods: cards, eisenhower");
+    expect(contextText(buildContext({ ...base, approvedPrioritisationMethods: [] }))).toContain(
+      "No prioritisation methods are approved",
+    );
+  });
 });

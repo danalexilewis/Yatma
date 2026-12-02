@@ -10,6 +10,7 @@ import {
 } from "@yatma/core";
 import { useEffect, useRef, useState } from "react";
 
+import { latestTaskListMessageKey } from "./backlogList";
 import { flattenThreadMessages } from "./messageParts";
 
 export type ActiveThreadTurn = {
@@ -95,6 +96,7 @@ export function useThreadTimeline(folded: FoldedEntities, active?: ActiveThreadT
     messages: visible,
     hasOlder: startIndex > 0,
     rows: flattenThreadMessages(visible),
+    latestTaskListKey: latestTaskListMessageKey(messages),
     followingLatest,
     pageOlder,
     reportViewport,
