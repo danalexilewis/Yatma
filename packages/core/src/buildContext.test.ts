@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { buildContext, contextText } from "./buildContext.ts";
-import { ChatId, DeviceId, PageId, ProjectId, TaskId } from "./ids.ts";
+import { ChatId, DeliverableId, DeviceId, PageId, ProjectId, TaskId } from "./ids.ts";
 import type { DayEntry } from "./stackSchemas.ts";
 import type { Chat, Page, Project, Task } from "./schemas.ts";
 
@@ -396,5 +396,60 @@ describe("deliberate daily planning context", () => {
     expect(context.planningSummary).toContain("timezone is unknown");
     expect(context.planningSummary).toContain("server UTC date");
     expect(context.planningSummary).not.toContain("Pacific/Auckland");
+  });
+
+  it("excerpts copy text and file titles in recent messages without the full report", () => {
+    const chatId = ChatId.make("c_AAAAAAA1");
+    const copyId = DeliverableId.make("d_AAAAAAAA");
+    const fileId = DeliverableId.make("d_BBBBBBBB");
+    const fullReport = "# Weekly\n" + "shipped work ".repeat(40);
+    const chat: Chat = {
+      id: chatId,
+      projectId: null,
+      title: "Home",
+      summary: null,
+      messages: [
+        {
+          id: "reply",
+          role: "assistant",
+          text: "Here is the email.",
+          at: "2026-10-06T01:00:00.000Z",
+          deliverables: [
+            {
+              id: copyId,
+              kind: "copy",
+              title: "Follow-up",
+              body: "Hi Alex, can we meet tomorrow?",
+            },
+            {
+              id: fileId,
+              kind: "file",
+              title: "Weekly report",
+              filename: "weekly-report.md",
+              body: fullReport,
+            },
+          ],
+        },
+      ],
+      createdAt: "2026-10-06T01:00:00.000Z",
+      updatedAt: "2026-10-06T01:00:00.000Z",
+    };
+    const text = contextText(
+      buildContext({
+        today: "2026-10-06",
+        projects: new Map(),
+        tasks: new Map(),
+        pages: new Map(),
+        chats: new Map([[chatId, chat]]),
+        projectId: null,
+        chatId,
+        tokenBudget: 6_000,
+      }),
+    );
+    expect(text).toContain("Here is the email.");
+    expect(text).toContain(`[copy ${copyId}] Follow-up: Hi Alex, can we meet tomorrow?`);
+    expect(text).toContain(`[file ${fileId}] Weekly report (weekly-report.md):`);
+    expect(text).toContain("Use read_deliverable");
+    expect(text).not.toContain(fullReport);
   });
 });

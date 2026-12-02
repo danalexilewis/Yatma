@@ -117,5 +117,7 @@ the native notification module, so rebuild native development clients when updat
 Current local product direction: Conversation is the planning/query layer (`/list`
 and task/project mentions); Today is the selected work stack. Focus is one surface:
 desktop splits controls/queue and ambience, while mobile shows full-screen ambience
-with bottom controls and the stack below. See the [refinement ledger](docs/plans/next-build.md#product-refinements--2026-11-11)
+with bottom controls and the stack below. Assistant replies can attach copy-ready
+text or a shareable `.md`/`.txt` file. See the
+[refinement ledger](docs/plans/next-build.md#product-refinements--2026-11-11)
 for implemented behavior, checks, and pending external acceptance.

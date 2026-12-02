@@ -2,6 +2,7 @@ import { threadMessageKey } from '@yatma/core';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { FlatList, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { DeliverableCard } from './DeliverableCard';
 import type { TimelineRow } from './messageParts';
 import { MessageLines, MessagePartView } from './RefUnfurl';
 import { planThreadScroll, readThreadViewport } from './threadScroll';
@@ -231,6 +232,8 @@ export function TaskThread(props: {
 						</View>
 					) : item.kind === 'lines' ? (
 						<MessageLines parts={item.parts} />
+					) : item.kind === 'deliverable' ? (
+						<DeliverableCard deliverable={item.deliverable} />
 					) : (
 						<MessagePartView part={item.part} />
 					)}

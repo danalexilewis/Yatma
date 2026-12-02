@@ -2,7 +2,15 @@
 import * as Schema from "effect/Schema";
 import { isCalendarDate } from "./dates.ts";
 
-import { ChatId, DeviceId, PageId, ProjectId, TaskId, TrimmedNonEmptyString } from "./ids.ts";
+import {
+  ChatId,
+  DeliverableId,
+  DeviceId,
+  PageId,
+  ProjectId,
+  TaskId,
+  TrimmedNonEmptyString,
+} from "./ids.ts";
 
 export const IsoDateTime = Schema.String;
 export type IsoDateTime = typeof IsoDateTime.Type;
@@ -54,6 +62,46 @@ export type PageKind = typeof PageKind.Type;
 
 export const PageBody = Schema.String.check(Schema.isMaxLength(20_000));
 export type PageBody = typeof PageBody.Type;
+
+/** Exact pasteable or file text attached to a chat reply. */
+export const DeliverableBody = Schema.String.check(
+  Schema.makeFilter((value: string) => value.trim().length > 0 || "Body cannot be empty"),
+  Schema.isMaxLength(20_000),
+  Schema.makeFilter((value: string) => !value.includes("\0") || "Body must be text"),
+);
+export type DeliverableBody = typeof DeliverableBody.Type;
+
+/** Basename only; markdown or plain text. */
+export const DeliverableFilename = Schema.String.check(
+  Schema.isPattern(/^[A-Za-z0-9][A-Za-z0-9._-]{0,78}\.(md|txt)$/),
+);
+export type DeliverableFilename = typeof DeliverableFilename.Type;
+
+export const CopyDeliverable = Schema.Struct({
+  id: DeliverableId,
+  kind: Schema.Literal("copy"),
+  title: Title,
+  body: DeliverableBody,
+});
+export type CopyDeliverable = typeof CopyDeliverable.Type;
+
+export const FileDeliverable = Schema.Struct({
+  id: DeliverableId,
+  kind: Schema.Literal("file"),
+  title: Title,
+  filename: DeliverableFilename,
+  body: DeliverableBody,
+});
+export type FileDeliverable = typeof FileDeliverable.Type;
+
+export const ChatDeliverable = Schema.Union([CopyDeliverable, FileDeliverable]);
+export type ChatDeliverable = typeof ChatDeliverable.Type;
+
+export const ChatDeliverables = Schema.Array(ChatDeliverable).check(
+  Schema.isMinLength(1),
+  Schema.isMaxLength(5),
+);
+export type ChatDeliverables = typeof ChatDeliverables.Type;
 
 export const Actor = Schema.Union([
   Schema.Struct({
@@ -159,6 +207,7 @@ export const ChatMessage = Schema.Struct({
   role: ChatMessageRole,
   text: Schema.String,
   at: IsoDateTime,
+  deliverables: Schema.optional(ChatDeliverables),
 });
 export type ChatMessage = typeof ChatMessage.Type;
 

@@ -1,4 +1,10 @@
-import { formatRef, PERSONAL_THREAD_ID } from "@yatma/core";
+import {
+  DeliverableId,
+  formatPrioritisationMessage,
+  formatRef,
+  PERSONAL_THREAD_ID,
+  TaskId,
+} from "@yatma/core";
 import { describe, expect, it } from "vite-plus/test";
 
 import { flattenThreadMessages, parseMessageParts } from "./messageParts";
@@ -126,6 +132,87 @@ describe("deterministic message parts", () => {
     expect(parseMessageParts("[Missing](project:invented)")[0]).toMatchObject({
       kind: "line",
       parts: [{ kind: "text", text: "[Missing](project:invented)" }],
+    });
+  });
+
+  it("places deliverable cards under the reply and still flattens messages without them", () => {
+    const legacy = flattenThreadMessages([
+      {
+        chatId: PERSONAL_THREAD_ID,
+        message: {
+          id: "hello",
+          role: "assistant",
+          at: "2026-11-10T00:00:00Z",
+          text: "Hello",
+        },
+      },
+    ]);
+    expect(legacy.map((row) => row.kind)).toEqual(["heading", "lines"]);
+    const withCards = flattenThreadMessages([
+      {
+        chatId: PERSONAL_THREAD_ID,
+        message: {
+          id: "reply",
+          role: "assistant",
+          at: "2026-11-10T00:00:00Z",
+          text: "Here is the email.\n\n```followups\nSend it now?\n```",
+          deliverables: [
+            {
+              id: DeliverableId.make("d_AAAAAAAA"),
+              kind: "copy",
+              title: "Follow-up",
+              body: "Hi Alex",
+            },
+            {
+              id: DeliverableId.make("d_BBBBBBBB"),
+              kind: "file",
+              title: "Weekly report",
+              filename: "weekly-report.md",
+              body: "# Weekly",
+            },
+          ],
+        },
+      },
+    ]);
+    expect(withCards.map((row) => row.kind)).toEqual([
+      "heading",
+      "lines",
+      "deliverable",
+      "deliverable",
+      "followups",
+    ]);
+    expect(withCards[2]).toMatchObject({
+      kind: "deliverable",
+      deliverable: { kind: "copy", body: "Hi Alex" },
+    });
+    expect(withCards[3]).toMatchObject({
+      kind: "deliverable",
+      deliverable: { filename: "weekly-report.md" },
+    });
+  });
+
+  it("lifts a prioritise fence into one interactive row", () => {
+    const text = formatPrioritisationMessage("Urgent versus important.", {
+      v: 1,
+      status: "open",
+      method: "eisenhower",
+      tasks: [{ id: TaskId.make("t_AAAAAAA1"), baseline: null }],
+    });
+    const rows = flattenThreadMessages([
+      {
+        chatId: PERSONAL_THREAD_ID,
+        message: {
+          id: "prio",
+          role: "system",
+          at: "2026-12-02T00:00:00Z",
+          text,
+        },
+      },
+    ]);
+    expect(rows.map((row) => row.kind)).toEqual(["heading", "prioritise"]);
+    expect(rows[1]).toMatchObject({
+      kind: "prioritise",
+      session: { method: "eisenhower", status: "open" },
     });
   });
 });

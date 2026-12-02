@@ -5,6 +5,7 @@ import {
   type BatchId,
   type BatchCommand,
   type Chat,
+  type ChatDeliverable,
   type ChatId,
   type Event,
   type Page,
@@ -17,11 +18,15 @@ import {
   BatchId as BatchIdSchema,
   ChatId as ChatIdSchema,
   PageId as PageIdSchema,
+  PresentDeliverableTool,
   ProjectId as ProjectIdSchema,
   TaskId as TaskIdSchema,
+  findDeliverable,
   generateEventId,
   latestWritesFromEvents,
   generateShortId,
+  MAX_TURN_DELIVERABLES,
+  presentDeliverable as acceptDeliverable,
   isOpenTask,
   planCreate,
   planProjectCreate,
@@ -31,6 +36,7 @@ import {
   sortTasksByPosition,
 } from "@yatma/core";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import { AgentToolkit } from "@yatma/core";
 import * as Tool from "effect/ai/Tool";
@@ -929,6 +935,37 @@ export const writePage = Effect.fn("AgentTools.writePage")(function* (
     );
   }
   return { page, events: attachAssignedSeqs(events, push.result) } satisfies WritePageSuccess;
+});
+
+export type PresentDeliverableSuccess = {
+  readonly deliverable: ChatDeliverable;
+};
+
+/** Validate a copy or file card and keep it on the in-flight turn until the reply is saved. */
+export function presentDeliverable(
+  input: unknown,
+  presented: ChatDeliverable[],
+): PresentDeliverableSuccess | ToolFailure {
+  const parsed = Schema.decodeUnknownOption(PresentDeliverableTool.parametersSchema)(input);
+  if (Option.isNone(parsed)) return fail("invalid present_deliverable arguments");
+  const accepted = acceptDeliverable(parsed.value);
+  if (Result.isFailure(accepted)) return fail(accepted.failure.message);
+  if (presented.some((item) => item.id === accepted.success.id)) {
+    return fail("deliverable already presented");
+  }
+  if (presented.length >= MAX_TURN_DELIVERABLES) {
+    return fail(`at most ${MAX_TURN_DELIVERABLES} deliverables per turn`);
+  }
+  presented.push(accepted.success);
+  return { deliverable: accepted.success };
+}
+
+/** Return the full stored body so a later turn can revise it. */
+export const readDeliverable = Effect.fn("AgentTools.readDeliverable")(function* (id: string) {
+  const folded = yield* EventStore.loadFolded;
+  const deliverable = findDeliverable(folded.chats.values(), id);
+  if (!deliverable) return fail(`deliverable not found: ${id}`);
+  return { deliverable } satisfies PresentDeliverableSuccess;
 });
 
 export function isToolFailure(value: unknown): value is ToolFailure {

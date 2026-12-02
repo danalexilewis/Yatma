@@ -8,7 +8,7 @@
     "test": "vp test run",
     "typecheck": "pnpm -r run typecheck",
     "check:boundaries": "node scripts/check-boundaries.mjs",
-    "check:specs": "gurki lint docs/specs/thread-task-widgets.spec.md docs/specs/daily-stack-player.spec.md docs/specs/conversation-prioritisation.spec.md",
+    "check:specs": "gurki lint docs/specs/thread-task-widgets.spec.md docs/specs/daily-stack-player.spec.md docs/specs/conversation-prioritisation.spec.md docs/specs/chat-deliverables.spec.md",
     "profile:next-build": "node --experimental-strip-types scripts/profile-next-build.ts",
     "fmt": "vp fmt"
   },

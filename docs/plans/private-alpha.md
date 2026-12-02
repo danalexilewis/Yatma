@@ -32,6 +32,13 @@ workerd evidence is not a Cloudflare deployment.
 
 Conversation review follow-on (2026-11-11): see [conversation prioritisation](conversation-prioritisation.md) for implementation status, Gmail setup, and remaining acceptance.
 
+Chat copy and file cards follow-on (2026-12-02): local implementation of copy and
+`.md`/`.txt` file cards on assistant replies. See
+[product](../product.md#copy-and-files-from-chat),
+[interfaces](../internals/interfaces.md#chat-copy-and-file-cards--2026-12-02),
+and [Gurki spec](../specs/chat-deliverables.spec.md). Native clipboard/share-sheet
+and connected-model acceptance remain pending.
+
 
 Status: active. Baseline: review of `5f94c25` on 2026-10-13; plan started 2026-10-14.
 

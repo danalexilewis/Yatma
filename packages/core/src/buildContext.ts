@@ -1,5 +1,6 @@
 // Copyright (c) T3 Tools / MIT — adapted for Yatma
 import type { ChatId, ProjectId } from "./ids.ts";
+import { messageDeliverableContext } from "./deliverables.ts";
 import type { Chat, Page, Project, Task } from "./schemas.ts";
 import { selectDoingSummary } from "./selectors.ts";
 import { isOpenTask, sortTasksByPosition } from "./rules.ts";
@@ -461,7 +462,7 @@ export function buildContext(input: BuildContextInput): BuiltContext {
   const recentMessages = (activeChat?.messages ?? [])
     .toSorted((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id))
     .slice(-RECENT_MESSAGE_CAP)
-    .map((message) => ({ role: message.role, text: message.text }));
+    .map((message) => ({ role: message.role, text: messageDeliverableContext(message) }));
 
   if (input.projectId === null) {
     const open = sortTasksByPosition(allTasks).filter(isOpenTask).slice(0, GLOBAL_TASK_CAP);

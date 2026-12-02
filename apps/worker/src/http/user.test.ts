@@ -99,7 +99,7 @@ describe("authenticated user HTTP contracts", () => {
     const syncInput: SyncPushInput = {
       events: [],
       deviceId: DeviceId.make("device_api"),
-      eventSchemaVersion: 5,
+      eventSchemaVersion: 6,
     };
 
     const push = await api(
@@ -120,13 +120,13 @@ describe("authenticated user HTTP contracts", () => {
           projectId: null,
           text: "Hi",
           events: [],
-          eventSchemaVersion: 5,
+          eventSchemaVersion: 6,
         }),
       }),
       context,
     );
     const get = await api(
-      new Request("https://yatma.test/api/turns/turn_1?eventSchemaVersion=5"),
+      new Request("https://yatma.test/api/turns/turn_1?eventSchemaVersion=6"),
       context,
     );
     const stop = await api(

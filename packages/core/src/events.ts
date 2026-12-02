@@ -12,6 +12,7 @@ import {
 } from "./ids.ts";
 import {
   Actor,
+  ChatDeliverables,
   ChatMessageRole,
   ChatUpdatedFields,
   IsoDateTime,
@@ -145,6 +146,7 @@ export const ChatMessageEvent = Schema.Struct({
   messageId: TrimmedNonEmptyString,
   role: ChatMessageRole,
   text: Schema.String,
+  deliverables: Schema.optional(ChatDeliverables),
 });
 export type ChatMessageEvent = typeof ChatMessageEvent.Type;
 

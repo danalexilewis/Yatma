@@ -214,6 +214,7 @@ function commandFromEvent(event: Event): BatchCommand {
         messageId: event.messageId,
         role: event.role,
         text: event.text,
+        ...(event.deliverables ? { deliverables: event.deliverables } : {}),
       };
     case "chat.updated":
       return { type: "chat.update", input: { chatId: event.chatId, ...event.set } };
