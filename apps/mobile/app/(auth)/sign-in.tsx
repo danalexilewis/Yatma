@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   primary: {
-    borderRadius: 14,
+    borderRadius: 999,
     paddingVertical: 14,
     paddingHorizontal: 16,
     minHeight: 48,
@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
   },
   input: {
     borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 14,
+    borderRadius: 16,
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 16,

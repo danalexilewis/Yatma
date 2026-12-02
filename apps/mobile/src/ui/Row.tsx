@@ -28,7 +28,7 @@ export function Row(props: RowProps) {
           minHeight: theme.touch,
           paddingHorizontal: theme.space.screenX,
           paddingVertical: theme.space.rowY,
-          backgroundColor: pressed && props.onPress ? theme.colors.pineSoft : "transparent",
+          backgroundColor: pressed && props.onPress ? theme.colors.wash : "transparent",
           borderBottomColor: theme.colors.line,
           borderBottomWidth: props.last ? 0 : StyleSheet.hairlineWidth,
         },

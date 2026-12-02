@@ -6,14 +6,14 @@ import {
   type TaskCatalogFilter,
 } from "@yatma/core";
 import { useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { FlatList, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { useAppStore } from "../../state/atoms";
 import { useTheme } from "../../theme/theme";
-import { IconButton, Screen, ScreenHeader } from "../../ui";
+import { EmptyState, IconButton, Screen, ScreenHeader } from "../../ui";
 import { useStackPlayer } from "../player/PlayerProvider";
-import { TaskMetadata } from "../task/TaskMetadata";
 import { useTaskNavigation } from "../task/useTaskNavigation";
+import { TaskCatalogRow } from "./TaskCatalogRow";
 import { TaskToolbar } from "./TaskToolbar";
 
 /** Browse and assign tasks independently of project membership or today's commitments. */
@@ -178,77 +178,23 @@ export function TasksScreen(props: {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
         renderItem={({ item: task }) => (
-          <View style={[styles.row, { borderColor: theme.colors.line }]}>
-            <Pressable
-              disabled={busy}
-              accessibilityRole="checkbox"
-              accessibilityLabel={`Select ${task.title}`}
-              accessibilityState={{ checked: selectedTasks.includes(task.id) }}
-              onPress={() => toggle(task.id)}
-              style={styles.check}
-            >
-              <Text style={{ color: theme.colors.pine, fontSize: 22 }}>
-                {selectedTasks.includes(task.id) ? "☑" : "☐"}
-              </Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="link"
-              accessibilityLabel={`Open task: ${task.title}`}
-              onPress={() => navigation.openTask(task.id)}
-              style={{ flex: 1, paddingVertical: 12 }}
-            >
-              <Text style={{ color: theme.colors.ink, fontSize: 17, fontWeight: "600" }}>
-                {task.title}
-              </Text>
-              <TaskMetadata task={task} />
-              {task.deletedAt ||
-              task.status === "done" ||
-              task.dueDate ||
-              task.scheduledDate ||
-              task.priority ? (
-                <Text style={{ color: theme.colors.muted, fontSize: 13 }}>
-                  {[
-                    task.deletedAt ? "Deleted" : task.status === "done" ? "Completed" : null,
-                    task.priority
-                      ? `${task.priority[0]!.toUpperCase()}${task.priority.slice(1)} priority`
-                      : null,
-                    task.scheduledDate ? `Scheduled ${task.scheduledDate}` : null,
-                    task.dueDate ? `Due ${task.dueDate}` : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </Text>
-              ) : null}
-            </Pressable>
-            {!task.deletedAt && task.status !== "done" ? (
-              <IconButton
-                name="today-outline"
-                tooltip={
-                  task.scheduledDate === player.date
-                    ? "Unschedule from Today"
-                    : "Schedule for today"
-                }
-                accessibilityLabel={
-                  task.scheduledDate === player.date
-                    ? `Unschedule ${task.title} from Today`
-                    : `Schedule ${task.title} for today`
-                }
-                color={task.scheduledDate === player.date ? theme.colors.pine : undefined}
-                disabled={scheduling !== null}
-                onPress={() => void toggleTodaySchedule(task.id)}
-              />
-            ) : null}
-          </View>
+          <TaskCatalogRow
+            task={task}
+            selected={selectedTasks.includes(task.id)}
+            busy={busy}
+            todayDate={player.date}
+            scheduling={scheduling !== null}
+            onToggleSelect={() => toggle(task.id)}
+            onOpen={() => navigation.openTask(task.id)}
+            onToggleToday={() => void toggleTodaySchedule(task.id)}
+          />
         )}
-        ListEmptyComponent={
-          <Text style={{ color: theme.colors.muted, paddingVertical: 24 }}>
-            No tasks match this view.
-          </Text>
-        }
+        ListEmptyComponent={<EmptyState message="No tasks match this view." />}
       />
     </Screen>
   );
 }
+
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingBottom: 40, width: "100%", alignSelf: "center" },
   row: {
@@ -257,5 +203,4 @@ const styles = StyleSheet.create({
     gap: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  check: { width: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
 });

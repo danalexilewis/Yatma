@@ -1,0 +1,66 @@
+import { Ionicons } from "@expo/vector-icons";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+
+import { useTaskInteraction } from "./useTaskInteraction";
+import { useTheme } from "../../theme/theme";
+
+/** Completes or reopens a live task through the shared interaction coordinator. */
+export function TaskStatusCircle(props: {
+  readonly taskId: string;
+  readonly fallbackLabel: string;
+}) {
+  const theme = useTheme();
+  const interaction = useTaskInteraction(props.taskId);
+  const task = interaction.task;
+  const disabled = interaction.pending || interaction.availability !== "available";
+  const completed = task?.status === "done";
+  const label = task?.title ?? props.fallbackLabel;
+  async function changeStatus() {
+    try {
+      await interaction.setStatus(completed ? "todo" : "done");
+    } catch {
+      /* The account coordinator exposes the retryable error to every occurrence. */
+    }
+  }
+  return (
+    <Pressable
+      onPress={(event) => {
+        event.stopPropagation();
+        void changeStatus();
+      }}
+      disabled={disabled}
+      accessibilityRole="checkbox"
+      aria-checked={completed}
+      aria-disabled={disabled}
+      aria-busy={interaction.pending}
+      accessibilityLabel={`${completed ? "Reopen" : "Complete"} ${label}`}
+      accessibilityState={{ checked: completed, disabled, busy: interaction.pending }}
+      style={styles.checkTarget}
+    >
+      <View
+        style={[
+          styles.circle,
+          {
+            borderColor: completed ? theme.colors.pine : theme.colors.muted,
+            backgroundColor: completed ? theme.colors.pine : "transparent",
+            opacity: disabled ? 0.5 : 1,
+          },
+        ]}
+      >
+        {completed ? <Ionicons name="checkmark" size={14} color={theme.colors.onPine} /> : null}
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  checkTarget: { width: 44, minHeight: 48, alignItems: "center", justifyContent: "center" },
+  circle: {
+    width: 22,
+    height: 22,
+    borderWidth: 1.5,
+    borderRadius: 11,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});

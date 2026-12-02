@@ -17,7 +17,11 @@ type Option = { label: string; selected?: boolean; onPress: () => void };
 type MenuPressState = PressableStateCallbackType & { hovered?: boolean };
 export type ChoiceMenuGroup = { title?: string; options: Option[] };
 
-/** Anchored desktop menu; a bounded bottom sheet on narrow touch layouts. */
+/**
+ * Anchored desktop menu; a bounded bottom sheet on narrow touch layouts.
+ * The measured anchor is kept while the web modal fades out, so the panel
+ * does not jump to the corner before it unmounts.
+ */
 export function ChoiceMenu(props: {
   label: string;
   field?: boolean;
@@ -30,9 +34,16 @@ export function ChoiceMenu(props: {
   const { width, height } = useWindowDimensions();
   const trigger = useRef<ComponentRef<typeof View>>(null);
   const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null);
+  const [open, setOpen] = useState(false);
   const compact = width < 700;
+  function openMenu() {
+    trigger.current?.measureInWindow((x, y, _width, measuredHeight) => {
+      setAnchor({ x, y: y + measuredHeight });
+      setOpen(true);
+    });
+  }
   function close() {
-    setAnchor(null);
+    setOpen(false);
   }
   return (
     <>
@@ -40,11 +51,9 @@ export function ChoiceMenu(props: {
         ref={trigger}
         accessibilityRole="button"
         accessibilityLabel={props.accessibilityLabel ?? props.label}
-        accessibilityState={{ expanded: anchor !== null, disabled: props.disabled }}
+        accessibilityState={{ expanded: open, disabled: props.disabled }}
         disabled={props.disabled}
-        onPress={() =>
-          trigger.current?.measureInWindow((x, y, _w, h) => setAnchor({ x, y: y + h }))
-        }
+        onPress={openMenu}
         style={({ hovered, pressed }: MenuPressState) => [
           styles.button,
           props.field && {
@@ -78,7 +87,7 @@ export function ChoiceMenu(props: {
         </Text>
         <Ionicons name="chevron-down" size={12} color={theme.colors.muted} />
       </Pressable>
-      <Modal visible={anchor !== null} transparent animationType="fade" onRequestClose={close}>
+      <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
         <Pressable
           accessibilityLabel="Close menu"
           onPress={close}
@@ -151,7 +160,7 @@ const styles = StyleSheet.create({
   button: {
     minHeight: 36,
     paddingHorizontal: 10,
-    borderRadius: 6,
+    borderRadius: 10,
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
@@ -160,7 +169,7 @@ const styles = StyleSheet.create({
   menu: {
     position: "absolute",
     borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 12,
+    borderRadius: 16,
     padding: 6,
     boxShadow: "0 8px 32px #0003",
   },
@@ -170,7 +179,7 @@ const styles = StyleSheet.create({
     minHeight: 40,
     paddingHorizontal: 10,
     paddingVertical: 8,
-    borderRadius: 6,
+    borderRadius: 10,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,

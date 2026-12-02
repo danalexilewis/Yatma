@@ -22,8 +22,7 @@ export function SegmentedControl(props: SegmentedControlProps) {
       style={[
         styles.track,
         {
-          backgroundColor: theme.colors.surface,
-          borderColor: theme.colors.line,
+          backgroundColor: theme.colors.wash,
           marginHorizontal: theme.space.screenX,
         },
       ]}
@@ -37,14 +36,15 @@ export function SegmentedControl(props: SegmentedControlProps) {
             style={[
               styles.segment,
               {
-                backgroundColor: active ? theme.colors.pine : "transparent",
-                minHeight: 36,
+                backgroundColor: active ? theme.colors.surface : "transparent",
+                minHeight: 34,
+                boxShadow: active ? "0 1px 3px rgba(17, 18, 22, 0.12)" : undefined,
               },
             ]}
           >
             <Text
               style={{
-                color: active ? theme.colors.onPine : theme.colors.muted,
+                color: active ? theme.colors.ink : theme.colors.muted,
                 fontSize: 13,
                 fontWeight: active ? "600" : "500",
               }}
@@ -62,8 +62,7 @@ export function SegmentedControl(props: SegmentedControlProps) {
 const styles = StyleSheet.create({
   track: {
     flexDirection: "row",
-    borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 12,
     padding: 3,
     gap: 2,
   },
@@ -71,7 +70,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 8,
+    borderRadius: 9,
     paddingHorizontal: 4,
   },
 });

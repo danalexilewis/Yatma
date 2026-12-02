@@ -133,7 +133,7 @@ export function TaskToolbar(props: {
     <View
       style={[
         styles.search,
-        { backgroundColor: theme.colors.surface, borderColor: theme.colors.line },
+        { backgroundColor: theme.colors.wash },
         compact && { flex: 1 },
       ]}
     >
@@ -304,9 +304,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   button: {
-    minHeight: 36,
-    paddingHorizontal: 10,
-    borderRadius: 6,
+    minHeight: 34,
+    paddingHorizontal: 12,
+    borderRadius: 999,
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
@@ -316,8 +316,7 @@ const styles = StyleSheet.create({
   search: {
     width: 180,
     height: 34,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 6,
+    borderRadius: 10,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,

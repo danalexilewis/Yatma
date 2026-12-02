@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { TaskMetadata } from "../task/TaskMetadata";
+import { TaskStatusCircle } from "../task/TaskStatusCircle";
 import { useAppStore } from "../../state/atoms";
 import { selectProjectTasks } from "../../state/selectors";
 import { useTheme } from "../../theme/theme";
@@ -125,40 +126,24 @@ function ProjectTask(props: { readonly task: Task }) {
   const theme = useTheme();
   const store = useAppStore();
   const [editingDate, setEditingDate] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
   const task = props.task;
   const overdue = task.dueDate !== null && task.dueDate < localCalendarDate(new Date());
-  async function complete() {
-    if (saving) return;
-    setSaving(true);
-    setError(null);
-    try {
-      await store.updateTask({ taskId: task.id, status: "done" });
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not complete the task.");
-    } finally {
-      setSaving(false);
-    }
-  }
+  const done = task.status === "done";
   return (
     <View style={[styles.task, { borderBottomColor: theme.colors.line }]}>
       <View style={styles.taskLine}>
-        <Pressable
-          accessibilityRole="checkbox"
-          accessibilityLabel={`Complete ${task.title}`}
-          accessibilityState={{ checked: false, disabled: saving }}
-          disabled={saving}
-          onPress={() => void complete()}
-          style={styles.check}
-        >
-          <View style={[styles.circle, { borderColor: theme.colors.muted }]} />
-        </Pressable>
+        <TaskStatusCircle taskId={task.id} fallbackLabel={task.title} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Link href={`/task/${task.id}`} asChild>
             <Pressable accessibilityRole="link" accessibilityLabel={`Open task: ${task.title}`}>
               <Text
-                style={{ color: theme.colors.ink, fontSize: 17, fontWeight: "600", lineHeight: 24 }}
+                style={{
+                  color: done ? theme.colors.muted : theme.colors.ink,
+                  fontSize: theme.type.row,
+                  fontWeight: "500",
+                  lineHeight: 22,
+                  textDecorationLine: task.status === "done" ? "line-through" : "none",
+                }}
               >
                 {task.title}
               </Text>
@@ -168,7 +153,7 @@ function ProjectTask(props: { readonly task: Task }) {
           {task.dueDate ? (
             <Text
               style={{
-                color: overdue ? theme.colors.danger : theme.colors.muted,
+                color: overdue ? theme.colors.danger : theme.colors.pine,
                 fontSize: 13,
                 marginTop: 3,
               }}
@@ -193,11 +178,6 @@ function ProjectTask(props: { readonly task: Task }) {
           />
         </View>
       ) : null}
-      {error ? (
-        <Text accessibilityRole="alert" style={{ color: theme.colors.danger }}>
-          {error}
-        </Text>
-      ) : null}
     </View>
   );
 }
@@ -208,12 +188,10 @@ const styles = StyleSheet.create({
   filter: { minHeight: 44, justifyContent: "center", paddingHorizontal: 12, borderRadius: 10 },
   task: { borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: 8 },
   taskLine: { flexDirection: "row", alignItems: "center", minHeight: 60 },
-  check: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  circle: { width: 21, height: 21, borderWidth: 1.5, borderRadius: 11 },
   add: {
     flexDirection: "row",
     alignItems: "center",
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     marginTop: 24,
     marginBottom: 12,
   },

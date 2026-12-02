@@ -1,4 +1,4 @@
-import { useState, type ReactNode, type Ref, type ComponentRef } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode, type Ref, type ComponentRef } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -46,9 +46,29 @@ type ComposerProps = {
 export function Composer(props: ComposerProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const localInput = useRef<ComponentRef<typeof TextInput>>(null);
   const [focused, setFocused] = useState(false);
+  const [nativeHeight, setNativeHeight] = useState(44);
   const canSend = props.value.trim().length > 0 && !props.busy;
   const bottomPad = props.tabBarPad ? 8 : Math.max(insets.bottom, 8);
+
+  function setInput(node: ComponentRef<typeof TextInput> | null) {
+    localInput.current = node;
+    const forwarded = props.inputRef;
+    if (!forwarded) return;
+    if (typeof forwarded === "function") {
+      forwarded(node);
+      return;
+    }
+    forwarded.current = node;
+  }
+  useLayoutEffect(() => {
+    const node: unknown = localInput.current;
+    if (!(node instanceof HTMLTextAreaElement)) return;
+    node.style.height = "0px";
+    const next = Math.min(148, Math.max(44, node.scrollHeight));
+    node.style.height = `${next}px`;
+  }, [props.value]);
 
   return (
     <KeyboardAvoidingView
@@ -62,7 +82,7 @@ export function Composer(props: ComposerProps) {
             paddingBottom: bottomPad,
             paddingTop: 8,
             paddingHorizontal: theme.space.screenX,
-            borderTopColor: theme.colors.line,
+            borderTopColor: "transparent",
             backgroundColor: theme.colors.canvas,
           },
         ]}
@@ -72,21 +92,29 @@ export function Composer(props: ComposerProps) {
             styles.pill,
             props.modeControl ? styles.withToolbar : undefined,
             {
-              backgroundColor: theme.colors.surface,
-              borderColor: focused ? theme.colors.pine : theme.colors.line,
+              backgroundColor: theme.colors.wash,
+              borderColor: focused ? theme.colors.pine : "transparent",
               minHeight: theme.touch,
             },
           ]}
         >
           <TextInput
             {...props.inputAccessibility}
-            ref={props.inputRef}
+            ref={setInput}
             accessibilityLabel={props.inputLabel}
             selection={props.selection}
             onSelectionChange={props.onSelectionChange}
             onKeyPress={props.onKeyPress}
             value={props.value}
             onChangeText={props.onChangeText}
+            onContentSizeChange={(event) => {
+              if (Platform.OS === "web") return;
+              const next = Math.min(
+                148,
+                Math.max(44, Math.ceil(event.nativeEvent.contentSize.height)),
+              );
+              setNativeHeight((current) => (current === next ? current : next));
+            }}
             placeholder={props.placeholder}
             placeholderTextColor={theme.colors.muted}
             multiline
@@ -98,6 +126,7 @@ export function Composer(props: ComposerProps) {
               {
                 color: theme.colors.ink,
                 fontSize: theme.type.composer,
+                height: Platform.OS === "web" ? undefined : nativeHeight,
               },
             ]}
             returnKeyType="default"
@@ -157,24 +186,24 @@ export function Composer(props: ComposerProps) {
 }
 
 const styles = StyleSheet.create({
-  dock: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
+  dock: {},
   pill: {
     flexDirection: "row",
     alignItems: "flex-end",
-    borderRadius: 22,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 24,
+    borderWidth: 1,
     paddingLeft: 4,
     paddingRight: 6,
     paddingVertical: 4,
   },
   input: {
     flex: 1,
-    maxHeight: 120,
+    minHeight: 44,
+    maxHeight: 148,
     paddingHorizontal: 4,
     paddingVertical: Platform.OS === "ios" ? 10 : 8,
     lineHeight: 22,
+    textAlignVertical: "top",
   },
   withToolbar: { flexDirection: "column", alignItems: "stretch", paddingHorizontal: 8 },
   actions: { flexDirection: "row", alignItems: "center" },

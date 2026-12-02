@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter, type Href } from "expo-router";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useTheme } from "../../src/theme/theme";
 import { Screen, ScreenHeader } from "../../src/ui";
@@ -16,25 +16,37 @@ export default function MoreScreen() {
   const theme = useTheme();
   const router = useRouter();
   return (
-    <Screen>
-      <ScreenHeader title="More" />
-      <View style={{ padding: 16, gap: 8 }}>
-        {destinations.map((item) => (
+    <Screen style={{ backgroundColor: theme.colors.chrome }}>
+      <ScreenHeader title="More" subtitle="Projects, routines, and settings" />
+      <View
+        style={[
+          styles.group,
+          {
+            marginHorizontal: theme.space.screenX,
+            backgroundColor: theme.colors.surface,
+          },
+        ]}
+      >
+        {destinations.map((item, index) => (
           <Pressable
             key={item.href}
             accessibilityRole="link"
+            accessibilityLabel={item.label}
             onPress={() => router.push(item.href as Href)}
             style={({ pressed }) => ({
               flexDirection: "row",
               alignItems: "center",
               minHeight: 56,
               gap: 14,
-              paddingHorizontal: 16,
-              borderRadius: 10,
-              backgroundColor: pressed ? theme.colors.pineSoft : theme.colors.surface,
+              paddingHorizontal: 14,
+              backgroundColor: pressed ? theme.colors.wash : theme.colors.surface,
+              borderTopWidth: index === 0 ? 0 : StyleSheet.hairlineWidth,
+              borderTopColor: theme.colors.line,
             })}
           >
-            <Ionicons name={item.icon} size={22} color={theme.colors.pine} />
+            <View style={[styles.icon, { backgroundColor: theme.colors.pineSoft }]}>
+              <Ionicons name={item.icon} size={18} color={theme.colors.pine} />
+            </View>
             <Text style={{ flex: 1, color: theme.colors.ink, fontSize: 16, fontWeight: "500" }}>
               {item.label}
             </Text>
@@ -45,3 +57,17 @@ export default function MoreScreen() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  group: {
+    borderRadius: 18,
+    overflow: "hidden",
+  },
+  icon: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});
