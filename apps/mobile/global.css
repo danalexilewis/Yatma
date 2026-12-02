@@ -2,10 +2,10 @@
 @import "uniwind";
 
 @theme {
-  --color-brand: #1f6b4a;
-  --color-brand-muted: #164f37;
-  --color-ink: #14221e;
-  --color-paper: #eef2f1;
+  --color-brand: #1b8a52;
+  --color-brand-muted: #146b40;
+  --color-ink: #17181c;
+  --color-paper: #ffffff;
   --color-do: #c2413a;
   --color-schedule: #2a5db0;
   --color-delegate: #a16207;

@@ -6,14 +6,15 @@ import * as Linking from "expo-linking";
 import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState, type ReactNode } from "react";
-import { Platform, Text, useColorScheme, View } from "react-native";
+import { Platform, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AuthProvider } from "../src/features/auth/AuthProvider";
 import { requestCaptureOpen } from "../src/features/capture/captureIntent";
 import { AppStateProvider, useAppStore } from "../src/state/atoms";
-import { createTheme } from "../src/theme/theme";
+import { ThemeProvider } from "../src/theme/ThemeProvider";
+import { useTheme } from "../src/theme/theme";
 import { EmptyState } from "../src/ui/EmptyState";
 import { PlayerProvider } from "../src/features/player/PlayerProvider";
 import { useSyncStatus } from "../src/state/syncStatusAtom";
@@ -45,17 +46,27 @@ function useDictateShortcut() {
 
 /** Root layout: Gesture Handler, SQLite-backed state, Clerk, navigation stack. */
 export default function RootLayout() {
-  const scheme = useColorScheme() === "dark" ? "dark" : "light";
-  const theme = createTheme(scheme);
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <ThemeProvider>
+          <ThemedApp />
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}
+
+function ThemedApp() {
+  const theme = useTheme();
 
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: theme.colors.canvas }}>
-      <SafeAreaProvider>
+    <View style={{ flex: 1, backgroundColor: theme.colors.canvas }}>
         <HoverTooltips />
         <RegistryProvider>
           <AppStateProvider>
             <AuthProvider>
-              <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+              <StatusBar style={theme.scheme === "dark" ? "light" : "dark"} />
               <StorageGate>
                 <PlayerProvider>
                   <DictateShortcutBridge />
@@ -114,8 +125,7 @@ export default function RootLayout() {
             </AuthProvider>
           </AppStateProvider>
         </RegistryProvider>
-      </SafeAreaProvider>
-    </GestureHandlerRootView>
+    </View>
   );
 }
 
