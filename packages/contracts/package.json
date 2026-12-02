@@ -9,7 +9,8 @@
     "./sync": "./src/sync.ts",
     "./turn": "./src/turn.ts",
     "./review": "./src/review.ts",
-    "./gmail": "./src/gmail.ts"
+    "./gmail": "./src/gmail.ts",
+    "./images": "./src/images.ts"
   },
   "scripts": {
     "test": "vp test run --config ../../vite.config.ts",

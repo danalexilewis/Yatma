@@ -74,6 +74,7 @@ export function ProjectContextScreen() {
     tasks: folded.tasks,
     pages: folded.pages,
     chats: folded.chats,
+    skills: folded.skills,
     projectId: project.id,
     chatId: null,
     tokenBudget: 6_000,

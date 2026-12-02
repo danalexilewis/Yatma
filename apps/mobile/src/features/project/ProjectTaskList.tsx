@@ -4,6 +4,7 @@ import { Link } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { TaskCover } from "../task/TaskCover";
 import { TaskMetadata } from "../task/TaskMetadata";
 import { TaskStatusCircle } from "../task/TaskStatusCircle";
 import { useAppStore } from "../../state/atoms";
@@ -133,6 +134,11 @@ function ProjectTask(props: { readonly task: Task }) {
     <View style={[styles.task, { borderBottomColor: theme.colors.line }]}>
       <View style={styles.taskLine}>
         <TaskStatusCircle taskId={task.id} fallbackLabel={task.title} />
+        <TaskCover
+          task={task}
+          project={task.projectId ? store.state.folded.projects.get(task.projectId) : undefined}
+          size={36}
+        />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Link href={`/task/${task.id}`} asChild>
             <Pressable accessibilityRole="link" accessibilityLabel={`Open task: ${task.title}`}>

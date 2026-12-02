@@ -2,7 +2,7 @@
 import * as Schema from "effect/Schema";
 import { Tool, Toolkit } from "effect/ai";
 
-import { BatchId, ChatId, DeliverableId, PageId, ProjectId, TaskId } from "./ids.ts";
+import { BatchId, ChatId, DeliverableId, PageId, ProjectId, SkillId, TaskId } from "./ids.ts";
 import { ReviewItem, ReviewDisposition } from "./review.ts";
 import { Event } from "./events.ts";
 import {
@@ -12,6 +12,10 @@ import {
   PageBody,
   PageKind,
   Project,
+  Skill,
+  SkillBody,
+  SkillDescription,
+  SkillName,
   CalendarDate,
   Placement,
   Quadrant,
@@ -220,6 +224,35 @@ export const ReadDeliverableTool = Tool.make("read_deliverable", {
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false);
 
+export const SaveSkillTool = Tool.make("save_skill", {
+  ...shared,
+  description:
+    "Save a reusable skill after the person agrees to the exact name, description, and body. Updates the skill when the name already exists.",
+  parameters: Schema.Struct({
+    name: SkillName,
+    description: SkillDescription,
+    body: SkillBody,
+    reason: Reason,
+  }),
+  success: Schema.Struct({
+    skill: Skill,
+    events: Schema.Array(Event),
+  }),
+}).annotate(Tool.Destructive, true);
+
+export const RemoveSkillTool = Tool.make("remove_skill", {
+  ...shared,
+  description: "Remove a saved skill by name after the person asks to forget it.",
+  parameters: Schema.Struct({
+    name: SkillName,
+    reason: Reason,
+  }),
+  success: Schema.Struct({
+    skillId: SkillId,
+    events: Schema.Array(Event),
+  }),
+}).annotate(Tool.Destructive, true);
+
 export const WritePageTool = Tool.make("write_page", {
   ...shared,
   description: "Create or replace a page or brief. Agents must pass a reason.",
@@ -355,6 +388,8 @@ export const AgentToolkit = Toolkit.make(
   SearchTool,
   ReadTool,
   ApplyChangesTool,
+  SaveSkillTool,
+  RemoveSkillTool,
   WritePageTool,
   PresentDeliverableTool,
   ReadDeliverableTool,

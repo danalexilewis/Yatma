@@ -8,6 +8,12 @@ const copyDeliverableBody = vi.hoisted(() => vi.fn(async () => {}));
 const shareDeliverableFile = vi.hoisted(() => vi.fn(async () => {}));
 
 vi.stubGlobal("__DEV__", true);
+vi.mock("../../sync/imageClient", () => ({ imageSession: () => null, isStoredImageUrl: () => false, readStoredImage: vi.fn() }));
+vi.mock("../../state/syncStatusAtom", () => ({ useSyncStatus: () => "connected" }));
+vi.mock("expo-crypto", () => ({
+  CryptoDigestAlgorithm: { SHA256: "SHA-256" },
+  digestStringAsync: vi.fn().mockResolvedValue("test-hash"),
+}));
 vi.mock("react-native", () => vi.importActual<typeof import("react-native")>("react-native-web"));
 vi.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
 vi.mock("expo-router", () => ({
@@ -16,10 +22,7 @@ vi.mock("expo-router", () => ({
 vi.mock("../../ui/IconButton", async () => {
   const react = await import("react");
   return {
-    IconButton: (props: {
-      readonly accessibilityLabel: string;
-      readonly onPress?: () => void;
-    }) =>
+    IconButton: (props: { readonly accessibilityLabel: string; readonly onPress?: () => void }) =>
       react.createElement("button", {
         "aria-label": props.accessibilityLabel,
         onClick: props.onPress,

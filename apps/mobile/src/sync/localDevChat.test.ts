@@ -1,4 +1,12 @@
-import { assistantMessageId, DeviceId, PERSONAL_THREAD_ID, ProjectId, TaskId, type Task } from "@yatma/core";
+import {
+  assistantMessageId,
+  DeviceId,
+  PERSONAL_THREAD_ID,
+  ProjectId,
+  TaskId,
+  type BatchCommand,
+  type Task,
+} from "@yatma/core";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const readLocal = vi.fn();
@@ -37,6 +45,7 @@ function workspace(): LocalDevWorkspace {
     tasks: new Map([[task.id, task]]),
     pages: new Map(),
     chats: new Map(),
+    skills: new Map(),
   };
 }
 
@@ -139,7 +148,7 @@ describe("local-dev OpenRouter chat", () => {
         return { ok: true, status: 200, json: async () => ({ choices: [{ message }] }) };
       }),
     );
-    const executeLocalCommands = vi.fn(async () => ({ events: [], folded: workspace() }));
+    const executeLocalCommands = vi.fn(async (_commands: readonly BatchCommand[]) => {});
     await sendLocalDevChatTurn({
       accountId: null,
       chatId: PERSONAL_THREAD_ID,

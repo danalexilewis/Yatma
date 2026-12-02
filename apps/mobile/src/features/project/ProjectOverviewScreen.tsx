@@ -1,3 +1,4 @@
+import { ImageUploadButton } from "../task/ImageUploadButton";
 import type { ProjectBookmark } from "@yatma/core";
 import { localCalendarDate, projectHealth } from "@yatma/core";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -23,6 +24,7 @@ export function ProjectOverviewScreen() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [color, setColor] = useState<string | null>(null);
+  const [imageUrl, setImageUrl] = useState("");
   const [editingTarget, setEditingTarget] = useState(false);
   const [addingBookmark, setAddingBookmark] = useState(false);
   const [bookmarkTitle, setBookmarkTitle] = useState("");
@@ -51,6 +53,11 @@ export function ProjectOverviewScreen() {
 
   async function saveProperties() {
     if (saving || !title.trim()) return;
+    const nextImage = imageUrl.trim();
+    if (nextImage && !/^https:\/\/[^\s/]+(?:\/\S*)?$/.test(nextImage)) {
+      setError("Use an https image URL, or leave this blank.");
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -62,6 +69,7 @@ export function ProjectOverviewScreen() {
             title: title.trim(),
             description: description.trim(),
             color,
+            imageUrl: nextImage === "" ? null : nextImage,
           },
         },
       ]);
@@ -240,6 +248,7 @@ export function ProjectOverviewScreen() {
                 setTitle(current.title);
                 setDescription(current.description ?? "");
                 setColor(current.color);
+                setImageUrl(current.imageUrl ?? "");
               }
               setEditing(!editing);
             }}
@@ -273,6 +282,27 @@ export function ProjectOverviewScreen() {
                 styles.input,
                 {
                   minHeight: 90,
+                  color: theme.colors.ink,
+                  backgroundColor: theme.colors.surface,
+                  borderColor: theme.colors.line,
+                },
+              ]}
+            />
+            <ImageUploadButton key={current.id} entityId={current.id} onUploaded={async (url) => {
+              await store.executeLocalCommands([{ type: "project.update", input: { projectId: current.id, imageUrl: url } }]);
+              setImageUrl(url);
+            }} />
+            <TextInput
+              accessibilityLabel="Project image URL"
+              value={imageUrl}
+              onChangeText={setImageUrl}
+              autoCapitalize="none"
+              autoCorrect={false}
+              placeholder="https:// image for tasks without their own"
+              placeholderTextColor={theme.colors.muted}
+              style={[
+                styles.input,
+                {
                   color: theme.colors.ink,
                   backgroundColor: theme.colors.surface,
                   borderColor: theme.colors.line,

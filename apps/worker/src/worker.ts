@@ -1,3 +1,4 @@
+import { handleImages } from "./http/images.ts";
 import { createGmailApi, type GmailApiContext } from "./http/gmail.ts";
 import { createReviewApi, type ReviewApiContext } from "./http/review.ts";
 // Copyright (c) T3 Tools / MIT — adapted for Yatma
@@ -107,6 +108,17 @@ export const ApiLive = Api.make(
         if (!headers) return HttpServerResponse.text("Origin not allowed", { status: 403 });
         if (raw.method === "OPTIONS") return HttpServerResponse.empty({ status: 204, headers });
         const response = yield* Effect.gen(function* () {
+          if (url.pathname === "/api/images" || url.pathname.startsWith("/api/images/")) {
+            const verified = yield* verifyClerkRequest(authConfig, raw).pipe(Effect.option);
+            const principal = Option.getOrNull(verified);
+            const client = principal ? yield* userSpaces.getByName(principal.userId) : null;
+            const response = yield* Effect.promise(() => handleImages(raw, principal, {
+              upload: (image) => client ? Effect.runPromise(client["image.upload"](image)) : Promise.reject(new Error("unauthorized")),
+              read: (id) => client ? Effect.runPromise(client["image.read"]({ id })) : Promise.reject(new Error("unauthorized")),
+            }));
+            return HttpServerResponse.fromWeb(response);
+          }
+
           if (url.pathname.startsWith("/api/settings/")) {
             const verified = yield* verifyClerkRequest(authConfig, raw).pipe(Effect.option);
             const principal = Option.isSome(verified) ? verified.value : null;

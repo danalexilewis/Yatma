@@ -71,9 +71,10 @@ function failureMessage(status: number, body: string): string {
   }
   try {
     const parsed = JSON.parse(body) as { error?: { message?: string } | string };
-    if (typeof parsed.error === "string" && parsed.error.trim()) return parsed.error;
-    if (typeof parsed.error?.message === "string" && parsed.error.message.trim()) {
-      return parsed.error.message;
+    const error = parsed.error;
+    if (typeof error === "string" && error.trim()) return error;
+    if (error && typeof error === "object" && typeof error.message === "string" && error.message.trim()) {
+      return error.message;
     }
   } catch {
     /* keep the status fallback */
@@ -117,7 +118,7 @@ export async function sendLocalDevChatTurn(input: {
     .map((message) => ({ role: message.role, content: message.text }));
   const last = prior.at(-1);
   const messages: ModelMessage[] = [
-    { role: "system", content: localDevSystemPrompt(input.workspace) },
+    { role: "system", content: localDevSystemPrompt(input.workspace, new Date(), input.text) },
     ...prior,
     ...(last?.role === "user" && last.content === input.text
       ? []

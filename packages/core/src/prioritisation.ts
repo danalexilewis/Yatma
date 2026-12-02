@@ -6,7 +6,7 @@ import type { FoldedEntities } from "./fold.ts";
 import { TaskId, type ChatId } from "./ids.ts";
 import { MATRIX_QUADRANTS } from "./matrix.ts";
 import { isOpenTask, sortTasksByPosition } from "./rules.ts";
-import type { Placement, Quadrant, Task, TaskPriority } from "./schemas.ts";
+import { Title, type Placement, type Quadrant, type Task, type TaskPriority } from "./schemas.ts";
 import {
   PrioritisationMethod,
   type StackPreferences,
@@ -157,12 +157,22 @@ const ClosedCount = Schema.Struct({
   count: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
 });
 
+const ClosedItem = Schema.Struct({
+  id: TaskId,
+  title: Title,
+  notes: Schema.optional(Schema.String),
+  imageUrl: Schema.optional(Schema.NullOr(Schema.String)),
+  projectImageUrl: Schema.optional(Schema.NullOr(Schema.String)),
+  value: Schema.NullOr(Schema.String),
+});
+
 const ClosedPrioritisationSession = Schema.Struct({
   v: Schema.Literal(1),
   status: Schema.Literal("closed"),
   method: PrioritisationMethod,
   changed: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
   counts: Schema.optional(Schema.Array(ClosedCount)),
+  items: Schema.optional(Schema.Array(ClosedItem).check(Schema.isMaxLength(200))),
 });
 
 const NeedsApprovalPrioritisationSession = Schema.Struct({
@@ -393,14 +403,32 @@ export function sessionResult(
 export function closeSession(
   session: OpenPrioritisationSession,
   tasks: ReadonlyMap<TaskId, Task>,
+  projects?: FoldedEntities["projects"],
 ): ClosedPrioritisationSession {
   const result = sessionResult(session, tasks);
+  const live = session.tasks.flatMap((entry) => {
+    const task = tasks.get(entry.id);
+    return task && !task.deletedAt ? [task] : [];
+  });
+  const ordered =
+    session.method === "rank" || session.method === "cards"
+      ? sortTasksByPosition(live)
+      : live;
+  const items = ordered.map((task) => ({
+    id: task.id,
+    title: task.title,
+    notes: task.notes,
+    imageUrl: task.imageUrl ?? null,
+    projectImageUrl: task.projectId ? projects?.get(task.projectId)?.imageUrl ?? null : null,
+    value: fieldValue(task, session.method),
+  }));
   return {
     v: 1,
     status: "closed",
     method: session.method,
     changed: result.changed,
     ...(result.counts.length > 0 ? { counts: result.counts } : {}),
+    ...(items.length > 0 ? { items } : {}),
   };
 }
 
@@ -457,7 +485,7 @@ export function closeOpenSessionCommands(
   for (const message of chat.messages) {
     const parsed = parsePrioritisationMessage(message.text);
     if (parsed.session?.status !== "open") continue;
-    const closed = closeSession(parsed.session, folded.tasks);
+    const closed = closeSession(parsed.session, folded.tasks, folded.projects);
     commands.push({
       type: "chat.message",
       chatId,
@@ -569,7 +597,7 @@ export function planClosePrioritisation(input: {
   if (!message) return [];
   const parsed = parsePrioritisationMessage(message.text);
   if (parsed.session?.status !== "open") return [];
-  const closed = closeSession(parsed.session, input.folded.tasks);
+  const closed = closeSession(parsed.session, input.folded.tasks, input.folded.projects);
   return [
     {
       type: "chat.message",

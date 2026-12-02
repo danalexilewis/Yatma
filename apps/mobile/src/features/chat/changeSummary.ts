@@ -50,6 +50,16 @@ export function summarizeChangeEvents(
     if (event.type === "chat.updated") {
       updated += 1;
       rows.push({ label: "Handbook / chat updated" });
+      continue;
+    }
+    if (event.type === "skill.saved") {
+      updated += 1;
+      rows.push({ label: `Saved skill ${event.name}` });
+      continue;
+    }
+    if (event.type === "skill.removed") {
+      updated += 1;
+      rows.push({ label: `Removed skill ${event.prev.name}` });
     }
   }
 

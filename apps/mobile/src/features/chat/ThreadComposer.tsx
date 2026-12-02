@@ -61,6 +61,11 @@ const BASE_COMMANDS: readonly ThreadCommand[] = [
     insert: "/search ",
     detail: "Search past conversations and tasks, then open a result.",
   },
+  {
+    name: "/create-skill",
+    insert: "/create-skill ",
+    detail: "Save a short instruction Yatma will follow later.",
+  },
 ];
 
 function threadCommands(approved: readonly string[]): readonly ThreadCommand[] {
@@ -424,7 +429,7 @@ export function ThreadComposer(props: ThreadComposerProps) {
               showMentions && suggestions.length ? `${suggestionsId}-${selectedIndex}` : undefined,
             "aria-autocomplete": "list",
           }}
-          placeholder="Plan your day, ask a question, /list, /eisenhower, /cards…"
+          placeholder="Plan your day, ask a question, /list, /create-skill…"
           onSend={() => void send()}
           onMic={props.onMic}
           busy={disabled}

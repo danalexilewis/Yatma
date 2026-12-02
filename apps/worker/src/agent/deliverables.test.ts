@@ -34,6 +34,8 @@ describe("chat deliverables through runAgentTurn", () => {
     expect(AGENT_SYSTEM_PROMPT).toContain("Do not create or offer images");
     expect(AGENT_SYSTEM_PROMPT).toContain("Do not use write_page for one-off reports or copy");
     expect(AGENT_SYSTEM_PROMPT).toContain("read_deliverable");
+    expect(AGENT_SYSTEM_PROMPT).toContain("save_skill");
+    expect(AGENT_SYSTEM_PROMPT).toContain("User skills in the workspace context are binding");
   });
 
   it.effect("attaches a file card to the assistant message without writing a page", () =>

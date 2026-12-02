@@ -1,3 +1,4 @@
+import { imagesContract, ImageReceipt, IMAGE_MAX_BYTES } from "@yatma/contracts/images";
 import { gmailContract } from "@yatma/contracts/gmail";
 import { reviewContract, type ReviewSchedule } from "@yatma/contracts/review";
 /**
@@ -140,6 +141,7 @@ export function createSyncClient(options: SyncClientOptions) {
       ...gmailContract,
       ...reviewContract,
       ...modelSettingsContract,
+      ...imagesContract,
     },
     {
       baseUrl: apiUrl.toString(),
@@ -150,6 +152,44 @@ export function createSyncClient(options: SyncClientOptions) {
       },
     },
   );
+
+  async function imageRequest(path: string, init?: RequestInit): Promise<Response> {
+    const generation = connectionGeneration;
+    const token = await options.getToken();
+    if (!token || generation !== connectionGeneration) throw new Error("Connect to Yatma before using image storage.");
+    const response = await fetch(new URL(path, apiUrl), {
+      ...init,
+      redirect: "error",
+      headers: { ...init?.headers, Authorization: `Bearer ${token}` },
+    });
+    if (generation !== connectionGeneration) throw new Error("Image request cancelled after a session change.");
+    if (!response.ok) throw new Error(response.status === 413 ? "Choose an image smaller than 2 MB." : "Image storage is unavailable. Reconnect and retry.");
+    return response;
+  }
+
+  async function uploadImage(bytes: Uint8Array, contentType: string): Promise<string> {
+    if (bytes.length > IMAGE_MAX_BYTES) throw new Error("Choose an image smaller than 2 MB.");
+    const response = await imageRequest("/api/images", {
+      method: "POST", headers: { "Content-Type": contentType }, body: new Uint8Array(bytes).buffer,
+    });
+    const receipt = Schema.decodeUnknownSync(ImageReceipt)(await response.json());
+    return new URL(`/api/images/${receipt.id}`, apiUrl).toString();
+  }
+
+  async function readImage(url: string): Promise<string> {
+    const target = new URL(url);
+    if (target.origin !== apiUrl.origin || !/^\/api\/images\/[0-9a-f-]{36}$/.test(target.pathname) || target.search || target.hash) {
+      throw new Error("This image belongs to a different Yatma server.");
+    }
+    const response = await imageRequest(target.pathname);
+    const contentType = response.headers.get("Content-Type");
+    if (!["image/jpeg", "image/png", "image/webp"].includes(contentType ?? "")) throw new Error("Invalid image response.");
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.length > IMAGE_MAX_BYTES) throw new Error("Image exceeds 2 MB.");
+    let binary = "";
+    for (let offset = 0; offset < bytes.length; offset += 8192) binary += String.fromCharCode(...bytes.subarray(offset, offset + 8192));
+    return `data:${contentType};base64,${btoa(binary)}`;
+  }
 
   async function unwrapApiResult<T>(result: {
     match: <U>(ok: (value: T) => U, error: (error: unknown) => U) => Promise<U>;
@@ -532,6 +572,9 @@ export function createSyncClient(options: SyncClientOptions) {
   }
 
   return {
+    getImageSettings: () => unwrapApiResult(api.getImageSettings({})),
+    uploadImage,
+    readImage,
     getModelSettings: () => unwrapApiResult(api.getModelSettings({})),
     saveModelSettings: (body: SaveModelSettings) =>
       unwrapApiResult(api.saveModelSettings({ body })),

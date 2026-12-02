@@ -185,7 +185,10 @@ Relative priority is judged in Conversation. Eisenhower writes the stored quadra
 field as four cells; importance writes High/Medium/Low/None; rank reorders the
 session; card pick compares two tasks at a time, with x2 jumping further in the
 order. Approved methods are an account preference and appear as slash commands.
-Finished cards remain in the thread as a count of what changed. Existing matrix
+Finished cards remain in the thread as a small visual of where those tasks landed.
+Every task has a cover: a private upload or HTTPS image URL, an Open Graph or site icon from a
+link in the title or notes, Gravatar from an email, the project's image, or a
+generated tile. Existing matrix
 URLs still redirect to Today. Historical quadrant/order data remains readable. The
 unlinked triage screen is not the Eisenhower method.
 
@@ -223,3 +226,32 @@ when it is opened. Clearing/moving the date removes pending entries, while
 rescheduling revives their saved execution state. Activities/routines still have
 their own daily entries. Existing unscheduled pending task entries are removed
 when their day is reconciled, retaining history and recorded work.
+
+
+### Saved skills
+
+Settings lists the built-in `create-skill` instruction and every saved skill, with
+controls to add, edit, and delete. `/create-skill` starts a chat interview that
+asks only for missing context and reads back the exact draft before saving.
+Names are unique lowercase letters, digits, and hyphens, capped at 64 characters;
+`create-skill` is reserved. Descriptions are capped at 120 characters and bodies
+at 1,000. There is no skill-count cap. Every saved skill is included in full on
+each chat turn, outside the ordinary workspace-context budget.
+
+The built-in authoring instruction uses concise third-person descriptions with
+explicit triggers and imperative bodies, preserves the person's wording, and
+requests an example when an output shape needs one. This follows the
+[skill-authoring guidance](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices).
+Skill writes use the replicated event journal and support batch undo. Saving a
+skill requires agreement in the model instructions; it is not a separate UI
+approval protocol.
+
+
+### Image storage setup
+
+The owner deploys Yatma into their own Cloudflare account. Settings explains how
+to enable R2 Object Storage; deployment provisions the private bucket and Durable
+Object. Task and project details offer an image picker for JPEG, PNG, and WebP,
+up to 2 MiB. Uploads require a connected backend and attach only after storage
+succeeds. Reads require the same account's authentication. Built-in covers need
+no cloud storage. See [setup and verification limits](development/cloudflare-images.md).

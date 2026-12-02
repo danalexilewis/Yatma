@@ -419,7 +419,8 @@ and is rejected for an unapproved method. Approved methods persist on
 `stackPreferences.updated` as `approvedPrioritisationMethods`; missing means all
 four shipped methods. Placements write existing `quadrant`, `priority`, or
 `position` fields immediately. Closing (or opening a newer session) rewrites the
-same message id to a count receipt from the stored baseline. Mention insertion
+same message id to a visual receipt from the stored baseline, including
+snapshotted items. Mention insertion
 rechecks committed entity identity and escapes labels. Focus keeps the same
 account-owned runtime, with no separate global dock. New daily assembly opts out
 of backlog import; manual/routine/carried selections remain explicit, and
@@ -561,3 +562,23 @@ See the [product description](../product.md#copy-and-files-from-chat) and
 [Gurki acceptance model](../specs/chat-deliverables.spec.md). Scripted turn,
 fold, and UI tests do not establish native clipboard, share-sheet, or
 connected-model acceptance.
+
+
+## Saved skills and task covers — 2026-12-02
+
+Skill IDs use `sk_`; `skill.save` and `skill.remove` plan `skill.saved` and
+`skill.removed` v1 events with preimages. Folded skills, SQLite projections,
+context, local-development tools, Worker tools, and undo consume the same core
+schemas. Reader capability **7** gates the expanded event stream; earlier clients
+must upgrade before sync. Existing v1 journal events remain readable.
+
+Closed prioritisation receipts snapshot titles, placements, notes, and task and
+project image URLs. Later entity edits do not rewrite the receipt. Legacy
+count-only receipts remain readable. Covers use HTTPS image URLs, linked Open
+Graph images (when the client can fetch the page), site icons, Gravatar, project
+images, then generated initials. Failed remote images fall through to the project
+image or generated tile. Browser CORS may prevent Open Graph discovery; the site
+icon remains available. Image bytes are not journal events. Private file uploads
+use authenticated host byte routes and a stage-owned R2 bucket; configuration is
+described in [Cloudflare image setup](../development/cloudflare-images.md).
+Generated tiles require no remote image storage.

@@ -215,8 +215,8 @@ describe("sync client stream lifecycle", () => {
       ["POST", "/api/turns/turn-1/stop"],
     ]);
     expect(requests.every((request) => request.authorization === "Bearer token")).toBe(true);
-    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)).eventSchemaVersion).toBe(6);
-    expect(new URL(requests[1]!.url).searchParams.get("eventSchemaVersion")).toBe("6");
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)).eventSchemaVersion).toBe(7);
+    expect(new URL(requests[1]!.url).searchParams.get("eventSchemaVersion")).toBe("7");
     expect(
       activeSocket.sent.some((message) => (message as { tag?: string }).tag?.startsWith("turn.")),
     ).toBe(false);
@@ -231,7 +231,7 @@ describe("sync client stream lifecycle", () => {
     expect(observeRequest.payload).toEqual({
       turnId: receipt.turnId,
       after: 1,
-      eventSchemaVersion: 6,
+      eventSchemaVersion: 7,
     });
     activeSocket.receive({
       _tag: "Chunk",
@@ -269,7 +269,7 @@ describe("sync client stream lifecycle", () => {
     expect(JSON.parse(String(init?.body))).toEqual({
       events: [],
       deviceId: "device-1",
-      eventSchemaVersion: 6,
+      eventSchemaVersion: 7,
     });
   });
 
@@ -449,7 +449,7 @@ describe("sync client stream lifecycle", () => {
     const request = activeSocket.sent.find(
       (message) => (message as { tag?: string }).tag === "sync.subscribe",
     ) as { id: string; payload: unknown };
-    expect(request.payload).toEqual({ after: 7, eventSchemaVersion: 6 });
+    expect(request.payload).toEqual({ after: 7, eventSchemaVersion: 7 });
     activeSocket.receive({
       _tag: "Chunk",
       requestId: request.id,
@@ -485,7 +485,7 @@ describe("sync client stream lifecycle", () => {
         id: string;
         payload: { eventSchemaVersion: number };
       };
-      expect(request.payload.eventSchemaVersion).toBe(6);
+      expect(request.payload.eventSchemaVersion).toBe(7);
       const item = {
         kind: "changes",
         batchId: "batch-1",
@@ -522,7 +522,7 @@ describe("sync client stream lifecycle", () => {
     await expect(client.turnGet({ turnId: "turn-1" })).rejects.toBeDefined();
     expect(
       new URL(String(fetchMock.mock.calls[0]?.[0])).searchParams.get("eventSchemaVersion"),
-    ).toBe("6");
+    ).toBe("7");
   });
 
   it("gates wrap-up requests and rejects unsupported events in its unary response", async () => {
@@ -538,7 +538,7 @@ describe("sync client stream lifecycle", () => {
     const request = socket.sent.find(
       (message) => (message as { tag?: string }).tag === "chat.wrapUp",
     ) as { id: string; payload: unknown };
-    expect(request.payload).toEqual({ chatId: "c_01234567", eventSchemaVersion: 6 });
+    expect(request.payload).toEqual({ chatId: "c_01234567", eventSchemaVersion: 7 });
     socket.receive({
       _tag: "Exit",
       requestId: request.id,

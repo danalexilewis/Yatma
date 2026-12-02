@@ -2,11 +2,18 @@ import type { BatchCommand, Event, FoldedEntities, Task, TaskStatus } from "@yat
 import {
   BatchId,
   ProjectId,
+  SkillBody,
+  SkillDescription,
+  SkillId,
+  SkillName,
   TaskId,
   REPLY_OUTPUT_FORMAT,
   buildContext,
   contextText,
+  createSkillInstruction,
+  findSkillByName,
   generateShortId,
+  isCreateSkillTurn,
   isOpenTask,
   sortTasksByPosition,
 } from "@yatma/core";
@@ -67,6 +74,39 @@ export const LOCAL_DEV_MODEL_TOOLS = [
       },
     },
   },
+  {
+    type: "function" as const,
+    function: {
+      name: "save_skill",
+      description:
+        "Save a reusable skill after the person agrees to the exact name, description, and body.",
+      parameters: {
+        type: "object",
+        required: ["name", "description", "body", "reason"],
+        properties: {
+          name: { type: "string" },
+          description: { type: "string" },
+          body: { type: "string" },
+          reason: { type: "string" },
+        },
+      },
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "remove_skill",
+      description: "Remove a saved skill by name after the person asks to forget it.",
+      parameters: {
+        type: "object",
+        required: ["name", "reason"],
+        properties: {
+          name: { type: "string" },
+          reason: { type: "string" },
+        },
+      },
+    },
+  },
 ];
 
 const decodeTaskId = Schema.decodeUnknownOption(TaskId);
@@ -77,6 +117,7 @@ export type LocalDevWorkspace = {
   readonly tasks: FoldedEntities["tasks"];
   readonly pages: FoldedEntities["pages"];
   readonly chats: FoldedEntities["chats"];
+  readonly skills: FoldedEntities["skills"];
 };
 
 type LocalOp = {
@@ -97,7 +138,11 @@ export type LocalDevWrite = {
 };
 
 /** Instructions plus the same workspace text the Context tab renders. */
-export function localDevSystemPrompt(workspace: LocalDevWorkspace, now = new Date()): string {
+export function localDevSystemPrompt(
+  workspace: LocalDevWorkspace,
+  now = new Date(),
+  userText = "",
+): string {
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
   const built = buildContext({
     today: localPlanningDay(now, timezone),
@@ -105,6 +150,7 @@ export function localDevSystemPrompt(workspace: LocalDevWorkspace, now = new Dat
     tasks: workspace.tasks,
     pages: workspace.pages,
     chats: workspace.chats,
+    skills: workspace.skills,
     projectId: null,
     chatId: null,
     tokenBudget: 4000,
@@ -113,11 +159,13 @@ export function localDevSystemPrompt(workspace: LocalDevWorkspace, now = new Dat
     "You are Yatma. The workspace context below is the person's task list on this device. You can see it.",
     "When they ask to view, list, or plan tasks, answer from this context. Call list_tasks if you need the list again after a change.",
     "When they ask to add, update, complete, or schedule tasks, call apply_changes in this turn. Write the tasks. Do not tell them to copy a list into another app, and do not claim you cannot access Yatma.",
+    "User skills in the workspace context are binding. When they state a preference they want kept, offer to save it with save_skill and wait for agreement.",
     "Cite tasks as markdown refs such as [Welcome to Yatma](task:t_XXXXXXXX).",
     REPLY_OUTPUT_FORMAT,
     "",
     "Workspace context:",
     contextText(built),
+    ...(isCreateSkillTurn(userText) ? ["", createSkillInstruction()] : []),
   ].join("\n");
 }
 
@@ -245,6 +293,87 @@ function asOps(value: unknown): LocalOp[] | null {
   return value.filter((entry): entry is LocalOp => typeof entry === "object" && entry !== null);
 }
 
+function asWorkspace(next: FoldedEntities | LocalDevWorkspace): LocalDevWorkspace {
+  return {
+    projects: next.projects,
+    tasks: next.tasks,
+    pages: next.pages,
+    chats: next.chats,
+    skills: next.skills,
+  };
+}
+
+async function runLocalSkillTool(
+  name: "save_skill" | "remove_skill",
+  record: Record<string, unknown>,
+  workspace: LocalDevWorkspace,
+  executeLocalCommands: (
+    commands: readonly BatchCommand[],
+    context?: { readonly batchId?: BatchId },
+  ) => Promise<{ readonly events: readonly Event[]; readonly folded: FoldedEntities } | void>,
+  onApplied?: (change: LocalDevWrite) => void,
+): Promise<{ readonly content: string; readonly workspace: LocalDevWorkspace }> {
+  const skillName = typeof record.name === "string" ? record.name : "";
+  const reason = typeof record.reason === "string" ? record.reason : "";
+  if (Option.isNone(Schema.decodeUnknownOption(SkillName)(skillName))) {
+    return {
+      content: JSON.stringify({
+        error:
+          "name must be lowercase letters, numbers, and hyphens, at most 64 characters, and cannot be create-skill",
+      }),
+      workspace,
+    };
+  }
+  if (reason.trim().length === 0 || reason.trim().length > 280) {
+    return { content: JSON.stringify({ error: "reason must be 1–280 characters" }), workspace };
+  }
+  let commands: BatchCommand[];
+  if (name === "save_skill") {
+    const description = typeof record.description === "string" ? record.description : "";
+    const body = typeof record.body === "string" ? record.body : "";
+    if (Option.isNone(Schema.decodeUnknownOption(SkillDescription)(description))) {
+      return {
+        content: JSON.stringify({ error: "description must be 1–120 characters" }),
+        workspace,
+      };
+    }
+    if (Option.isNone(Schema.decodeUnknownOption(SkillBody)(body))) {
+      return { content: JSON.stringify({ error: "body must be 1–1000 characters" }), workspace };
+    }
+    const existing = findSkillByName(workspace.skills, skillName);
+    commands = [
+      {
+        type: "skill.save",
+        skillId: existing?.id ?? SkillId.make(generateShortId("sk_")),
+        input: { name: skillName, description, body, reason: reason.trim() },
+      },
+    ];
+  } else {
+    const existing = findSkillByName(workspace.skills, skillName);
+    if (!existing) {
+      return { content: JSON.stringify({ error: `skill not found: ${skillName}` }), workspace };
+    }
+    commands = [{ type: "skill.remove", skillId: existing.id, reason: reason.trim() }];
+  }
+  const batchId = BatchId.make(`local:${Date.now().toString(36)}`);
+  try {
+    const result = await executeLocalCommands(commands, { batchId });
+    const events = result?.events ?? [];
+    if (events.length > 0) onApplied?.({ batchId, events, summary: name });
+    return {
+      content: JSON.stringify({ ok: true, summary: name, eventCount: events.length }),
+      workspace: result?.folded ? asWorkspace(result.folded) : workspace,
+    };
+  } catch (cause) {
+    return {
+      content: JSON.stringify({
+        error: cause instanceof Error ? cause.message : "Could not save the skill.",
+      }),
+      workspace,
+    };
+  }
+}
+
 /** Run one model tool against the device workspace. Writes go through the local batch writer. */
 export async function runLocalDevTool(
   name: string,
@@ -268,6 +397,9 @@ export async function runLocalDevTool(
       ),
       workspace,
     };
+  }
+  if (name === "save_skill" || name === "remove_skill") {
+    return runLocalSkillTool(name, record, workspace, executeLocalCommands, onApplied);
   }
   if (name !== "apply_changes") {
     return { content: JSON.stringify({ error: `unknown tool: ${name}` }), workspace };
@@ -294,6 +426,7 @@ export async function runLocalDevTool(
         tasks: next.tasks,
         pages: next.pages,
         chats: next.chats,
+        skills: next.skills,
       },
     };
   } catch (cause) {

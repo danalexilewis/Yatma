@@ -80,7 +80,40 @@ describe("foldEvents", () => {
     expect(task?.title).toBe("First");
     expect(task?.status).toBe("in_progress");
     expect(task?.position).toBe("d");
+    expect(task?.imageUrl).toBeNull();
     expect(task?.completedAt).toBeNull();
+  });
+
+  it("folds optional task and project image URLs", () => {
+    const events: Event[] = [
+      {
+        ...envelope(1, "2026-10-06T00:00:00.000Z"),
+        type: "project.created",
+        projectId,
+        title: "App",
+        imageUrl: "https://cdn.example/project.png",
+      },
+      {
+        ...envelope(2, "2026-10-06T01:00:00.000Z"),
+        type: "task.created",
+        taskId: TaskId.make("t_AAAAAAA1"),
+        projectId,
+        title: "Covered",
+        status: "todo",
+        quadrant: null,
+        position: "n",
+        imageUrl: "https://cdn.example/task.png",
+      },
+      {
+        ...envelope(3, "2026-10-06T02:00:00.000Z"),
+        type: "task.updated",
+        taskId: TaskId.make("t_AAAAAAA1"),
+        set: { imageUrl: null },
+      },
+    ];
+    const folded = foldEvents(events);
+    expect(folded.projects.get(projectId)?.imageUrl).toBe("https://cdn.example/project.png");
+    expect(folded.tasks.get(TaskId.make("t_AAAAAAA1"))?.imageUrl).toBeNull();
   });
 
   it("dedupes by id and sorts by at then id", () => {

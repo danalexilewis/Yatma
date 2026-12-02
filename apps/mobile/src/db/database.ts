@@ -15,6 +15,8 @@ import type {
   StackTemplate,
   StackPreferences,
   ReviewItem,
+  Skill,
+  SkillId,
 } from "@yatma/core";
 import { encodeEvent, foldEvents, parseEventLine } from "@yatma/core";
 import type { SQLiteDatabase } from "expo-sqlite";
@@ -264,20 +266,7 @@ export async function commitLocalBatch(events: readonly Event[]): Promise<Folded
           Date.now(),
         );
       }
-      const projectionRows = entityRowsFromFolded(next);
-      for (const row of projectionRows) {
-        await tx.runAsync(
-          `INSERT INTO entities (kind, id, payload, updated_at)
-         VALUES (?, ?, ?, ?)
-         ON CONFLICT(kind, id) DO UPDATE SET
-           payload = excluded.payload,
-           updated_at = excluded.updated_at`,
-          row.kind,
-          row.id,
-          row.payload,
-          row.updatedAt,
-        );
-      }
+      await writeEntityRows(tx, next);
     });
     return next;
   });
@@ -335,6 +324,7 @@ export async function loadCachedEntities(databaseName?: string): Promise<CachedE
   const tasks = new Map<TaskId, Task>();
   const pages = new Map<PageId, Page>();
   const chats = new Map<ChatId, Chat>();
+  const skills = new Map<SkillId, Skill>();
   const days = new Map<string, Day>();
   const dayEntries = new Map<string, DayEntry>();
   const workIntervals = new Map<string, WorkInterval>();
@@ -364,6 +354,9 @@ export async function loadCachedEntities(databaseName?: string): Promise<CachedE
       case "chat":
         chats.set(row.id as ChatId, parsed as Chat);
         break;
+      case "skill":
+        skills.set(row.id as SkillId, parsed as Skill);
+        break;
       case "day":
         days.set(row.id, parsed as Day);
         break;
@@ -390,6 +383,7 @@ export async function loadCachedEntities(databaseName?: string): Promise<CachedE
     tasks,
     pages,
     chats,
+    skills,
     days,
     dayEntries,
     workIntervals,
@@ -586,6 +580,8 @@ export async function mergeRemoteBatch(
 }
 
 async function writeEntityRows(tx: SQLiteDatabase, folded: FoldedEntities): Promise<void> {
+  // Rebuild removable records without one SQL parameter per skill.
+  await tx.runAsync(`DELETE FROM entities WHERE kind = ?`, "skill");
   for (const row of entityRowsFromFolded(folded)) {
     await tx.runAsync(
       `INSERT INTO entities (kind, id, payload, updated_at) VALUES (?, ?, ?, ?)

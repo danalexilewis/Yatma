@@ -7,6 +7,7 @@ import { Animated, Platform, Pressable, StyleSheet, Text, View } from "react-nat
 import { EntryDetailsDialog } from "../player/EntryDetailsDialog";
 import { useStackPlayer } from "../player/PlayerProvider";
 import { formatDuration } from "../player/time";
+import { TaskCover } from "../task/TaskCover";
 import { TaskMetadata } from "../task/TaskMetadata";
 import { TaskStatusCircle } from "../task/TaskStatusCircle";
 import { useTaskNavigation } from "../task/useTaskNavigation";
@@ -126,6 +127,7 @@ export function TodayEntryRow(props: {
         {entry.taskId ? (
           <TaskStatusCircle taskId={entry.taskId} fallbackLabel={title} />
         ) : null}
+        {task ? <TaskCover task={task} project={task.projectId ? player.state.folded.projects.get(task.projectId) : undefined} size={36} /> : null}
         <Pressable
           accessibilityRole={entry.taskId ? "link" : "button"}
           accessibilityLabel={`Open details: ${title}`}

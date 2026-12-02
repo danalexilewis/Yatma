@@ -1,7 +1,8 @@
 // Copyright (c) T3 Tools / MIT — adapted for Yatma
 import type { ChatId, ProjectId } from "./ids.ts";
 import { messageDeliverableContext } from "./deliverables.ts";
-import type { Chat, Page, Project, Task } from "./schemas.ts";
+import type { Chat, Page, Project, Skill, Task } from "./schemas.ts";
+import { sortedSkills } from "./skills.ts";
 import { selectDoingSummary } from "./selectors.ts";
 import { isOpenTask, sortTasksByPosition } from "./rules.ts";
 import type { DayEntry, PrioritisationMethod } from "./stackSchemas.ts";
@@ -17,6 +18,7 @@ export type BuildContextInput = {
   readonly tasks: ReadonlyMap<TaskIdLike, Task>;
   readonly pages: ReadonlyMap<PageIdLike, Page>;
   readonly chats: ReadonlyMap<ChatId, Chat>;
+  readonly skills?: ReadonlyMap<Skill["id"], Skill>;
   /** Null scopes the context to global chat; otherwise to one project. */
   readonly projectId: ProjectId | null;
   /** Active chat whose recent messages/summary are included. */
@@ -57,6 +59,12 @@ export type ContextChatSummary = {
   readonly summary: string | null;
 };
 
+export type ContextSkillLine = {
+  readonly name: string;
+  readonly description: string;
+  readonly body: string;
+};
+
 export type BuiltContext = {
   readonly scope: "global" | "project";
   readonly today: string;
@@ -70,6 +78,7 @@ export type BuiltContext = {
   }[];
   readonly tasks: readonly ContextTaskLine[];
   readonly pages: readonly ContextPageLine[];
+  readonly skills: readonly ContextSkillLine[];
   readonly chatSummaries: readonly ContextChatSummary[];
   readonly doingSummary: string;
   readonly conversationSummary: string | null;
@@ -133,6 +142,7 @@ function fitContextBudget(context: BuiltContext, requestedBudget: number): Built
       projectLines,
       tasks,
       pages,
+      skills: context.skills,
       chatSummaries,
       conversationSummary,
       recentMessages,
@@ -144,7 +154,7 @@ function fitContextBudget(context: BuiltContext, requestedBudget: number): Built
   }
 
   function overBudget(): number {
-    return Math.max(0, contextText(current()).length - budget * CHARS_PER_TOKEN);
+    return Math.max(0, workspaceText(current()).length - budget * CHARS_PER_TOKEN);
   }
 
   function shrink(value: string, set: (next: string) => void): void {
@@ -363,6 +373,7 @@ function serializeContext(parts: {
   readonly projectLines: BuiltContext["projectLines"];
   readonly tasks: readonly ContextTaskLine[];
   readonly pages: readonly ContextPageLine[];
+  readonly skills?: readonly ContextSkillLine[];
   readonly chatSummaries: readonly ContextChatSummary[];
   readonly doingSummary: string;
   readonly conversationSummary: string | null;
@@ -370,6 +381,14 @@ function serializeContext(parts: {
   readonly approvedPrioritisationMethods?: readonly PrioritisationMethod[] | null;
 }): string {
   const chunks: string[] = [`Today: ${parts.today}`, `Doing: ${parts.doingSummary}`];
+  if (parts.skills && parts.skills.length > 0) {
+    chunks.push(
+      "Skills:\n" +
+        parts.skills
+          .map((skill) => `## ${skill.name}\n${skill.description}\n${skill.body}`)
+          .join("\n\n"),
+    );
+  }
   if (parts.approvedPrioritisationMethods && parts.approvedPrioritisationMethods.length > 0) {
     chunks.push(
       `Approved prioritisation methods: ${parts.approvedPrioritisationMethods.join(", ")}. For judging, ranking, triaging, or reconsidering relative priority, call open_prioritisation and stop; do not interview.`,
@@ -437,9 +456,8 @@ function serializeContext(parts: {
   return chunks.join("\n\n");
 }
 
-/** Serialize a built context to the exact text the model and Context tab share. */
-export function contextText(built: BuiltContext): string {
-  return serializeContext({
+function workspaceParts(built: BuiltContext) {
+  return {
     today: built.today,
     planningSummary: built.planningSummary,
     meBrief: built.meBrief,
@@ -452,6 +470,18 @@ export function contextText(built: BuiltContext): string {
     conversationSummary: built.conversationSummary,
     recentMessages: built.recentMessages,
     approvedPrioritisationMethods: built.approvedPrioritisationMethods,
+  };
+}
+
+function workspaceText(built: BuiltContext): string {
+  return serializeContext(workspaceParts(built));
+}
+
+/** Serialize a built context to the exact text the model and Context tab share. */
+export function contextText(built: BuiltContext): string {
+  return serializeContext({
+    ...workspaceParts(built),
+    skills: built.skills,
   });
 }
 
@@ -461,6 +491,11 @@ export function contextText(built: BuiltContext): string {
  */
 export function buildContext(input: BuildContextInput): BuiltContext {
   const planningSummary = planningSummaryOf(input);
+  const skills = sortedSkills(input.skills ?? new Map()).map((skill) => ({
+    name: skill.name,
+    description: skill.description,
+    body: skill.body,
+  }));
   const allTasks = [...input.tasks.values()];
   const doing = selectDoingSummary(allTasks, input.projects);
   const doingSummary =
@@ -505,6 +540,7 @@ export function buildContext(input: BuildContextInput): BuiltContext {
         projectLines,
         tasks,
         pages: [],
+        skills,
         chatSummaries: [],
         doingSummary,
         conversationSummary,
@@ -572,6 +608,7 @@ export function buildContext(input: BuildContextInput): BuiltContext {
       projectLines: [],
       tasks,
       pages,
+      skills,
       chatSummaries,
       doingSummary,
       conversationSummary,

@@ -1,3 +1,4 @@
+import { TaskId } from '@yatma/core';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
@@ -14,7 +15,7 @@ export function TaskListSummary(props: {
 	const folded = useFoldedState();
 	const count = props.row.taskIds.length;
 	const done = props.row.taskIds.filter(
-		(taskId) => folded.tasks.get(taskId)?.status === 'done'
+		(taskId) => folded.tasks.get(taskId as TaskId)?.status === 'done'
 	).length;
 	const title = `${count} ${count === 1 ? 'task' : 'tasks'}`;
 	const label = done > 0 ? `${title} · ${done} done` : title;

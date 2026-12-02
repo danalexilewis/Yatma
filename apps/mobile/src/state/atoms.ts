@@ -218,6 +218,19 @@ function commandFromEvent(event: Event): BatchCommand {
       };
     case "chat.updated":
       return { type: "chat.update", input: { chatId: event.chatId, ...event.set } };
+    case "skill.saved":
+      return {
+        type: "skill.save",
+        skillId: event.skillId,
+        input: {
+          name: event.name,
+          description: event.description,
+          body: event.body,
+          reason: event.reason,
+        },
+      };
+    case "skill.removed":
+      return { type: "skill.remove", skillId: event.skillId, reason: event.reason };
     default:
       throw new Error("Daily changes must use executeLocalCommands");
   }

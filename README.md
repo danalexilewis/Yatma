@@ -42,6 +42,9 @@ pnpm check:specs
   `EXPO_PUBLIC_SYNC_URL` to your configured services.
 - Worker: `cd apps/worker && cp .env.example .env && STAGE=dev pnpm deploy`
 
+See [personal Cloudflare image setup](docs/development/cloudflare-images.md) for
+private task/project uploads and the required R2 account setup.
+
 ## Personal Cloudflare POC
 
 Cloudflare remains the POC host: one authenticated `UserSpace` per account owns

@@ -270,6 +270,7 @@ export function planUpdate(
     quadrant?: Quadrant | null;
     position?: string;
     deleted?: boolean;
+    imageUrl?: string | null;
   } = {};
 
   if (input.projectId !== undefined && input.projectId !== current.projectId) {
@@ -307,6 +308,9 @@ export function planUpdate(
 
   if (input.quadrant !== undefined && input.quadrant !== current.quadrant) {
     set.quadrant = input.quadrant;
+  }
+  if (input.imageUrl !== undefined && input.imageUrl !== (current.imageUrl ?? null)) {
+    set.imageUrl = input.imageUrl;
   }
 
   if (input.deleted === true && current.deletedAt === null) set.deleted = true;
@@ -346,6 +350,7 @@ export function planUpdate(
     status: set.status ?? current.status,
     quadrant: set.quadrant !== undefined ? set.quadrant : current.quadrant,
     position: set.position ?? current.position,
+    imageUrl: set.imageUrl !== undefined ? set.imageUrl : (current.imageUrl ?? null),
     deletedAt:
       set.deleted === true
         ? (current.deletedAt ?? new Date(0).toISOString())
@@ -400,10 +405,14 @@ export function planProjectUpdate(
     description?: string;
     targetDate?: string | null;
     bookmarks?: Project["bookmarks"];
+    imageUrl?: string | null;
     archived?: boolean;
   } = {};
   if (input.title !== undefined && input.title !== current.title) set.title = input.title;
   if (input.color !== undefined && input.color !== current.color) set.color = input.color;
+  if (input.imageUrl !== undefined && input.imageUrl !== (current.imageUrl ?? null)) {
+    set.imageUrl = input.imageUrl;
+  }
   if (input.description !== undefined && input.description !== (current.description ?? ""))
     set.description = input.description;
   if (input.targetDate !== undefined && input.targetDate !== (current.targetDate ?? null))
@@ -422,6 +431,7 @@ export function planProjectUpdate(
     ...current,
     title: set.title ?? current.title,
     color: set.color !== undefined ? set.color : current.color,
+    imageUrl: set.imageUrl !== undefined ? set.imageUrl : (current.imageUrl ?? null),
     description: set.description ?? current.description ?? "",
     targetDate: set.targetDate !== undefined ? set.targetDate : (current.targetDate ?? null),
     bookmarks: set.bookmarks ?? current.bookmarks ?? [],

@@ -7,6 +7,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { TaskCatalogRow } from "./TaskCatalogRow";
 
 const setStatus = vi.hoisted(() => vi.fn());
+vi.mock("../../state/atoms", () => ({ useFoldedState: () => ({ projects: new Map() }) }));
+vi.mock("../task/TaskCover", () => ({ TaskCover: () => null }));
+vi.mock("expo-crypto", () => ({
+  CryptoDigestAlgorithm: { SHA256: "SHA-256" },
+  digestStringAsync: vi.fn().mockResolvedValue("test-hash"),
+}));
 vi.mock("react-native", () => vi.importActual<typeof import("react-native")>("react-native-web"));
 vi.mock("../../ui", () => import("../../ui/IconButton"));
 vi.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
