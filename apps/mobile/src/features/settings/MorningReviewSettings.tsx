@@ -69,12 +69,12 @@ export function MorningReviewSettings() {
     <View style={{ gap: 10 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
         <Switch
-          accessibilityLabel="Show morning review on Home"
+          accessibilityLabel="Show morning review prompt"
           disabled={saving}
           value={value.enabled}
           onValueChange={(enabled) => setDraft({ ...value, enabled })}
         />
-        <Text style={{ color: colors.ink, flexShrink: 1 }}>Show morning review on Home</Text>
+        <Text style={{ color: colors.ink, flexShrink: 1 }}>Show morning review prompt</Text>
       </View>
       <Text style={{ color: colors.muted }}>Start time in local time (24-hour HH:MM)</Text>
       <TextInput

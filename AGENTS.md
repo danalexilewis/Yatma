@@ -29,6 +29,7 @@
 
 - Start at [the documentation index](docs/README.md) for architecture, source entry points, and verification evidence.
 
+- For multi-step web UI changes, add or update a tagged Playwright journey and run `pnpm storyboard`. Follow the [storyboard guide](docs/development/feature-verification.md#annotated-e2e-storyboards) to check each click and outcome, inspect the synthetic images and embed the sheet in the PR.
 - Active delivery plan: `docs/plans/private-alpha.md`. Key interfaces: `docs/internals/interfaces.md`.
 - Before delegation, follow `docs/development/sub-agents.md` and assign explicit file ownership.
 - Root manifests, lockfile, package exports, shared contract changes, and composition-file leases are coordinator-owned.

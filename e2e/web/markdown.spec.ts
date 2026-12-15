@@ -75,7 +75,7 @@ test("browser dev links a folder across reload and leaves its documents on disco
   await page.goto("/tasks");
   await expect(page.getByLabel("Open task: Welcome to Yatma")).toBeVisible();
   const lookup = page.waitForResponse("**/_yatma/dev/cloud-folders");
-  await page.goto("/settings");
+  await page.goto("/settings?section=storage");
   expect((await lookup).ok()).toBe(true);
   await expect(page.getByRole("link", { name: "iCloud Drive setup" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Dropbox setup" })).toBeVisible();
@@ -96,7 +96,7 @@ test("browser dev links a folder across reload and leaves its documents on disco
   await page.getByLabel("Create task", { exact: true }).click();
   await expect(page.getByLabel("Open task: Written to the linked folder")).toBeVisible();
 
-  await page.goto("/settings");
+  await page.goto("/settings?section=storage");
   await page.getByRole("button", { name: "Disconnect folder" }).click();
   await expect(page.getByRole("button", { name: "Choose workspace folder" })).toBeEnabled();
   const titles = await page.evaluate(async () => {
@@ -105,7 +105,7 @@ test("browser dev links a folder across reload and leaves its documents on disco
     const tasks = await picked.getDirectoryHandle("tasks");
     const contents: string[] = [];
     for await (const [, handle] of tasks.entries()) {
-      if (handle.kind === "file") contents.push(await (await handle.getFile()).text());
+      if (handle instanceof FileSystemFileHandle) contents.push(await (await handle.getFile()).text());
     }
     return contents;
   });

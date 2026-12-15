@@ -13,3 +13,5 @@ android/.gradle
 .turbo
 coverage
 /test-results/
+
+/artifacts/storyboards/

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { useTheme } from "../../theme/theme";
+import { IconButton } from "../../ui/IconButton";
 import { radius, stroke } from "../../ui/geometry";
 
 export function MinutesField(props: {
@@ -113,3 +114,40 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
 });
+
+/** A consistent add or remove target across the stack and review rows. */
+export function PlanControl({
+  title,
+  add,
+  running,
+  disabled,
+  onPress,
+}: {
+  title: string;
+  add: boolean;
+  running: boolean;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <IconButton
+      name={add ? "add-outline" : "remove-outline"}
+      size={24}
+      color={add ? colors.pine : colors.muted}
+      accessibilityLabel={add ? "Add " + title + " to today" : "Remove " + title + " from today"}
+      tooltip={
+        running ? "Pause before removing this item" : add ? "Add to today" : "Remove from today"
+      }
+      disabled={disabled}
+      onPress={onPress}
+      style={{
+        minWidth: 48,
+        minHeight: 48,
+        borderRadius: radius.control,
+        backgroundColor: add ? colors.pineSoft : colors.wash,
+        opacity: disabled ? 0.45 : 1,
+      }}
+    />
+  );
+}

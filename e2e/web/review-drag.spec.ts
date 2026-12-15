@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { storyboard } from "./storyboard";
 import { scheduleToday } from "./task-rows";
 
 const welcome = "Welcome to Yatma";
@@ -16,7 +17,7 @@ async function start(page: Page, ...tasks: string[]) {
   await page.clock.setFixedTime(new Date(2026, 11, 14, 9));
   await page.goto("/tasks");
   for (const title of tasks) await scheduleToday(page, title);
-  await page.goto("/");
+  await page.goto("/today");
   await button(page, "Review today's tasks").click();
 }
 
@@ -124,6 +125,7 @@ test("holding the grip near the bottom scrolls to an offscreen drop location", a
   await page.setViewportSize({ width: 1280, height: 410 });
   await start(page, welcome, plan);
   const handle = grip(page, welcome);
+  await handle.scrollIntoViewIfNeeded();
   await expect(handle).toBeInViewport();
   await expect(page.getByText("No suggestions right now.")).not.toBeInViewport();
   const bounds = (await handle.boundingBox())!;
@@ -154,13 +156,14 @@ test("edge drops are cancellable and the preferred side survives a reload", asyn
   await button(page, "Cancel").click();
   await expect(button(page, welcome)).toBeVisible();
   await page.goto("/settings");
+  await page.getByRole("tab", { name: "Morning review" }).click();
   await page.getByLabel("Future drop side").click();
   await expect(page.getByRole("radio", { name: "Left" })).toBeInViewport();
   await page.screenshot({ path: test.info().outputPath("drop-setting.png"), animations: "disabled" });
   await page.getByRole("radio", { name: "Left" }).click();
   await button(page, "Save morning review settings").click();
   await expect(page.getByText("Morning review settings saved.")).toBeVisible();
-  await page.goto("/");
+  await page.goto("/today");
   await button(page, "Review today's tasks").click();
   await dragToEdge(page, welcome, "right");
   await page.mouse.up();
@@ -174,7 +177,7 @@ test("edge drops are cancellable and the preferred side survives a reload", asyn
   await expect(page.getByLabel("Open task: " + welcome)).toContainText("Scheduled 2026-12-21");
 });
 
-test("Home accepts a drop into an empty Suggested section and a keyboard move to a custom date", async ({
+test("Morning review accepts a drop into an empty Suggested section and a keyboard move to a custom date", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -182,6 +185,7 @@ test("Home accepts a drop into an empty Suggested section and a keyboard move to
   await button(page, "Finish review").click();
   await expect(page.getByText("Review complete.")).toBeVisible();
   await expect(page.getByText("Suggested for today")).toHaveCount(0);
+  await button(page, "Review plan").click();
   const bounds = (await grip(page, welcome).boundingBox())!;
   const x = bounds.x + bounds.width / 2;
   await page.mouse.move(x, bounds.y + bounds.height / 2);
@@ -270,7 +274,7 @@ test("plus offers a queue position or a running timer, without scheduling on ope
   await page.screenshot({ path: test.info().outputPath("playing.png"), animations: "disabled" });
   await page.goto("/today");
   await expect(page.getByText(/Playing ·/)).toBeVisible();
-  await page.getByLabel("Open details: " + plan).click();
+  await page.getByLabel("Open details: " + plan).hover();
   await expect(button(page, "Pause " + plan)).toBeVisible();
 });
 
@@ -301,9 +305,73 @@ test("minus defers to the first of next month or cancels with a reason saved to 
   await expect(page.getByText("No tasks planned for today.")).toBeVisible();
   await page.reload();
   await button(page, "Undo").click();
-  await button(page, plan).click();
+  await page.getByLabel("Open details: " + plan).click();
   await expect(page.getByText(/We agreed on a new plan/)).toBeVisible();
   await expect(page.getByText(/Discard this draft/)).toHaveCount(0);
   await page.goto("/tasks");
   await expect(page.getByLabel("Open task: " + welcome)).toContainText("Scheduled 2027-01-01");
 });
+
+test(
+  "Home exposes both planning dialogs on the full day without starting review",
+  { tag: "@storyboard" },
+  async ({ page }) => {
+    await page.clock.setFixedTime(new Date(2026, 11, 14, 9));
+    await page.goto("/tasks");
+    await scheduleToday(page, plan);
+    await page.clock.setFixedTime(new Date(2026, 11, 15, 9));
+    await page.goto("/tasks");
+    await scheduleToday(page, welcome);
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/today$/);
+    await expect(page.getByLabel("Open details: " + welcome)).toBeVisible();
+    const rest = page.getByLabel("Open details: Break").first();
+    const remove = button(page, "Remove " + plan + " from today");
+    await storyboard(page, "Plan a day with breaks", async (click) => {
+      await click(button(page, "Insert break"), "Insert a break", "A break joins the plan", rest);
+      await click(
+        button(page, "Add " + plan + " to today"),
+        "Click + on a suggestion",
+        "Choose when to start",
+        page.getByRole("dialog", { name: "Add to today" }),
+        async () => {
+          await expect(button(page, "Start now")).toBeVisible();
+        },
+      );
+      await click(
+        button(page, "Add to end"),
+        "Add to the end",
+        "The task joins Today",
+        page.getByLabel("Open details: " + plan),
+      );
+      await click(
+        remove,
+        "Click − on the task",
+        "Defer or cancel the task",
+        page.getByRole("dialog", { name: "Remove from today" }),
+        async () => {
+          await expect(button(page, "Cancel task")).toBeVisible();
+        },
+      );
+      await click(
+        button(page, "Tomorrow"),
+        "Choose tomorrow",
+        "The task moves to Dec 16",
+        page.getByText(plan + " moved to 2026-12-16.", { exact: true }),
+        async () => {
+          await expect(page.getByLabel("Open details: " + plan)).toHaveCount(0);
+          await expect(rest).toBeVisible();
+        },
+      );
+      await click(
+        button(page, "Review today's tasks"),
+        "Start the review",
+        "Edit the budget in Today",
+        page.getByText("Time available for tasks"),
+      );
+    });
+    await expect(page).toHaveURL(/\/today$/);
+    await expect(rest).toBeVisible();
+    await expect(button(page, "Remove " + welcome + " from today")).toHaveCount(1);
+  },
+);

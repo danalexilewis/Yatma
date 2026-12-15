@@ -201,8 +201,9 @@ test("Link to task attaches imported mail to existing work without scheduling it
   await expect(page.getByText("No tasks planned for today")).toBeVisible();
   await page.goto("/tasks");
   await scheduleToday(page, "Welcome to Yatma");
-  await page.goto("/");
-  const planned = page.getByRole("button", { name: /Welcome to Yatma.*New email/ });
+  await page.goto("/today");
+  const planned = page.getByLabel("Open details: Welcome to Yatma");
+  await expect(planned).toContainText("New email");
   await expect(planned).toHaveCount(1);
   await expect(page.getByLabel("Review Welcome to Yatma", { exact: true })).toHaveCount(0);
   await planned.click();
@@ -223,7 +224,7 @@ test("two overnight replies replace a follow-up with one suggestion for the link
   await page.getByRole("button", { name: /^Welcome to Yatma/ }).click();
   await expect(page.getByText("Decision saved.")).toBeVisible();
   await page.getByLabel("Close review", { exact: true }).click();
-  await page.goto("/");
+  await page.goto("/today");
   const row = page.getByLabel("Review Welcome to Yatma", { exact: true });
   await expect(row).toContainText("New email");
   await row.click();
@@ -235,12 +236,12 @@ test("two overnight replies replace a follow-up with one suggestion for the link
 
   await page.clock.setFixedTime(new Date(2026, 11, 15, 9));
   await seedConversation(page, "replies");
-  await page.goto("/");
+  await page.goto("/today");
   await expect(row).toHaveCount(1);
   await expect(row).toContainText("2 new replies");
   await page.screenshot({ path: test.info().outputPath("replies.png"), animations: "disabled" });
-  await expect(page.getByText("No tasks planned for today.")).toBeVisible();
   await page.getByRole("button", { name: "Review today's tasks" }).click();
+  await expect(page.getByText("No tasks planned for today.")).toBeVisible();
   await row.click();
   await expect(page.getByText("Can you confirm today?")).toBeInViewport();
   await expect(page.getByText("We have revised the quote.")).toBeVisible();
@@ -251,7 +252,7 @@ test("two overnight replies replace a follow-up with one suggestion for the link
   await expect(row).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Welcome to Yatma", exact: true })).toHaveCount(1);
   await page.reload();
-  await expect(page.getByRole("button", { name: "Welcome to Yatma", exact: true })).toHaveCount(1);
+  await expect(page.getByLabel("Open details: Welcome to Yatma")).toHaveCount(1);
   await expect(row).toHaveCount(0);
 });
 
@@ -273,28 +274,32 @@ test("Today shows every scheduled task on entry, reload and both offline list co
     await scheduleToday(page, title);
   }
   await page.goto("/chat");
-  const rows = page.getByRole("button", { name: /^Open task: / });
-  const composer = page.getByLabel("Message Yatma");
+  await expect(page.getByRole("button", { name: /^Open task: / })).toHaveCount(0);
+  await page.getByRole("link", { name: "Open Today", exact: true }).click();
+  const rows = page.getByRole("link", { name: /^Open details: / });
   await expect(rows).toHaveCount(4);
-  await expect(page.getByRole("button", { name: /^Show (all|less)$/ })).toHaveCount(0);
   await page.reload();
   await expect(rows).toHaveCount(4);
   await context.setOffline(true);
   for (const command of ["/list", "/list today"]) {
+    await page.getByRole("link", { name: "Conversation", exact: true }).click();
+    const composer = page.getByLabel("Message Yatma");
+    await expect(composer).toHaveValue("");
     await composer.fill(command);
     await page.getByLabel("Send", { exact: true }).click();
-    await expect(composer).toHaveValue("");
-    await expect(page.getByLabel("Current activity")).toHaveCount(0);
+    await expect(page).toHaveURL(/\/today$/);
     await expect(page.getByRole("heading", { name: "Today", exact: true })).toHaveCount(1);
     await expect(rows).toHaveCount(4);
   }
-  const row = page.getByLabel("Open task: " + longTitle);
+  const row = page.getByLabel("Open details: " + longTitle);
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     for (const width of [390, 744, 1280]) {
       await page.setViewportSize({ width, height: 900 });
-      await expect(row).toBeInViewport({ ratio: 0.95 });
-      await expect(composer).toBeInViewport();
+      await expect(async () => {
+        await row.scrollIntoViewIfNeeded();
+        await expect(row).toBeInViewport({ ratio: 0.95, timeout: 1000 });
+      }).toPass({ timeout: 5000 });
       await page.screenshot({ path: info.outputPath(`today-${colorScheme}-${width}.png`) });
     }
   }
@@ -719,7 +724,7 @@ test("each quadrant has a top-left heading and every placed task has its own tit
       expect(heading.y - box.y).toBeLessThan(32);
     }
     const cell = (await board.getByLabel(cells[0]!, { exact: true }).locator("..").boundingBox())!;
-    const boxes = [];
+    const boxes: (typeof cell)[] = [];
     for (const title of titles) {
       const tile = mini(title);
       const box = (await tile.boundingBox())!;

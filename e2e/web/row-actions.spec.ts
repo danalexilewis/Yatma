@@ -45,7 +45,8 @@ test("desktop shortcuts follow hover and keyboard focus without moving rows", as
   await expect(schedule).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(title).toContainText("Scheduled");
-  await page.goto("/");
+  await page.goto("/today");
+  await page.getByRole("button", { name: /^Review (plan|today's tasks)$/ }).click();
   const planned = page.getByRole("button", { name: "Welcome to Yatma", exact: true });
   await expect(planned).toBeVisible();
   const remove = page.getByLabel("Remove Welcome to Yatma from today");
@@ -57,14 +58,15 @@ test("desktop shortcuts follow hover and keyboard focus without moving rows", as
   await expect(suggest).toBeVisible();
   expect(await remove.boundingBox()).toEqual(position);
   await page.goto("/today");
-  const open = page.getByLabel("Open Welcome to Yatma", { exact: true });
+  await expect(page.getByLabel("Open Welcome to Yatma", { exact: true })).toHaveCount(0);
+  const open = page.getByLabel("Remove Welcome to Yatma from today", {exact:true});
   await expect(open).toBeVisible();
   await expect(page.getByText("Your stack · 4")).toBeVisible();
   const original = (await open.boundingBox())!;
   const entry = page.getByLabel("Open details: Welcome to Yatma");
   const entryBounds = await entry.boundingBox();
   await entry.hover();
-  const off = page.getByLabel("Remove from Today: Welcome to Yatma");
+  const off = page.getByLabel(/^Tomorrow: Welcome to Yatma/);
   await expect(off).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("stack-actions.png"), animations: "disabled" });
   expect(await open.boundingBox()).toEqual(original);
@@ -118,7 +120,7 @@ test.describe("touch rows", () => {
     await expect(entry).toBeAttached();
 
     await page.clock.setFixedTime(new Date(2026, 11, 15, 9));
-    await page.goto("/");
+    await page.goto("/today");
     await button("Review today's tasks").tap();
     const carried = button("Review Welcome to Yatma");
     await swipe(page, carried, "left");

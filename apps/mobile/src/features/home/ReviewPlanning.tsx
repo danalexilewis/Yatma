@@ -14,7 +14,7 @@ import { useTheme, withAlpha } from "../../theme/theme";
 import { radius, stroke } from "../../ui/geometry";
 import { ActionRow, type RowAction } from "../../ui/ActionRow";
 import { IconButton } from "../../ui/IconButton";
-import { Action } from "../today/TodayControls";
+import { Action, PlanControl } from "../today/TodayControls";
 import { ReviewRow, type MovingTask, type ReviewDrag } from "./ReviewDrag";
 
 function amount(value: number) {
@@ -279,7 +279,7 @@ function suggestionReason(task: MorningSuggestion, yesterday: string) {
   }
 }
 
-function PlanButton({
+export function PlanButton({
   item,
   drag,
   running,
@@ -288,29 +288,15 @@ function PlanButton({
   drag: ReviewDrag;
   running?: boolean;
 }) {
-  const { colors } = useTheme();
   const add = item.section === "suggested";
   const disabled = drag.disabled || !!running || (add && !item.minutes);
   return (
-    <IconButton
-      name={add ? "add-outline" : "remove-outline"}
-      size={24}
-      color={add ? colors.pine : colors.muted}
-      accessibilityLabel={
-        add ? "Add " + item.title + " to today" : "Remove " + item.title + " from today"
-      }
-      tooltip={
-        running ? "Pause in Today to move this task" : add ? "Add to today" : "Remove from today"
-      }
+    <PlanControl
+      title={item.title}
+      add={add}
       disabled={disabled}
+      running={!!running}
       onPress={() => drag.menu(item, add ? "add" : "remove")}
-      style={{
-        minWidth: 48,
-        minHeight: 48,
-        borderRadius: radius.control,
-        backgroundColor: add ? colors.pineSoft : colors.wash,
-        opacity: disabled ? 0.45 : 1,
-      }}
     />
   );
 }
