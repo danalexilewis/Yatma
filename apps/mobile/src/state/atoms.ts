@@ -1,3 +1,4 @@
+import { AppState as NativeAppState, Platform } from "react-native";
 import { subscribeDatabaseChanges, withBrowserLock } from "../db/webCoordination";
 import { getDatabaseRuntime, isRetryableStorageError, storageErrorMessage } from "../db/runtime";
 import type {
@@ -255,7 +256,7 @@ function commandFromEvent(event: Event): BatchCommand {
 
 const AppStateContext = createContext<AppStore | null>(null);
 
-/** Local-first store: SQLite hydrate → fold → dispatch appends to outbox. */
+/** Local-first store: Markdown hydrate → fold → dispatch appends to outbox. */
 export function AppStateProvider(props: { readonly children: ReactNode }) {
   const [state, dispatch] = useReducer(reduce, initialState);
   const [bootstrapped, setBootstrapped] = useState(false);
@@ -348,7 +349,7 @@ export function AppStateProvider(props: { readonly children: ReactNode }) {
       } catch (error) {
         if (cancelled || generation !== generationRef.current) return;
         if (isRetryableStorageError(error) && reloadOnceForStorage()) return;
-        console.error("Local database hydration failed", error);
+        console.error("Local workspace hydration failed", error);
         dispatch({
           type: "hydrationFailure",
           message: storageErrorMessage(error),
@@ -363,7 +364,7 @@ export function AppStateProvider(props: { readonly children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    return subscribeDatabaseChanges((databaseName) => {
+    function refresh(databaseName:string) {
       if (databaseName !== getDatabaseRuntime().activeDatabaseName || !stateRef.current.ready)
         return;
       const generation = generationRef.current;
@@ -374,9 +375,15 @@ export function AppStateProvider(props: { readonly children: ReactNode }) {
           dispatch({ type: "replaceFolded", folded: hydrated.folded });
         })
         .catch((error: unknown) => {
-          console.error("Could not refresh changes from another tab", error);
+          console.error("Could not refresh workspace files", error);
+          if(generation===generationRef.current)dispatch({type:"storageFailure",message:storageErrorMessage(error)});
         });
+    }
+    const unsubscribe=subscribeDatabaseChanges(refresh);
+    const subscription=Platform.OS==="web"?undefined:NativeAppState.addEventListener("change",status=>{
+      if(status==="active")refresh(getDatabaseRuntime().activeDatabaseName);
     });
+    return ()=>{unsubscribe();subscription?.remove();};
   }, []);
 
   async function dispatchLocalEvent(event: Event): Promise<void> {

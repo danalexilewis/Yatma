@@ -1,4 +1,3 @@
-import { PERSONAL_THREAD_ID } from "@yatma/core";
 import type {
   ChatStreamItem,
   ChatWrapUpResult,
@@ -7,23 +6,14 @@ import type {
   TurnReceipt,
 } from "@yatma/core";
 
-import { getSyncMeta, loadOutboxEvents, setSyncMeta } from "../db/database";
+import { getSyncMeta, setSyncMeta } from "../db/database";
 import { getSyncEngine } from "./engine";
 import type { SyncClient } from "./client";
-import { localPlanningDay } from "../application/dailyStack";
 
 export type ChatSendHandlers = {
   readonly onItem: (item: ChatStreamItem) => void;
   readonly onError?: (error: unknown) => void;
 };
-
-let generatedId = 0;
-
-function createRequestId(prefix: string): string {
-  generatedId += 1;
-  const randomId = globalThis.crypto?.randomUUID?.();
-  return `${prefix}_${randomId ?? `${Date.now().toString(36)}_${generatedId.toString(36)}`}`;
-}
 
 function activeTurnKey(chatId: string): string {
   return `chat.activeTurn:${chatId}`;
@@ -64,37 +54,9 @@ export async function sendChatTurn(input: {
   readonly messageId?: string;
   readonly handlers: ChatSendHandlers;
 }): Promise<TurnReceipt> {
-  const engine = getSyncEngine();
-  if (!engine) {
-    input.handlers.onError?.(new Error("sync not connected"));
-    throw new Error("sync not connected");
-  }
-  const events = await loadOutboxEvents();
-  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-  const planning = { date: localPlanningDay(new Date(), timezone), timezone };
-  try {
-    const receipt = await engine.client.turnStart({
-      requestId: input.requestId ?? createRequestId("req"),
-      messageId: input.messageId ?? createRequestId("msg"),
-      chatId: (input.chatId ?? PERSONAL_THREAD_ID) as never,
-      projectId: input.projectId as never,
-      text: input.text,
-      events,
-      planning,
-    });
-    await setSyncMeta(activeTurnKey(receipt.chatId), receipt.turnId);
-    input.handlers.onItem({ kind: "started", chatId: receipt.chatId, turnId: receipt.turnId });
-    const observation = engine.client.turnObserve({ turnId: receipt.turnId, after: 1 }, (frame) =>
-      input.handlers.onItem(frame.item),
-    );
-    await observation.ready;
-    await observation.completion;
-    await clearWhenTerminal(engine.client, receipt.turnId, receipt.chatId);
-    return receipt;
-  } catch (error) {
-    input.handlers.onError?.(error);
-    throw error;
-  }
+  const error = new Error("Hosted agents are unavailable in this build.");
+  input.handlers.onError?.(error);
+  throw error;
 }
 
 export async function stopChatTurn(input: {

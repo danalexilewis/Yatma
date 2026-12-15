@@ -1,4 +1,4 @@
-import { parseReviewReceipt } from "./taskReview";
+import { parseReviewReceipt } from "./taskReview.ts";
 import {
   parsePrioritisationMessage,
   parseRefHref,
@@ -76,7 +76,11 @@ const BULLET = /^[-*+]\s+(.+)$/;
 const ORDERED = /^(\d+[.)])\s+(.+)$/;
 const QUOTE = /^>\s?(.*)$/;
 
-function classifyLine(line: string): { readonly block: LineBlock; readonly marker: string; readonly content: string } {
+function classifyLine(line: string): {
+  readonly block: LineBlock;
+  readonly marker: string;
+  readonly content: string;
+} {
   const heading = HEADING.exec(line);
   if (heading) {
     const level = heading[1]?.length ?? 1;
@@ -115,28 +119,33 @@ function expandTaskLinks(line: string): string[] {
 
 /** Preserves source order, repeated refs, numbering, commentary, invalid IDs and partial streams. */
 export function parseMessageParts(text: string): MessagePart[] {
-  return text.replaceAll("\r\n", "\n").replaceAll("\r", "\n").split("\n").flatMap(expandTaskLinks).map((line, index) => {
-    const task = TASK_LINE.exec(line);
-    const parsed = task ? parseRefHref(`task:${task[3]}`, task[2] ?? "") : undefined;
-    if (task && parsed?.ok && parsed.ref.kind === "task") {
+  return text
+    .replaceAll("\r\n", "\n")
+    .replaceAll("\r", "\n")
+    .split("\n")
+    .flatMap(expandTaskLinks)
+    .map((line, index) => {
+      const task = TASK_LINE.exec(line);
+      const parsed = task ? parseRefHref(`task:${task[3]}`, task[2] ?? "") : undefined;
+      if (task && parsed?.ok && parsed.ref.kind === "task") {
+        return {
+          kind: "task",
+          index,
+          taskId: parsed.ref.id,
+          label: parsed.ref.label || parsed.ref.id,
+          commentary: task[4] ?? "",
+          prefix: task[1] ?? "",
+        };
+      }
+      const classified = classifyLine(line);
       return {
-        kind: "task",
+        kind: "line",
         index,
-        taskId: parsed.ref.id,
-        label: parsed.ref.label || parsed.ref.id,
-        commentary: task[4] ?? "",
-        prefix: task[1] ?? "",
+        block: classified.block,
+        marker: classified.marker,
+        parts: parseInlineParts(classified.content),
       };
-    }
-    const classified = classifyLine(line);
-    return {
-      kind: "line",
-      index,
-      block: classified.block,
-      marker: classified.marker,
-      parts: parseInlineParts(classified.content),
-    };
-  });
+    });
 }
 
 export function parseInlineParts(line: string): InlinePart[] {

@@ -54,9 +54,9 @@ export const UserSpaceLive = UserSpace.make(
       Config.withDefault("openai/gpt-4o-mini"),
     );
     const personal = (yield* Alchemy.Stack).stage === "personal";
-    const openRouterKey = personal
-      ? null
-      : Option.getOrNull(yield* Config.option(Config.String("OPENROUTER_API_KEY")));
+    const openRouterKey = personal ? null : Option.getOrNull(
+      yield* Config.option(Config.String("OPENROUTER_API_KEY")),
+    );
     const encryptionSecret = personal
       ? personalEncryptionKey(yield* Config.String("YATMA_SETUP").pipe(Config.withDefault("")))
       : Option.getOrNull(yield* Config.option(Config.String("AI_SETTINGS_ENCRYPTION_KEY")));
@@ -143,39 +143,10 @@ export const UserSpaceLive = UserSpace.make(
         ensureAccountActive,
         (message) => Intake.receiveGmailMessage(message, mutations, { matchThreads }),
       );
+      // Rollout can wake existing Durable Objects with queued legacy callbacks.
       const reviewCallback: Alchemy.Callback<{ readonly version: string }> =
-        yield* Alchemy.makeCallback(
-          ReviewSchedule.REVIEW_CALLBACK,
-          (payload: { readonly version: string }) =>
-            reviewLock.withPermits(1)(
-              Effect.gen(function* () {
-                if (yield* AccountDeletion.getStatus(userId)) return;
-                const result = yield* ReviewSchedule.publishDueReview(
-                  payload.version,
-                  Date.now(),
-                  mutations,
-                );
-                if (result.nextAt !== null)
-                  yield* reviewCallback.schedule(ReviewSchedule.REVIEW_CALLBACK_ID, {
-                    at: result.nextAt,
-                    payload: { version: result.version },
-                  });
-              }).pipe(Effect.provide(sql)),
-            ),
-        );
-      // Reconcile persisted preferences after a restart, including an overdue invitation.
-      yield* Effect.gen(function* () {
-        if (yield* AccountDeletion.getStatus(userId)) return;
-        const saved = yield* ReviewSchedule.readSchedule;
-        if (!saved.enabled) {
-          yield* reviewCallback.cancel(ReviewSchedule.REVIEW_CALLBACK_ID);
-          return;
-        }
-        yield* reviewCallback.schedule(ReviewSchedule.REVIEW_CALLBACK_ID, {
-          at: Date.now() + 1,
-          payload: { version: saved.version },
-        });
-      }).pipe(Effect.provide(sql), Effect.orDie);
+        yield* Alchemy.makeCallback(ReviewSchedule.REVIEW_CALLBACK, () => Effect.void);
+      yield* reviewCallback.cancel(ReviewSchedule.REVIEW_CALLBACK_ID).pipe(Effect.orDie);
       function reviewOperation<A, E, R>(operation: Effect.Effect<A, E, R>) {
         return reviewLock
           .withPermits(1)(ensureAccountActive().pipe(Effect.andThen(operation)))
@@ -194,28 +165,8 @@ export const UserSpaceLive = UserSpace.make(
         resolveModel,
         scheduleBackground: (work) => state.waitUntil(work),
       });
-      yield* supervisor.recover;
-
-      const idleWrapUp = yield* Alchemy.makeCallback(
-        Curator.IDLE_WRAPUP_CALLBACK,
-        (payload: { readonly chatId: string }) =>
-          Effect.gen(function* () {
-            yield* ensureAccountActive();
-            const currentChatId = yield* EventStore.getMeta("curator.pendingChatId");
-            if (currentChatId !== payload.chatId) return;
-            const config = yield* resolveModel();
-            if (!config.openRouterKey) return;
-            yield* Curator.executeWrapUp({
-              chatId: payload.chatId,
-              trigger: "idle_alarm",
-              ...config,
-              mutations,
-            });
-          }).pipe(
-            Effect.provide(sql),
-            Effect.catch(() => Effect.void),
-          ),
-      );
+      const idleWrapUp: Alchemy.Callback<{ readonly chatId: string }> =
+        yield* Alchemy.makeCallback(Curator.IDLE_WRAPUP_CALLBACK, () => Effect.void);
 
       function scheduleIdle(chatId: string) {
         return Effect.gen(function* () {
@@ -274,7 +225,7 @@ export const UserSpaceLive = UserSpace.make(
             Effect.gen(function* () {
               const saved = yield* ReviewSchedule.saveSchedule(input);
               const at = ReviewSchedule.nextReviewOccurrence(saved, Date.now());
-              if (at === null) yield* reviewCallback.cancel(ReviewSchedule.REVIEW_CALLBACK_ID);
+              if (at === null) yield* reviewCallback.cancel(ReviewSchedule.REVIEW_CALLBACK_ID).pipe(Effect.orDie);
               else
                 yield* reviewCallback.schedule(ReviewSchedule.REVIEW_CALLBACK_ID, {
                   at,
@@ -483,7 +434,7 @@ export const UserSpaceLive = UserSpace.make(
                   Effect.gen(function* () {
                     const previous = yield* AccountDeletion.getStatus(userId);
                     if (!previous) yield* gmail.disconnect;
-                    yield* reviewCallback.cancel(ReviewSchedule.REVIEW_CALLBACK_ID);
+                    yield* reviewCallback.cancel(ReviewSchedule.REVIEW_CALLBACK_ID).pipe(Effect.orDie);
                     return yield* commitHub.exclusive(AccountDeletion.beginOrRead(userId));
                   }),
                 ),

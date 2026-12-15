@@ -8,7 +8,7 @@ and unary turn controls use the typed HTTP client; live sync and turn observatio
 remain streams over WebSocket. Mounting and local tests do not establish
 Cloudflare or native-device acceptance.
 
-Outstanding acceptance includes Expo SQLite and Cloudflare Durable Object/SQLite
+Outstanding acceptance includes installed Expo file storage and Cloudflare Durable Object/SQLite
 behavior, two-device sync/turn flows, and a configured EAS/App Store Connect
 tester build with real auth, model, and audio bindings. The private-alpha plan
 tracks these gates and their evidence separately from implementation checkmarks.
@@ -23,7 +23,7 @@ the rollout still requires deployed readers/gates before compatible clients.
 flowchart TD
   UI[Mobile screens] --> Mobile[Mobile application services]
   Mobile --> Contracts["@yatma/contracts: unary JSON contracts"]
-  Mobile --> Local[Expo SQLite and audio adapters]
+  Mobile --> Local[Markdown files and audio adapters]
   Host[Worker HTTP / WebSocket host] --> Contracts
   Host --> Worker[Worker application services]
   Worker --> Adapters[DO SQLite / Clerk / model adapters]
@@ -75,7 +75,7 @@ including undo through the service. The legacy EventStore fallback remains in
 `agent/tools.ts` for contexts without an injected service. Worker mutation
 operations check the durable account lifecycle fence before writes, and incoming
 sync commits use the same guard. Mobile manual writes use the application
-service. Expo SQLite/native acceptance is still outstanding.
+service. Installed native filesystem acceptance is still outstanding.
 
 ```text
 execute(commands, actor/batch context)
@@ -103,7 +103,11 @@ the same durable batch ID. A stopped turn keeps its already committed history.
 
 ## 3. Local journal — L1
 
-Existing adapter: `apps/mobile/src/db/database.ts`.
+The [local facade](../../apps/mobile/src/db/database.ts) serializes account
+access and reconciles [Markdown documents](../../apps/mobile/src/db/documents.ts).
+The [file journal](../../apps/mobile/src/db/journal.ts) stores the changed bytes
+and a digest-bound decision marker in the workspace. OPFS and Expo Documents
+provide the host operations. The server contract is unchanged.
 
 | Port               | Required semantics                                                                              |
 | ------------------ | ----------------------------------------------------------------------------------------------- |
@@ -116,8 +120,8 @@ Existing adapter: `apps/mobile/src/db/database.ts`.
 | `resetSession`     | Fence old asynchronous work, then clear local account state                                     |
 
 All mutations serialize through one owner, including acknowledgement and remote
-merge. Publish UI state only after successful commit. A failed transaction must
-leave both persisted and published state unchanged. A session generation makes
+merge. Publish UI state only after successful commit. Before the decision a failure leaves live files unchanged. After the decision,
+recovery finishes the batch before publishing a new snapshot. A session generation makes
 old subscriptions/writes ineligible after sign-out or account switch.
 
 Preserve `v: 1` event readers. Sequence metadata is authoritative server metadata;
@@ -149,10 +153,8 @@ actor and device checks at this adapter boundary.
 ## 5. Sync lifecycle and streaming host — T1
 
 Implemented: the contract `syncContract.pushEvents` is served at
-`POST /api/sync/events`. Personal Workers verify the paired device credential
-and select the owner in `YATMA_SETUP`. Legacy deployments use Clerk or isolated
-development authentication. The route bridges to `UserSpace`'s mutation-backed
-push. Mobile `sync.push`
+`POST /api/sync/events`; Worker Clerk verification supplies the principal, and
+the route bridges to `UserSpace`'s mutation-backed push. Mobile `sync.push`
 uses this typed HTTP contract. Live subscription remains on WebSocket.
 Expo/Cloudflare acceptance and two-device acceptance remain outstanding.
 
@@ -310,20 +312,12 @@ reporting what was truncated.
 
 ## 9. Identity and account lifecycle — I1
 
-Hosted clients use Clerk to select a local account. The personal Worker serves
-`pairingContract.proveWorkspace` at `POST /api/pair`. Before sending workspace
-data the client verifies a fresh challenge bound to the Worker origin. The
-Worker accepts short-lived client proofs via HTTPS Bearer or the WebSocket
-subprotocol. The [pairing guide](../development/cloudflare-images.md#trust-and-recovery)
-describes the separate device credential and recovery model.
-
 Target: `SessionLifecycle` owns sign-in/offline selection, account generation,
 sync shutdown, and local cleanup. `AccountService.delete(requestId)` owns the
 full deletion workflow. `UserSpace` now migrates and uses the Worker
 `accountDeletion` SQLite record for pending/completed state and retry metadata,
-preserving it when event data is cleared. On legacy deployments the Worker
-retries Clerk deletion while pending. In personal deployments the mobile or web
-client handles Clerk deletion separately after linked Worker cleanup. The
+preserving it when event data is cleared. A retry repeats the remote Clerk
+delete while the record is pending; completed deletion is idempotent. The
 mutation service and user-space handlers check the lifecycle fence so stale
 mutations, turns, subscriptions, and callbacks are rejected. The mobile API
 still exposes a simple `account.delete` request rather than a status/polling receipt, and
@@ -471,7 +465,7 @@ existing v1 event envelope and **reader capability 3**. Deploy compatible server
 readers/gates before new clients/producers. Existing records remain readable.
 
 `review.receive` deduplicates source identity/revision; `review.decide`, `review.seen`
-and `review.link` use the existing serialized writers. Both SQLite adapters project
+and `review.link` use the existing serialized writers. Both storage adapters project
 review items, and JSONL export includes their ordinary journal events. Field-aware
 Undo restores review choices without erasing provider receipts. Offline manual
 review uses the sync contract; no duplicate review-mutation HTTP API is introduced.
@@ -587,7 +581,7 @@ connected-model acceptance.
 ## Saved skills and task covers — 2026-12-02
 
 Skill IDs use `sk_`; `skill.save` and `skill.remove` plan `skill.saved` and
-`skill.removed` v1 events with preimages. Folded skills, SQLite projections,
+`skill.removed` v1 events with preimages. Folded skills, file and server projections,
 context, local-development tools, Worker tools, and undo consume the same core
 schemas. Reader capability **7** gates the expanded event stream; earlier clients
 must upgrade before sync. Existing v1 journal events remain readable.

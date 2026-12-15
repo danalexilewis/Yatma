@@ -1,55 +1,27 @@
-import { DatabaseSync } from "node:sqlite";
-import type { SQLiteDatabase } from "expo-sqlite";
 import type { Event } from "@yatma/core";
-import { DeviceId, EventId, TaskId, emptyFolded, reviewItemId } from "@yatma/core";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { DeviceId, EventId, TaskId, reviewItemId } from "@yatma/core";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const testState = vi.hoisted(() => ({ databases: new Map<string, unknown>() }));
-vi.mock("expo-sqlite", () => ({
-  openDatabaseAsync: async (name: string) => testState.databases.get(name),
+import * as api from "./database";
+
+type Files = Record<string, string>;
+const { workspaces, commitWorkspace } = vi.hoisted(() => {
+  const workspaces = new Map<string, Files>();
+  const commitWorkspace = vi.fn(async (name: string, before: Files, after: Files) => {
+    expect(before).toEqual(workspaces.get(name) ?? {});
+    workspaces.set(name, { ...after });
+  });
+  return { workspaces, commitWorkspace };
+});
+vi.mock("./journal", () => ({
+  readWorkspace: async (name: string) => ({ ...workspaces.get(name) }),
+  commitWorkspace,
 }));
 vi.mock("expo-crypto", () => ({
   CryptoDigestAlgorithm: { SHA256: "SHA-256" },
   digestStringAsync: async (_algorithm: string, value: string) => `hash-${value}`,
 }));
 vi.mock("react-native", () => ({ Platform: { OS: "ios" } }));
-
-let db: ReturnType<typeof makeAdapter>;
-let api: typeof import("./database");
-
-function makeAdapter() {
-  const raw = new DatabaseSync(":memory:");
-  const adapter = {
-    execAsync: async (sql: string) => raw.exec(sql),
-    runAsync: async (sql: string, ...params: unknown[]) =>
-      raw.prepare(sql).run(...(params as never[])),
-    getFirstAsync: async <T>(sql: string, ...params: unknown[]) =>
-      raw.prepare(sql).get(...(params as never[])) as T | undefined,
-    getAllAsync: async <T>(sql: string, ...params: unknown[]) =>
-      raw.prepare(sql).all(...(params as never[])) as T[],
-    withTransactionAsync: async (task: () => Promise<void>) => {
-      raw.exec("BEGIN");
-      try {
-        await task();
-        raw.exec("COMMIT");
-      } catch (error) {
-        raw.exec("ROLLBACK");
-        throw error;
-      }
-    },
-    withExclusiveTransactionAsync: async (task: (tx: SQLiteDatabase) => Promise<void>) => {
-      raw.exec("BEGIN");
-      try {
-        await task(adapter as unknown as SQLiteDatabase);
-        raw.exec("COMMIT");
-      } catch (error) {
-        raw.exec("ROLLBACK");
-        throw error;
-      }
-    },
-  };
-  return { raw, adapter };
-}
 
 const actor = { kind: "user" as const, deviceId: DeviceId.make("device-test") };
 function taskEvent(id: number, title: string, seq?: number): Event {
@@ -146,21 +118,15 @@ function dailyFixture(): readonly Event[] {
   ];
 }
 
-beforeAll(async () => {
-  db = makeAdapter();
-  testState.databases.set("yatma.db", db.adapter);
-  api = await import("./database");
-});
-
 beforeEach(async () => {
+  workspaces.clear();
+  commitWorkspace.mockClear();
   await api.selectLocalAccount(null);
   await api.openDatabase();
-  db.raw.exec("DELETE FROM events; DELETE FROM entities; DELETE FROM sync_meta;");
-  db.raw.exec("DROP TRIGGER IF EXISTS fail_entity_write;");
 });
 
 describe("local journal transactions", () => {
-  it("stores review decisions in the journal and cache across reload and duplicate sync", async () => {
+  it("stores review decisions across reload and duplicate sync", async () => {
     const at = "2026-11-11T00:00:00.000Z";
     const itemId = reviewItemId("gmail", "mail:1");
     const received: Event = {
@@ -197,8 +163,8 @@ describe("local journal transactions", () => {
       prev: { disposition: "pending", reason: null, revisitOn: null },
     };
     await api.commitLocalBatch([received, decided]);
-    const cached = await api.loadCachedEntities();
-    expect(cached?.reviewItems.get(itemId)).toMatchObject({
+    const { folded } = await api.hydrateLocalState();
+    expect(folded.reviewItems.get(itemId)).toMatchObject({
       disposition: "later",
       revisitOn: "2026-11-13",
     });
@@ -222,11 +188,7 @@ describe("local journal transactions", () => {
     expect(hydrated.folded.stackPreferences.get("default")?.scene).toBe("rain");
     expect(hydrated.folded.tasks.size).toBe(0);
     expect(await api.loadAllEvents()).toHaveLength(5);
-    const kinds = db.raw
-      .prepare("SELECT kind FROM entities ORDER BY kind")
-      .all()
-      .map((row) => row.kind);
-    expect(kinds).toEqual(["day", "dayEntry", "stackPreferences", "stackTemplate", "workInterval"]);
+    expect(workspaces.get("personal")?.["days/2026-10-15.md"]).toContain("Today's work");
   });
 
   it("retains a manual allocation after a later concurrent assembly reaches the same entry", async () => {
@@ -258,7 +220,7 @@ describe("local journal transactions", () => {
     });
   });
 
-  it("rolls back an entire day transfer and interval close when a projection fails", async () => {
+  it("rolls back an entire day transfer and interval close when the commit fails", async () => {
     const source = dailyFixture();
     await api.commitLocalBatch(source);
     const at = "2026-10-15T01:10:00.000Z";
@@ -309,9 +271,10 @@ describe("local journal transactions", () => {
         },
       },
     ];
-    db.raw.exec(`CREATE TRIGGER fail_entity_write BEFORE INSERT ON entities
-      BEGIN SELECT RAISE(ABORT, 'injected projection failure'); END;`);
-    await expect(api.mergeRemoteBatch(transfer, { key: "after", after: 30 })).rejects.toThrow();
+    commitWorkspace.mockRejectedValueOnce(new Error("injected commit failure"));
+    await expect(api.mergeRemoteBatch(transfer, { key: "after", after: 30 })).rejects.toThrow(
+      "injected commit failure",
+    );
     expect(await api.loadAllEvents()).toHaveLength(5);
     expect(await api.getSyncMeta("after")).toBeNull();
     const unchanged = await api.hydrateLocalState();
@@ -319,7 +282,6 @@ describe("local journal transactions", () => {
     expect(unchanged.folded.workIntervals.get("interval-a")?.endedAt).toBeNull();
     expect(unchanged.folded.days.has("day-b")).toBe(false);
 
-    db.raw.exec("DROP TRIGGER fail_entity_write");
     await api.mergeRemoteBatch(transfer, { key: "after", after: 30 });
     const committed = await api.hydrateLocalState();
     expect(committed.folded.dayEntries.get("entry-a")?.status).toBe("deferred");
@@ -327,11 +289,7 @@ describe("local journal transactions", () => {
     expect(committed.folded.dayEntries.get("entry-b")?.allocationMinutes).toBe(20);
   });
 
-  it("isolates each account database and retains its data when switching", async () => {
-    for (const name of ["yatma-hash-account-a.db", "yatma-hash-account-b.db"]) {
-      const accountDb = makeAdapter();
-      testState.databases.set(name, accountDb.adapter);
-    }
+  it("isolates each account workspace and retains its data when switching", async () => {
     await api.selectLocalAccount("account-a");
     await api.appendEvent(taskEvent(6, "Account A"));
     await api.selectLocalAccount("account-b");
@@ -348,9 +306,6 @@ describe("local journal transactions", () => {
   });
 
   it("keeps a journal and cursor bound to the original personal Worker", async () => {
-    for (const owner of ["user_a", "user_b"]) {
-      testState.databases.set(`yatma-hash-${owner}.db`, makeAdapter().adapter);
-    }
     await api.selectLocalAccount("user_a");
     await api.bindWorkspaceOrigin("user_a", "https://a.example");
     await api.setSyncMeta("after", "12");
@@ -363,11 +318,7 @@ describe("local journal transactions", () => {
     expect(await api.getSyncMeta("personal.origin")).toBeNull();
   });
 
-  it("wipes only the selected account database", async () => {
-    for (const name of ["yatma-hash-delete-a.db", "yatma-hash-delete-b.db"]) {
-      const accountDb = makeAdapter();
-      testState.databases.set(name, accountDb.adapter);
-    }
+  it("wipes only the selected account workspace", async () => {
     await api.selectLocalAccount("delete-a");
     await api.appendEvent(taskEvent(8, "Delete A"));
     await api.selectLocalAccount("delete-b");
@@ -375,6 +326,8 @@ describe("local journal transactions", () => {
     await expect(api.wipeLocalData("delete-a")).rejects.toThrow("Account changed");
     await api.selectLocalAccount("delete-a");
     await api.wipeLocalData("delete-a");
+    expect(workspaces.get("account-hash-delete-a")?.["tasks/t_AAAAAAA8.md"]).toBeUndefined();
+    expect(workspaces.get("account-hash-delete-b")?.["tasks/t_AAAAAAA9.md"]).toContain("Keep B");
     expect(await api.loadAllEvents()).toHaveLength(0);
     await api.selectLocalAccount("delete-b");
     expect(
@@ -384,13 +337,10 @@ describe("local journal transactions", () => {
     ).toEqual(["Keep B"]);
   });
 
-  it("serializes overlapping local commits from stale snapshots", async () => {
+  it("serializes overlapping local commits against the latest files", async () => {
     const first = taskEvent(1, "First");
     const second = taskEvent(2, "Second");
-    await Promise.all([
-      api.appendEventAndUpsert(first, emptyFolded()),
-      api.appendEventAndUpsert(second, emptyFolded()),
-    ]);
+    await Promise.all([api.commitLocalBatch([first]), api.commitLocalBatch([second])]);
 
     const loaded = await api.loadAllEvents();
     const hydrated = await api.hydrateLocalState();
@@ -409,39 +359,40 @@ describe("local journal transactions", () => {
     expect(await api.getSyncMeta("after")).toBe("11");
   });
 
-  it("rolls back remote rows and cursor when projection writes fail, and keeps cursor monotonic", async () => {
-    db.raw.exec(`CREATE TRIGGER fail_entity_write BEFORE INSERT ON entities
-      BEGIN SELECT RAISE(ABORT, 'injected projection failure'); END;`);
+  it("rolls back remote events and cursor when the commit fails, and keeps cursor monotonic", async () => {
+    commitWorkspace.mockRejectedValueOnce(new Error("injected commit failure"));
     const event = taskEvent(4, "Atomic", 14);
-    await expect(api.mergeRemoteBatch([event], { key: "after", after: 14 })).rejects.toThrow();
+    await expect(api.mergeRemoteBatch([event], { key: "after", after: 14 })).rejects.toThrow(
+      "injected commit failure",
+    );
     expect(await api.loadAllEvents()).toHaveLength(0);
     expect(await api.getSyncMeta("after")).toBeNull();
 
-    db.raw.exec("DROP TRIGGER fail_entity_write;");
     await api.mergeRemoteBatch([event], { key: "after", after: 14 });
+    const files = workspaces.get("personal");
+    expect(files?.["tasks/t_AAAAAAA4.md"]).toContain("Atomic");
+    expect(JSON.parse(files?.[".yatma/state.json"] ?? "{}")).toMatchObject({
+      events: [event],
+      meta: { after: "14" },
+    });
     await api.mergeRemoteBatch([], { key: "after", after: 9 });
     expect(await api.getSyncMeta("after")).toBe("14");
   });
 
   it("acknowledges idempotently without changing payload content", async () => {
     const event = taskEvent(5, "Outbox");
-    await api.appendEventAndUpsert(event, emptyFolded());
-    const payloadBefore = db.raw
-      .prepare("SELECT payload FROM events WHERE id = ?")
-      .get(event.id) as { payload: string };
+    await api.commitLocalBatch([event]);
+    expect(await api.loadOutboxEvents()).toEqual([event]);
     await api.acknowledgeEvents([{ id: event.id, seq: 15 }]);
     await api.acknowledgeEvents([{ id: event.id, seq: 15 }]);
-    const payloadAfter = db.raw
-      .prepare("SELECT payload FROM events WHERE id = ?")
-      .get(event.id) as { payload: string };
-    expect(payloadAfter.payload).toBe(payloadBefore.payload);
-    expect((await api.loadAllEvents())[0]?.seq).toBe(15);
+    expect(await api.loadOutboxEvents()).toEqual([]);
+    expect(await api.loadAllEvents()).toEqual([{ ...event, seq: 15 }]);
     await expect(api.acknowledgeEvents([{ id: event.id, seq: 16 }])).rejects.toThrow(
       /sequence conflict/,
     );
   });
 
-  it("rejects unsupported remote events without writing rows or advancing the cursor", async () => {
+  it("rejects unsupported remote events without writing events or advancing the cursor", async () => {
     const unsupported = {
       ...taskEvent(10, "Future", 20),
       type: "future.created",
@@ -453,28 +404,64 @@ describe("local journal transactions", () => {
     expect(await api.getSyncMeta("after")).toBeNull();
   });
 
+  it("imports an external title edit exactly once into the outbox", async () => {
+    const event = taskEvent(1, "Original", 1);
+    if (event.type !== "task.created") throw new Error("Expected task fixture");
+    await api.mergeRemoteBatch([event], { key: "after", after: 1 });
+    const files = workspaces.get("personal");
+    const path = `tasks/${event.taskId}.md`;
+    if (!files?.[path]) throw new Error("Missing task document");
+    files[path] = files[path].replace("Original", "Edited offline");
+    await api.openDatabase();
+    const hydrated = await api.hydrateLocalState();
+    expect(hydrated.folded.tasks.get(event.taskId)?.title).toBe("Edited offline");
+    expect(await api.loadOutboxEvents()).toMatchObject([
+      {
+        type: "task.updated",
+        taskId: event.taskId,
+        set: { title: "Edited offline" },
+        prev: { title: "Original" },
+      },
+    ]);
+    expect(await api.getSyncMeta("after")).toBe("1");
+  });
+
+  it.each(["missing", "malformed"])(
+    "preserves the workspace when an existing task is %s",
+    async (condition) => {
+      await api.commitLocalBatch([taskEvent(1, "Original")]);
+      const files = workspaces.get("personal");
+      if (!files) throw new Error("Missing workspace");
+      const path = "tasks/t_AAAAAAA1.md";
+      expect(files[path]).toContain("Original");
+      if (condition === "missing") delete files[path];
+      else files[path] = "---\ntitle: [unfinished";
+      const before = { ...files };
+      await expect(api.hydrateLocalState()).rejects.toThrow();
+      await expect(api.commitLocalBatch([taskEvent(2, "Later")])).rejects.toThrow();
+      expect(workspaces.get("personal")).toEqual(before);
+    },
+  );
+
   it("fails hydration and later commits when persisted journal records cannot be read", async () => {
     const event = taskEvent(11, "Future");
-    const payload = JSON.stringify({ ...event, type: "future.created" });
-    db.raw
-      .prepare(
-        "INSERT INTO events (id, at, type, payload, seq, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-      )
-      .run(event.id, event.at, "future.created", payload, 21, 0);
+    const files = {
+      ".yatma/state.json": JSON.stringify({
+        version: 1,
+        events: [{ ...event, type: "future.created", seq: 21 }],
+        meta: {},
+      }),
+    };
+    workspaces.set("personal", files);
     await expect(api.hydrateLocalState()).rejects.toThrow(/Unsupported or invalid stored event/);
     await expect(api.commitLocalBatch([taskEvent(12, "Must not commit")])).rejects.toThrow(
       /Unsupported or invalid stored event/,
     );
-    expect(db.raw.prepare("SELECT COUNT(*) AS total FROM events").get()).toMatchObject({
-      total: 1,
-    });
-    expect(db.raw.prepare("SELECT COUNT(*) AS total FROM entities").get()).toMatchObject({
-      total: 0,
-    });
+    expect(workspaces.get("personal")).toEqual(files);
   });
 });
 
-it("round-trips checklist strings and completion through SQLite, cache and replay", async () => {
+it("round-trips checklist strings and completion through Markdown and replay", async () => {
   const created = taskEvent(20, "Checklist task");
   if (created.type !== "task.created") throw new Error("Expected task fixture");
   const todos = [{ text: "One plain item", done: true }];
@@ -489,8 +476,27 @@ it("round-trips checklist strings and completion through SQLite, cache and repla
     prev: { todos: [] },
   };
   await api.commitLocalBatch([created, updated]);
-  expect((await api.loadCachedEntities())?.tasks.get(created.taskId)?.todos).toEqual(todos);
+  const document = workspaces.get("personal")?.[`tasks/${created.taskId}.md`];
+  expect(document).toContain("Checklist task");
+  expect(document).toContain("One plain item");
   const reloaded = await api.hydrateLocalState();
   expect(reloaded.folded.tasks.get(created.taskId)?.todos).toEqual(todos);
   expect(reloaded.folded.tasks.size).toBe(1);
+});
+
+it("imports phone folder edits and keeps user files on local wipe", async () => {
+  await api.commitLocalBatch([taskEvent(1, "Original")]);
+  const files = workspaces.get("personal")!;
+  files[".yatma/task-folder.json"] = JSON.stringify({ uri: "file:///selected" });
+  const name = "t_AAAAAAA1.md";
+  files["linked/" + name] = files["tasks/" + name]!.replace("Original", "From phone");
+  const state = await api.hydrateLocalState();
+  expect([...state.folded.tasks.values()][0]?.title).toBe("From phone");
+  await api.commitLocalBatch([taskEvent(2, "Another")]);
+  const saved = workspaces.get("personal")!;
+  expect(saved["linked/t_AAAAAAA2.md"]).toContain("Another");
+  expect(saved["tasks/" + name]).toBe(saved["linked/" + name]);
+  await api.wipeLocalData();
+  expect(workspaces.get("personal")!["linked/" + name]).toBe(saved["linked/" + name]);
+  expect(workspaces.get("personal")![".yatma/task-folder.json"]).toBeUndefined();
 });

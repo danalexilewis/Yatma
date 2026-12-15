@@ -15,7 +15,7 @@ flowchart LR
   subgraph phone [Mobile app]
     screens["Screens, live cards, copy and file cards"]
     atoms[Folded state atoms]
-    localLog["SQLite: events, entities, outbox"]
+    localLog["Markdown documents, event history, outbox"]
     voice[Dictation]
   end
   subgraph cloud [Cloudflare]
@@ -58,7 +58,7 @@ sequenceDiagram
 | Package / app                   | Owns                                                                                                     | May import                                                                                   |
 | ------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | `packages/core` (`@yatma/core`) | Schemas, events, fold, clock, rules, order keys, undo, `buildContext`, refs, RPC group, tool definitions | **Only** `effect` (and its own modules)                                                      |
-| `apps/mobile`                   | Expo UI, local SQLite, atoms, outbox, Clerk client, RPC client                                           | `@yatma/core`, Expo / RN client libs — **never** Worker-only packages                        |
+| `apps/mobile`                   | Expo UI, local Markdown files, atoms, outbox, Clerk client, RPC client                                           | `@yatma/core`, Expo / RN client libs — **never** Worker-only packages                        |
 | `apps/worker`                   | Worker entry, Clerk verify, `UserSpace` DO, FTS, agent runtime, curator alarms                           | `@yatma/core`, `@clerk/backend`, `@effect/sql-sqlite-do`, `alchemy`, OpenRouter / Workers AI |
 
 Rules:

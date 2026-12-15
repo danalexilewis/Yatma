@@ -2,10 +2,14 @@
 
 Yet Another Task Management App — iOS-first tasks by touch or chat, with a local-first event log synced to a per-user Cloudflare Durable Object (`UserSpace`).
 
+Building a task tool? The [task data guide](docs/task-data.md) explains how to
+share validation rules, replay a Yatma export and represent a task in Markdown
+with YAML frontmatter.
+
 ## Monorepo layout
 
 ```
-apps/mobile/     Expo Router app (Clerk, SQLite, sync, chat)
+apps/mobile/     Expo Router app (Clerk, Markdown workspaces, sync, chat)
 apps/worker/     Cloudflare Worker + UserSpace Durable Object (alchemy)
 packages/core/   Effect-only schemas, fold, rules, RPC, tools, buildContext
 packages/contracts/ Shared never-rest JSON contracts and Effect schema adapters
@@ -38,28 +42,15 @@ pnpm check:specs
 ```
 
 - Mobile/native: `pnpm dev`. For hosted sign-in, copy `apps/mobile/.env.example`
-  to `apps/mobile/.env` and set the publisher’s Clerk publishable key and public
-  Worker template repository URL. `EXPO_PUBLIC_SYNC_URL` is only for unsigned
-  development with a test Worker.
+  to `apps/mobile/.env` and set the publisher’s Clerk publishable key.
+  Native setup requires choosing a folder for projects and tasks.
 
-## Store releases
+## Agent hosting
 
-Use the [App Store and Google Play run sheet](docs/development/app-store-release.md)
-for publisher setup, private testing, review, release and recovery. Run EAS from
-`apps/mobile` so it picks up the mobile project and submission profiles.
-
-## Bring your own storage and key
-
-Yatma hosts the web app and uses Clerk for identity. The same app lets each
-signed-in user connect a personal Cloudflare Worker, Durable Object and private
-R2 bucket. The user’s Worker runs the agent using their OpenRouter key. The
-app never forwards Clerk session tokens to personal Workers or automatically
-uploads keys from local development.
-
-See [guided connection and publisher setup](docs/development/cloudflare-images.md).
-The publisher builds and publishes the reusable template once per release.
-Users deploy through Cloudflare’s web flow without a terminal or custom app build.
-The separate Alchemy dev stack remains available for protocol development.
+Task storage uses local workspace folders. Hosted agents are paused during
+the transition away from remote workspace replication. The
+[agent plan](docs/plans/local-tasks-durable-agents.md) covers Cloudflare and
+managed provider options.
 
 The isolated [Automerge feasibility spike](spikes/automerge-cloudflare/README.md)
 does not change production storage or install dependencies into the main workspace.
@@ -69,21 +60,28 @@ It is not deployed-cloud or native-device acceptance.
 Requires Node `^24` and pnpm `11.10.0`. Effect is pinned at `4.0.1`; alchemy at `2.0.0-beta.80`;
 never-rest at `0.7.0` and neverthrow at `8.2.0`.
 
-Web tabs and previews share one SQLite worker through a SharedWorker broker.
-Committed changes refresh other tabs automatically, and writes are serialized
-across tabs. The existing OPFS files and unsent edits are preserved. Expo's OPFS
-adapter requires a dedicated worker, hosted by one tab; when that tab exits,
-remaining tabs automatically reload and reopen committed data. Unsaved form drafts
-can be lost during that reconnect. Browsers without SharedWorker retain the
-single-tab fallback.
+## Local storage
 
-After upgrading from the old single-tab version, close older Yatma tabs once so
-the broker can claim their storage lock. Thereafter multiple tabs can stay open.
+The app opens a fresh Markdown workspace for each account. Native workspaces
+live under the Expo documents directory. Web uses the browser's origin-private
+file system (OPFS). Web Locks serialize cooperating tabs and a BroadcastChannel
+announces committed changes. Use HTTPS or localhost with a browser that supports
+Web Locks and writable OPFS. Browser storage is private to that origin.
+
+Tasks are editable Markdown with YAML frontmatter. The [task guide](docs/task-data.md)
+covers file names, field rules and the standalone folder demo. The app keeps
+history, preferences and sync state in a private JSON file alongside the
+documents. Interrupted writes recover before the next read. Keep the whole
+workspace private. Use JSONL export for history.
+
+Previous local SQLite files are left untouched and are never imported.
+The legacy Worker retains its stored data. New builds reject legacy task storage routes.
+
 No Worker deployment, Clerk configuration, or cloud database is required for local
 tasks and focus mode. Chat/model requests and signed-in sync need their configured
 backend services.
 
-Storage errors keep the workspace closed until its database opens successfully.
+Storage errors keep the workspace closed until its files recover successfully.
 
 The [storage and DX plan](docs/plans/storage-and-dx.md) records the startup fix,
 remaining acceptance, and the Turso sync evaluation.

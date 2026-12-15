@@ -44,7 +44,7 @@ it("signs in through Yatma regardless of the development server setting", () => 
 it("never asks an end user to configure Clerk or rebuild the app", () => {
   const text = setupText("", "");
   expect(text).toContain("Sign-in isn’t available");
-  expect(text).toContain("OpenRouter key");
+  expect(text).toContain("Hosted agent connections are unavailable");
   expect(text).not.toMatch(/Send code|publishable|terminal|rebuild/i);
 });
 

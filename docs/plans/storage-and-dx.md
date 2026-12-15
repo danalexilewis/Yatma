@@ -1,6 +1,8 @@
 # Storage and development startup
 
-Status: multi-tab shared SQLite bridge implemented; Turso evaluation proposed. Started
+Historical plan. The [Markdown cutover](transactional-markdown.md) retired the local SQLite bridge.
+
+Previous status: multi-tab shared SQLite bridge implemented; Turso evaluation proposed. Started
 2026-10-17. This extends the [private-alpha plan](private-alpha.md); it does not
 change its storage or two-device acceptance gates.
 

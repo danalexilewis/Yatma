@@ -121,64 +121,67 @@ export function CloudSetupGuide({ cloud }: { cloud: PersonalCloud }) {
           {existing ? "Set up a new workspace" : "Already set up? Connect another device"}
         </Text>
       </Pressable>
-      {!existing &&
-        (template ? (
-          <>
-            <Text accessibilityRole="header" style={[styles.heading, { color: colors.ink }]}>
-              1. Prepare your Cloudflare account
-            </Text>
-            <Text style={[styles.body, { color: colors.muted }]}>
-              Sign in or create an account and enable R2 for private uploads. Cloudflare may ask for
-              billing details.
-            </Text>
-            <Link
-              href="https://dash.cloudflare.com/?to=/:account/r2/overview"
-              target="_blank"
-              rel="noopener noreferrer"
-              style={[styles.link, { color: colors.pine }]}
-            >
-              Open Cloudflare R2 ↗
-            </Link>
-            <Text accessibilityRole="header" style={[styles.heading, { color: colors.ink }]}>
-              2. Create your private workspace
-            </Text>
-            <Text style={[styles.body, { color: colors.muted }]}>
-              Copy the setup code and save it in a password manager. Anyone with this code can
-              access your workspace. You’ll also need it for other devices.
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              disabled={busy}
-              style={[styles.button, { backgroundColor: colors.pine }]}
-              onPress={copySetup}
-            >
-              <Text style={{ color: colors.onPine, fontWeight: "600" }}>
-                {copied ? "Copy the same code again" : "Copy private setup code"}
+      {!existing && (
+        <>
+          {template ? (
+            <>
+              <Text accessibilityRole="header" style={[styles.heading, { color: colors.ink }]}>
+                1. Prepare your Cloudflare account
               </Text>
-            </Pressable>
-            {copied && (
-              <>
-                <Text style={[styles.body, { color: colors.muted }]}>
-                  In Cloudflare, connect GitHub or GitLab. Paste the code into the YATMA_SETUP
-                  secret, choose Deploy, then return here with the Worker URL.
+              <Text style={[styles.body, { color: colors.muted }]}>
+                Sign in or create an account and enable R2 for private uploads. Cloudflare may ask
+                for billing details.
+              </Text>
+              <Link
+                href="https://dash.cloudflare.com/?to=/:account/r2/overview"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={[styles.link, { color: colors.pine }]}
+              >
+                Open Cloudflare R2 ↗
+              </Link>
+              <Text accessibilityRole="header" style={[styles.heading, { color: colors.ink }]}>
+                2. Create your private workspace
+              </Text>
+              <Text style={[styles.body, { color: colors.muted }]}>
+                Copy the setup code and save it in a password manager. Anyone with this code can
+                access your workspace. You’ll also need it for other devices.
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                disabled={busy}
+                style={[styles.button, { backgroundColor: colors.pine }]}
+                onPress={copySetup}
+              >
+                <Text style={{ color: colors.onPine, fontWeight: "600" }}>
+                  {copied ? "Copy the same code again" : "Copy private setup code"}
                 </Text>
-                <Link
-                  href={`https://deploy.workers.cloudflare.com/?url=${encodeURIComponent(template)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={[styles.link, { color: colors.pine }]}
-                >
-                  Deploy to Cloudflare ↗
-                </Link>
-              </>
-            )}
-          </>
-        ) : (
-          <Text style={[styles.body, { color: colors.muted }]}>
-            New deployments aren’t available in this build. You can still link an existing workspace
-            or keep working locally.
-          </Text>
-        ))}
+              </Pressable>
+              {copied && (
+                <>
+                  <Text style={[styles.body, { color: colors.muted }]}>
+                    In Cloudflare, connect GitHub or GitLab. Paste the code into the YATMA_SETUP
+                    secret, choose Deploy, then return here with the Worker URL.
+                  </Text>
+                  <Link
+                    href={`https://deploy.workers.cloudflare.com/?url=${encodeURIComponent(template)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={[styles.link, { color: colors.pine }]}
+                  >
+                    Deploy to Cloudflare ↗
+                  </Link>
+                </>
+              )}
+            </>
+          ) : (
+            <Text style={[styles.body, { color: colors.muted }]}>
+              New deployments aren’t available in this build. You can still link an existing
+              workspace or keep working locally.
+            </Text>
+          )}
+        </>
+      )}
       {(existing || copied) && (
         <>
           <Text accessibilityRole="header" style={[styles.heading, { color: colors.ink }]}>

@@ -12,6 +12,8 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AuthProvider } from "../src/features/auth/AuthProvider";
 import { requestCaptureOpen } from "../src/features/capture/captureIntent";
+import { WorkspaceFolderGate } from "../src/features/settings/WorkspaceFolderGate";
+import { reconnectFolder } from "../src/db/phoneFolder";
 import { AppStateProvider, useAppStore } from "../src/state/atoms";
 import { ThemeProvider } from "../src/theme/ThemeProvider";
 import { workspaceScene } from "../src/ui/WorkspaceFocus";
@@ -45,7 +47,7 @@ function useDictateShortcut() {
   }, [router]);
 }
 
-/** Root layout: Gesture Handler, SQLite-backed state, Clerk, navigation stack. */
+/** Root layout: Gesture Handler, Markdown-backed state, Clerk, navigation stack. */
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -155,6 +157,8 @@ function StorageGate(props: { readonly children: ReactNode }) {
           }
           onAction={() => {
             if (Platform.OS === "web") window.location.reload();
+            else if(state.storageError?.startsWith("Reconnect task folder"))
+              void reconnectFolder().then(()=>switchLocalAccount(state.accountId)).catch(()=>{});
             else void switchLocalAccount(state.accountId).catch(() => {});
           }}
         />
@@ -162,7 +166,7 @@ function StorageGate(props: { readonly children: ReactNode }) {
     );
   }
 
-  return props.children;
+  return <WorkspaceFolderGate key={state.accountId ?? "personal"}>{props.children}</WorkspaceFolderGate>;
 }
 
 function StorageErrorNotice() {
