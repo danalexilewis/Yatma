@@ -536,7 +536,7 @@ export function ProjectOverviewScreen() {
         ))}
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.dismissTo({ pathname: "/", params: { projectId: current.id } })}
+          onPress={() => router.dismissTo({ pathname: "/chat", params: { projectId: current.id } })}
           style={[styles.primary, { backgroundColor: theme.colors.pineSoft, marginTop: 24 }]}
         >
           <Text style={{ color: theme.colors.pine, fontWeight: "600" }}>Discuss this project</Text>

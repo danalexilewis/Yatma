@@ -304,6 +304,8 @@ F1 · [registers projects, routines, and settings without hiding them from the t
 
 B1 · [resizing preserves drafts and adapts workspace navigation](../e2e/web/workspace-navigation.spec.ts) · [opening task details through Quick switch returns to the original field](../e2e/web/keyboard-focus.spec.ts)
 
+Home and morning review use the same task projection as Today. See the [Home guide](product.md#home-and-morning-review) and [delivery evidence](plans/morning-review.md#implementation-evidence).
+
 ### PAGE-001
 
 Read, edit, pin, restore and discuss pages · [PageScreen.tsx](../apps/mobile/src/features/page/PageScreen.tsx) · [Guide](product.md#project-pages-and-history)

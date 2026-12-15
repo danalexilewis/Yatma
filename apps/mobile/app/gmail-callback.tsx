@@ -44,7 +44,7 @@ export default function GmailCallbackScreen() {
       <Pressable accessibilityRole="button" onPress={finish}>
         <Text>Finish connecting</Text>
       </Pressable>
-      <Pressable accessibilityRole="button" onPress={() => router.replace("/")}>
+      <Pressable accessibilityRole="button" onPress={() => router.replace("/chat")}>
         <Text>Return to Conversation</Text>
       </Pressable>
     </Screen>

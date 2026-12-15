@@ -248,7 +248,7 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
           name="chatbubble-outline"
           accessibilityLabel="Discuss task"
           tooltip="Discuss"
-          onPress={() => router.dismissTo({ pathname: "/", params: { taskId: currentTask.id } })}
+          onPress={() => router.dismissTo({ pathname: "/chat", params: { taskId: currentTask.id } })}
         />
         {!currentTask.deletedAt && currentTask.status !== "done" ? (
           <IconButton

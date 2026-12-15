@@ -500,3 +500,23 @@ it("imports phone folder edits and keeps user files on local wipe", async () => 
   expect(workspaces.get("personal")!["linked/" + name]).toBe(saved["linked/" + name]);
   expect(workspaces.get("personal")![".yatma/task-folder.json"]).toBeUndefined();
 });
+
+it("saves morning review metadata without rewriting tasks and rejects a stale workspace", async () => {
+  const key = "preference.morningReview";
+  await api.upsertRemoteEvents([taskEvent(7, "Saved task")]);
+  const before = (await api.hydrateLocalState()).folded.events;
+  await api.workspacePreference(null, key, () => "08:00");
+  expect(await api.workspacePreference(null, key, (time) => `${time} reviewed`))
+    .toBe("08:00 reviewed");
+  expect((await api.hydrateLocalState()).folded.events).toEqual(before);
+
+  commitWorkspace.mockRejectedValueOnce(Error("Disk full"));
+  await expect(api.workspacePreference(null, key, () => "09:00")).rejects.toThrow("Disk full");
+  expect(await api.workspacePreference(null, key)).toBe("08:00 reviewed");
+
+  await api.selectLocalAccount("other");
+  await expect(api.workspacePreference(null, key, () => "stale")).rejects.toThrow("Account changed");
+  expect(await api.workspacePreference("other", key)).toBeNull();
+  await api.selectLocalAccount(null);
+  expect(await api.workspacePreference(null, key)).toBe("08:00 reviewed");
+});

@@ -4,7 +4,7 @@ import { foldEvents } from "../../packages/core/src/index.ts";
 test("the tablet heading and review action share a gutter at every pane width", async ({
   page,
 }, info) => {
-  await page.goto("/");
+  await page.goto("/chat");
   for (const width of [390, 744, 768, 769, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     const heading = page.getByRole("heading", { name: "Plan with Yatma" });
@@ -21,7 +21,7 @@ test("the tablet heading and review action share a gutter at every pane width", 
 
 // Seed only the state that cannot be created through the offline UI anymore.
 async function seedConversation(page: Page, fixture: "backlog" | "today" | "gmail") {
-  await page.goto("/");
+  await page.goto("/chat");
   await expect(page.getByLabel("Message Yatma")).toBeVisible();
   const stored = await page.evaluate(async () => {
     const root = await navigator.storage.getDirectory();
@@ -170,7 +170,7 @@ test("Link to task attaches imported mail to existing work without scheduling it
   await page.goto("/tasks");
   await page.getByLabel("Schedule Welcome to Yatma for today").click();
   await expect(page.getByLabel("Unschedule Welcome to Yatma from Today")).toBeVisible();
-  await page.goto("/");
+  await page.goto("/chat");
   await page.getByLabel("Updates from Yatma for Welcome to Yatma").click();
   await expect(page.getByText("Our quote expires Friday.", { exact: true })).toBeInViewport();
 });
@@ -193,7 +193,7 @@ test("Today shows every scheduled task on entry, reload and both offline list co
     await page.getByLabel(`Schedule ${title} for today`).click();
     await expect(page.getByLabel(`Unschedule ${title} from Today`)).toBeVisible();
   }
-  await page.goto("/");
+  await page.goto("/chat");
   const rows = page.getByRole("button", { name: /^Open task: / });
   const composer = page.getByLabel("Message Yatma");
   await expect(rows).toHaveCount(4);
@@ -225,7 +225,7 @@ test("Today shows every scheduled task on entry, reload and both offline list co
 
 test("dragging a task to a quadrant stages the placement", async ({ page }, info) => {
   await page.setViewportSize({ width: 744, height: 1024 });
-  await page.goto("/");
+  await page.goto("/chat");
   await page.getByLabel("Message Yatma").fill("/eisenhower");
   await page.getByLabel("Send", { exact: true }).click();
   const card = page.getByLabel(/^Drag .* to a quadrant$/).first();
@@ -239,7 +239,7 @@ test("dragging a task to a quadrant stages the placement", async ({ page }, info
 });
 
 test("dragging a rank grip changes order and Undo restores it", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/chat");
   await page.getByLabel("Message Yatma").fill("/rank");
   await page.getByLabel("Send", { exact: true }).click();
   const grips = page.getByLabel(/^Drag to reorder /);
@@ -259,7 +259,7 @@ for (const [width, height] of [
     page,
   }, info) => {
     await page.setViewportSize({ width, height });
-    await page.goto("/");
+    await page.goto("/chat");
     await page.getByLabel("Message Yatma").fill("/eisenhower");
     await page.getByLabel("Send", { exact: true }).click();
     const card = page.getByLabel("Drag Welcome to Yatma to a quadrant");
@@ -319,7 +319,7 @@ for (const [width, height] of [
 test("keyboard focus stays local and interrupted drags do not place tasks", async ({
   page,
 }, info) => {
-  await page.goto("/");
+  await page.goto("/chat");
   const composer = page.getByLabel("Message Yatma");
   await composer.fill("/eisenhower");
   await page.getByRole("button", { name: "Send", exact: true }).click();
@@ -392,7 +392,7 @@ for (const [command, title] of [
 ] as const) {
   test(`activity screenshots and saved result for ${title}`, async ({ page }, info) => {
     await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
-    await page.goto("/");
+    await page.goto("/chat");
     const composer = page.getByLabel("Message Yatma");
     await composer.fill(command);
     await page.getByLabel("Send", { exact: true }).click();
@@ -474,7 +474,7 @@ for (const [command, title] of [
 test.describe("tablet touch", () => {
   test.use({ hasTouch: true, viewport: { width: 744, height: 1024 } });
   test("a touch drag follows the finger, cancels and can be retried", async ({ page }, info) => {
-    await page.goto("/");
+    await page.goto("/chat");
     await page.getByLabel("Message Yatma").fill("/eisenhower");
     await page.getByLabel("Send", { exact: true }).tap();
     const card = page.getByLabel("Drag Welcome to Yatma to a quadrant");
@@ -523,7 +523,7 @@ test("five-task matrix after cancellation keeps its drag aligned through scrolli
     await page.getByLabel("Create task", { exact: true }).click();
     await expect(page.getByLabel("Open task: " + title)).toBeVisible();
   }
-  await page.goto("/");
+  await page.goto("/chat");
   async function openBoard() {
     await page.getByLabel("Message Yatma").fill("/eisenhower");
     await page.getByLabel("Send", { exact: true }).click();
@@ -580,7 +580,7 @@ test("dark matrix keeps the focus indicator and actions inside a narrow pane", a
 }, info) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/chat");
   await page.getByLabel("Message Yatma").fill("/eisenhower");
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await page.keyboard.press("Shift");
@@ -603,7 +603,7 @@ test("each quadrant has a top-left heading and every placed task has its own tit
   page,
 }, info) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/");
+  await page.goto("/chat");
   await page.getByLabel("Message Yatma").fill("/eisenhower");
   await page.getByLabel("Send", { exact: true }).click();
   const board = page.getByLabel("Current activity");

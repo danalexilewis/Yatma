@@ -122,7 +122,7 @@ export function WorkspaceShell(props: { readonly children: ReactNode }) {
   function activate(item: MenuItem) {
     closeMenu(false);
     if (item.capture) {
-      router.navigate("/");
+      router.navigate("/chat");
       requestAnimationFrame(requestCaptureOpen);
     } else if (item.taskId) navigation.openTask(item.taskId, returnFocus.current);
     else if (item.href) {

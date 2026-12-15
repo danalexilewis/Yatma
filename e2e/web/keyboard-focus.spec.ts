@@ -1,18 +1,20 @@
 import { expect, test } from "@playwright/test";
 
 test("Quick switch has a moving indicator and a reversible keyboard loop", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/chat");
   const composer = page.getByLabel("Message Yatma");
   await expect(composer).toBeFocused();
   await page.keyboard.press("Control+k");
   const search = page.getByRole("combobox", { name: "Search pages, projects and tasks" });
   await expect(search).toBeFocused();
   const active = page.getByRole("option", { selected: true });
+  await expect(active).toContainText("Home");
+  await page.keyboard.press("ArrowDown");
   await expect(active).toContainText("Conversation");
   await page.keyboard.press("ArrowDown");
   await expect(active).toContainText("Today");
   await expect(active).toHaveCSS("outline-style", "solid");
-  await expect(search).toHaveAttribute("aria-activedescendant", "workspace-result-1");
+  await expect(search).toHaveAttribute("aria-activedescendant", "workspace-result-2");
   await page.keyboard.press("Tab");
   await expect(active).toBeFocused();
   await page.keyboard.press("ArrowDown");
@@ -133,7 +135,7 @@ test("opening task details through Quick switch returns to the original field", 
 test("command suggestions release Tab after completion and allow reverse navigation", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/chat");
   const composer = page.getByLabel("Message Yatma");
   await composer.fill("/");
   const active = page.getByRole("option", { selected: true });
@@ -157,7 +159,7 @@ test("Today task details return keyboard focus to the Conversation row", async (
   await page.goto("/tasks");
   await page.getByLabel("Schedule Welcome to Yatma for today").click();
   await expect(page.getByLabel("Unschedule Welcome to Yatma from Today")).toBeVisible();
-  await page.goto("/");
+  await page.goto("/chat");
   const row = page.getByRole("button", { name: "Open task: Welcome to Yatma", exact: true });
   await expect(page.getByLabel(/^Updates from Yatma for /)).toHaveCount(0);
   await row.press("Enter");

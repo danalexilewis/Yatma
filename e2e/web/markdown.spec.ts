@@ -55,3 +55,64 @@ test("a committed Markdown task reaches another tab and survives closing the wri
   await page.reload();
   await expect(page.getByLabel("Open task: Two tabs")).toBeVisible();
 });
+
+test("browser dev links a folder across reload and leaves its documents on disconnect", async ({
+  page,
+}) => {
+  // Automate the picker boundary with a real, structured-cloneable directory handle.
+  await page.addInitScript(() => {
+    Object.defineProperty(FileSystemHandle.prototype, "queryPermission", {
+      value: async () => sessionStorage.getItem("folder-permission-expired") ? "prompt" : "granted",
+    });
+    Object.defineProperty(window, "showDirectoryPicker", {
+      value: async () => {
+        sessionStorage.removeItem("folder-permission-expired");
+        const root = await navigator.storage.getDirectory();
+        return root.getDirectoryHandle("picked-workspace", { create: true });
+      },
+    });
+  });
+  await page.goto("/tasks");
+  await expect(page.getByLabel("Open task: Welcome to Yatma")).toBeVisible();
+  const lookup = page.waitForResponse("**/_yatma/dev/cloud-folders");
+  await page.goto("/settings");
+  expect((await lookup).ok()).toBe(true);
+  await expect(page.getByRole("link", { name: "iCloud Drive setup" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Dropbox setup" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "OneDrive setup" })).toBeVisible();
+  await page.getByRole("button", { name: "Choose workspace folder" }).click();
+  await expect(page.getByText(/Using picked-workspace/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/Using picked-workspace/)).toBeVisible();
+  await page.evaluate(() => sessionStorage.setItem("folder-permission-expired", "1"));
+  await page.reload();
+  await expect(page.getByText(/Choose the same folder to reopen your workspace/)).toBeVisible();
+  await page.getByRole("button", { name: "Reconnect folder" }).click();
+  await expect(page.getByText(/Using picked-workspace/)).toBeVisible();
+
+  await page.goto("/tasks");
+  await page.getByRole("button", { name: "Add task", exact: true }).click();
+  await page.getByLabel("New task title").fill("Written to the linked folder");
+  await page.getByLabel("Create task", { exact: true }).click();
+  await expect(page.getByLabel("Open task: Written to the linked folder")).toBeVisible();
+
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Disconnect folder" }).click();
+  await expect(page.getByRole("button", { name: "Choose workspace folder" })).toBeEnabled();
+  const titles = await page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory();
+    const picked = await root.getDirectoryHandle("picked-workspace");
+    const tasks = await picked.getDirectoryHandle("tasks");
+    const contents: string[] = [];
+    for await (const [, handle] of tasks.entries()) {
+      if (handle.kind === "file") contents.push(await (await handle.getFile()).text());
+    }
+    return contents;
+  });
+  expect(titles).toEqual(expect.arrayContaining([
+    expect.stringContaining("Welcome to Yatma"),
+    expect.stringContaining("Written to the linked folder"),
+  ]));
+  await page.goto("/tasks");
+  await expect(page.getByLabel("Open task: Written to the linked folder")).toBeVisible();
+});

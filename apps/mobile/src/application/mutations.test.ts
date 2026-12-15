@@ -6,6 +6,8 @@ import {
   emptyFolded,
   foldEvents,
   stackDayId,
+  taskDayEntryId,
+  selectTodayTasks,
   PERSONAL_THREAD_ID,
   formatPrioritisationMessage,
   parsePrioritisationMessage,
@@ -21,6 +23,7 @@ import {
   type LocalMutationWriterDeps,
 } from "./mutations";
 import { planActivityTaskCommands } from "./activity";
+import { planMorningReviewCommands, selectMorningSuggestions } from "./morningReviewPolicy";
 
 function makeHarness() {
   let folded: FoldedEntities = emptyFolded();
@@ -503,4 +506,125 @@ it("stores schedule and deadline separately and undoes priority/schedule without
       actor,
     ),
   ).rejects.toThrow();
+});
+
+describe("morning review actions", () => {
+  const date = "2026-10-15";
+  const timezone = "UTC";
+  const dayId = stackDayId(date, timezone);
+  const context = { date, timezone, actor, now: "2026-10-15T08:00:00.000Z" };
+
+  it("approves, removes and reorders in one batch before Today's entries exist, then undoes", async () => {
+    const h = makeHarness();
+    const quote = TaskId.make("t_ABCDEFG2");
+    const payroll = TaskId.make("t_ABCDEFG3");
+    const budget = TaskId.make("t_ABCDEFG4");
+    await h.writer.execute(
+      [
+        {
+          type: "task.create",
+          taskId: quote,
+          input: { title: "Quote", scheduledDate: date, dueDate: date },
+        },
+        { type: "task.create", taskId: payroll, input: { title: "Payroll", scheduledDate: date } },
+        {
+          type: "task.create",
+          taskId: budget,
+          input: { title: "Budget", scheduledDate: "2026-10-14" },
+        },
+      ],
+      actor,
+    );
+    expect(h.folded.days.has(dayId)).toBe(false);
+    expect(selectMorningSuggestions(h.folded, date).map((task) => task.id)).toEqual([budget]);
+    const batchId = BatchId.make("morning-review:test");
+    const result = await h.writer.execute(
+      (folded) =>
+        planMorningReviewCommands(
+          folded,
+          [
+            { kind: "add", taskId: budget },
+            { kind: "remove", taskId: quote },
+            { kind: "first", taskId: payroll },
+          ],
+          context,
+        ),
+      actor,
+      { batchId },
+    );
+    expect(result.events.every((event) => event.batch === batchId)).toBe(true);
+    expect(selectTodayTasks(h.folded, date, dayId).map((task) => task.id)).toEqual([
+      payroll,
+      budget,
+    ]);
+    expect(h.folded.tasks.get(quote)).toMatchObject({
+      scheduledDate: null,
+      dueDate: date,
+      status: "todo",
+    });
+    await h.writer.executeUndo(batchId, result.events, actor, "Undo the morning review");
+    expect(h.folded.tasks.get(budget)?.scheduledDate).toBe("2026-10-14");
+    expect(selectTodayTasks(h.folded, date, dayId).map((task) => task.id)).toEqual([
+      quote,
+      payroll,
+    ]);
+  });
+
+  it("keeps a running task scheduled and its interval open", async () => {
+    const h = makeHarness();
+    const taskId = TaskId.make("t_ABCDEFG2");
+    await h.writer.execute(
+      [
+        { type: "task.create", taskId, input: { title: "Payroll", scheduledDate: date } },
+        { type: "day.ensure", date, timezone },
+        {
+          type: "player.play",
+          entryId: taskDayEntryId(dayId, taskId),
+          intervalId: "payroll-run",
+          deviceId: DeviceId.make("device-writer"),
+        },
+      ],
+      actor,
+    );
+    await expect(
+      h.writer.execute(
+        (folded) => planMorningReviewCommands(folded, [{ kind: "remove", taskId }], context),
+        actor,
+      ),
+    ).rejects.toThrow("Stop this task in Today");
+    expect(h.folded.tasks.get(taskId)?.scheduledDate).toBe(date);
+    expect(h.folded.workIntervals.get("payroll-run")?.endedAt).toBeNull();
+  });
+
+  it("rejects the full batch when an earlier edit changes a requested task's membership", async () => {
+    const h = makeHarness();
+    const quote = TaskId.make("t_ABCDEFG2");
+    const payroll = TaskId.make("t_ABCDEFG3");
+    await h.writer.execute(
+      [
+        { type: "task.create", taskId: quote, input: { title: "Quote", scheduledDate: date } },
+        { type: "task.create", taskId: payroll, input: { title: "Payroll", scheduledDate: date } },
+      ],
+      actor,
+    );
+    const move = h.writer.execute(
+      [{ type: "task.update", input: { taskId: payroll, scheduledDate: null } }],
+      actor,
+    );
+    const review = h.writer.execute(
+      (folded) =>
+        planMorningReviewCommands(
+          folded,
+          [
+            { kind: "remove", taskId: quote },
+            { kind: "first", taskId: payroll },
+          ],
+          context,
+        ),
+      actor,
+    );
+    await expect(review).rejects.toThrow("no longer planned for today");
+    await move;
+    expect(h.folded.tasks.get(quote)?.scheduledDate).toBe(date);
+  });
 });

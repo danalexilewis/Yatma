@@ -100,18 +100,18 @@ export function ReviewSettings() {
       </Text>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
         <Switch
-          accessibilityLabel="Enable morning review invitation"
+          accessibilityLabel="Enable daily Conversation invitation"
           value={enabled}
           onValueChange={setEnabled}
           disabled={busy}
         />
-        <Text style={{ color: theme.colors.ink }}>Morning review invitation</Text>
+        <Text style={{ color: theme.colors.ink }}>Daily Conversation invitation</Text>
       </View>
       <Text style={{ color: theme.colors.muted }}>
         An invitation appears in Conversation. It adds no work to Today.
       </Text>
       <TextInput
-        accessibilityLabel="Review time, 24 hour HH:MM"
+        accessibilityLabel="Invitation time, 24 hour HH:MM"
         value={localTime}
         onChangeText={setLocalTime}
         editable={!busy}
@@ -119,16 +119,16 @@ export function ReviewSettings() {
         style={inputStyle}
       />
       <TextInput
-        accessibilityLabel="Review timezone"
+        accessibilityLabel="Invitation timezone"
         value={timezone}
         onChangeText={setTimezone}
         editable={!busy}
         autoCapitalize="none"
         style={inputStyle}
       />
-      {button("Save review schedule", async () => {
+      {button("Save invitation schedule", async () => {
         await saveReviewSchedule({ enabled, localTime, timezone });
-        return "Review schedule saved.";
+        return "Invitation schedule saved.";
       })}
       <Text accessibilityRole="header" style={{ color: theme.colors.ink, fontSize: 18 }}>
         Gmail

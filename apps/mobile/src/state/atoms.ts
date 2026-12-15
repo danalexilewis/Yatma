@@ -44,6 +44,7 @@ import { clearStorageRetry, reloadOnceForStorage } from "../db/sharedTransport";
 import {
   createLocalMutationWriter,
   localUserActor,
+  type LocalCommandSource,
   type LocalMutationResult,
   type LocalUndoResult,
 } from "../application/mutations";
@@ -138,6 +139,10 @@ type AppStore = {
   readonly dispatchLocalEvent: (event: Event) => Promise<void>;
   readonly executeLocalCommands: (
     commands: readonly BatchCommand[],
+    context?: LocalCommandContext,
+  ) => Promise<LocalMutationResult>;
+  readonly executeCurrentLocalCommands: (
+    commands: (folded: FoldedEntities) => readonly BatchCommand[],
     context?: LocalCommandContext,
   ) => Promise<LocalMutationResult>;
   readonly undoBatch: (
@@ -400,6 +405,7 @@ export function AppStateProvider(props: { readonly children: ReactNode }) {
     reason: string,
   ): Promise<LocalUndoResult> {
     if (switchingAccountRef.current) throw new Error("Local account is switching");
+    if (state.accountId !== stateRef.current.accountId) throw new Error("Local account changed");
     return mutationWriterRef.current!.executeUndo(
       BatchIdSchema.make(batchId),
       events,
@@ -415,7 +421,7 @@ export function AppStateProvider(props: { readonly children: ReactNode }) {
   }
 
   async function executeLocalCommands(
-    commands: readonly BatchCommand[],
+    commands: LocalCommandSource,
     context?: LocalCommandContext,
   ): Promise<LocalMutationResult> {
     if (switchingAccountRef.current) throw new Error("Local account is switching");
@@ -566,6 +572,7 @@ export function AppStateProvider(props: { readonly children: ReactNode }) {
     taskInteractions: taskInteractionsRef.current,
     dispatchLocalEvent,
     executeLocalCommands,
+    executeCurrentLocalCommands: executeLocalCommands,
     undoBatch,
     finishActivity,
     mergeRemoteEvents,

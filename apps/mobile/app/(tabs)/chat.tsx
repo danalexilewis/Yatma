@@ -1,5 +1,5 @@
-import { ChatScreen } from "../../src/features/chat/ChatScreen";
+import { ChatDetailScreen } from "../../src/features/chat/ChatDetailScreen";
 
 export default function ChatTab() {
-  return <ChatScreen />;
+  return <ChatDetailScreen />;
 }

@@ -24,7 +24,7 @@ test("task edits and completion survive switching views and reload", async ({ pa
   await expect(page.getByLabel(`Open task: ${title}`).last()).toBeVisible();
   await page.getByLabel(`Schedule ${title} for today`).click();
   await expect(page.getByLabel(`Unschedule ${title} from Today`)).toBeVisible();
-  await page.goto("/");
+  await page.goto("/chat");
   await send(page, "/list");
   await expect(page.getByLabel("Message Yatma")).toHaveValue("");
   await page.getByRole("button", { name: `Open task: ${title}` }).click();
@@ -34,7 +34,7 @@ test("task edits and completion survive switching views and reload", async ({ pa
   await page.goto("/tasks");
   await page.getByLabel(`Complete ${title}`).click();
   await expect(page.getByLabel(`Complete ${title}`)).toHaveCount(0);
-  await page.goto("/");
+  await page.goto("/chat");
   await expect(page.getByText("No tasks planned for today")).toBeVisible();
   await page.goto("/tasks");
   await page.getByRole("button", { name: "Open tasks" }).click();
@@ -47,7 +47,7 @@ test("task edits and completion survive switching views and reload", async ({ pa
 
 test("search opens the saved task and handles empty results", async ({ page }) => {
   await createTask(page, "Research seagrass");
-  await page.goto("/");
+  await page.goto("/chat");
   await send(page, "/search no-such-item");
   await expect(page.getByText(/Nothing in past conversations/)).toBeVisible();
   await page.getByLabel("Close search results").click();
@@ -81,7 +81,7 @@ test("a scripted model tool saves one task and exports the journal", async ({ pa
         : { role: "assistant", content: "Saved the shopping task." };
     await route.fulfill({ json: { choices: [{ message }] } });
   });
-  await page.goto("/");
+  await page.goto("/chat");
   await send(page, "Add a shopping task");
   await expect(page.getByText("Saved the shopping task.", { exact: true })).toBeVisible();
   expect(calls).toBe(2);
@@ -168,7 +168,7 @@ test("local profiles isolate saved data", async ({ page, browser, baseURL }) => 
 });
 
 test("priority board closes to a durable receipt and triage redirects", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/chat");
   await send(page, "/eisenhower");
   await page
     .getByLabel(/^Place .* in /)
@@ -184,7 +184,7 @@ test("priority board closes to a durable receipt and triage redirects", async ({
 });
 
 test("a missing development key leaves the saved message recoverable", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/chat");
   await send(page, "Keep this draft for later");
   await expect(page.getByText(/Message saved.*Save an OpenRouter API key/)).toBeVisible();
   await page.reload();
@@ -234,7 +234,7 @@ test("duplicate task mentions insert the chosen committed ID", async ({ page }) 
   await createTask(page, "Same name");
   await createTask(page, "Same name");
   await expect(page.getByLabel("Open task: Same name")).toHaveCount(2);
-  await page.goto("/");
+  await page.goto("/chat");
   const composer = page.getByLabel("Message Yatma");
   await composer.fill("@Same");
   const choices = page.getByRole("option", { name: /^Same name · Task/ });
@@ -315,7 +315,7 @@ test("daily activities persist separately and web reports reminder limits", asyn
 });
 
 test("offline review leaves the draft and commitments untouched", async ({ page, context }) => {
-  await page.goto("/");
+  await page.goto("/chat");
   const draft = page.getByLabel("Message Yatma");
   await draft.fill("Resume this later");
   await context.setOffline(true);
@@ -336,7 +336,7 @@ for (const method of ["importance", "rank", "cards"]) {
   test(`place a task with /${method} on a compact screen`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await createTask(page, "Walk");
-    await page.goto("/");
+    await page.goto("/chat");
     await send(page, `/${method}`);
     if (method === "cards") {
       await page
@@ -408,7 +408,7 @@ test("disabling a method requires approval before starting", async ({ page }) =>
   await page.goto("/settings");
   await page.getByLabel("Allow Rank").click();
   await expect(page.getByLabel("Allow Rank")).not.toBeChecked();
-  await page.goto("/");
+  await page.goto("/chat");
   await send(page, "/rank");
   await expect(page.getByLabel("Cancel activity", { exact: true })).toHaveCount(0);
   await page.getByLabel("Approve Rank and start").click();
@@ -424,7 +424,7 @@ test("one recovered Undo reverses all tool rounds and protects a later edit", as
   await expect(page.getByLabel("Task name")).toHaveValue("Draft");
   const taskId = new URL(page.url()).pathname.split("/").at(-1);
   expect(taskId).toMatch(/^t_/);
-  await page.goto("/");
+  await page.goto("/chat");
   let calls = 0;
   await page.route("**/_yatma/dev/openrouter/chat/completions", async (route) => {
     const round = ++calls;
@@ -467,7 +467,7 @@ test("one recovered Undo reverses all tool rounds and protects a later edit", as
   await page.getByLabel("Task name").blur();
   await page.keyboard.press("Escape");
   await expect(page.getByLabel("Open task: Manual title")).toBeVisible();
-  await page.goto("/");
+  await page.goto("/chat");
   await page.reload();
   await expect(page.getByText("Initial edit", { exact: true })).toBeVisible();
   await expect(page.getByText("Second edit", { exact: true })).toBeVisible();
@@ -524,7 +524,7 @@ test("duplicate project mentions preserve the selected identity", async ({ page 
     await page.getByText("Create", { exact: true }).click();
     await expect(page.getByRole("link", { name: "Greenhouse", exact: true })).toHaveCount(count);
   }
-  await page.goto("/");
+  await page.goto("/chat");
   const composer = page.getByLabel("Message Yatma");
   await composer.fill("@Greenhouse");
   const options = page.getByRole("option", { name: /^Greenhouse · Project/ });
@@ -536,7 +536,7 @@ test("duplicate project mentions preserve the selected identity", async ({ page 
 });
 
 test("discarding a placement returns to an unchanged board", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/chat");
   await send(page, "/eisenhower");
   const place = page.getByLabel(/^Place .* in /).first();
   await place.click();
