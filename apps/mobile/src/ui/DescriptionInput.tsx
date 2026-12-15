@@ -2,14 +2,18 @@ import { useState } from "react";
 import { Platform, TextInput, useWindowDimensions, type TextInputProps } from "react-native";
 
 /** Grow with wrapped lines until eight lines, then scroll inside the editor. */
-export function DescriptionInput(props: TextInputProps) {
+export function DescriptionInput({
+  minLines = 4,
+  lineHeight = 24,
+  ...props
+}: TextInputProps & { minLines?: number; lineHeight?: number }) {
   const [height, setHeight] = useState(0);
   const { fontScale } = useWindowDimensions();
   const autoSize =
     Platform.OS === "web" &&
     typeof CSS !== "undefined" &&
     CSS.supports?.("field-sizing", "content");
-  const line = 24 * fontScale;
+  const line = lineHeight * fontScale;
   return (
     <TextInput
       {...props}
@@ -22,9 +26,9 @@ export function DescriptionInput(props: TextInputProps) {
         {
           width: "100%",
           textAlignVertical: "top",
-          lineHeight: 24,
+          lineHeight,
           paddingVertical: 10,
-          minHeight: line * 4 + 22,
+          minHeight: line * minLines + 22,
           maxHeight: line * 8 + 22,
           ...(autoSize ? { fieldSizing: "content" } : { height: height || undefined }),
         },

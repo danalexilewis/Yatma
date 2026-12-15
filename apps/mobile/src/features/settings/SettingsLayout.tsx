@@ -72,7 +72,11 @@ function moveTab(event: Parameters<NonNullable<ViewProps["onKeyDown"]>>[0]) {
   tabs[next]?.click();
 }
 
-function SettingsMenu({ selected, select }: { selected: Item; select: (item: Item) => void }) {
+function SettingsMenu({ selected, select, visible }: {
+  selected: Item;
+  select: (item: Item) => void;
+  visible: (item: Item) => boolean;
+}) {
   const { colors, type } = useTheme();
   return (
     <View
@@ -86,7 +90,7 @@ function SettingsMenu({ selected, select }: { selected: Item; select: (item: Ite
           <Text style={[styles.groupTitle, { color: colors.muted, fontSize: type.meta }]}>
             {group.title}
           </Text>
-          {group.items.map((item) => {
+          {group.items.filter(visible).map((item) => {
             const active = item.id === selected.id;
             return (
               <Pressable
@@ -133,7 +137,10 @@ export function SettingsLayout({ panels }: { panels: Record<Item["id"], ReactNod
   const [drafts, setDrafts] = useState<readonly Item[]>([]);
   const { section } = useLocalSearchParams<{ section?: string }>();
   const router = useRouter();
-  const selected = sections.find((item) => item.id === section) ?? groups[0].items[0];
+  function visible(item: Item) {
+    return panels[item.id] !== null;
+  }
+  const selected = sections.find((item) => visible(item) && item.id === section) ?? groups[0].items[0];
   const compact = (available ?? width) / Math.max(1, fontScale) < 680;
   const wasCompact = useRef(compact);
   useEffect(() => {
@@ -169,7 +176,7 @@ export function SettingsLayout({ panels }: { panels: Record<Item["id"], ReactNod
       >
         {compact ? (
           <View style={{ paddingBottom: 16 }}>
-            <ScreenHeader title="Settings" />
+            <ScreenHeader backToMore title="Settings" />
             <View style={{ paddingHorizontal: space.screenX }}>
               <ChoiceMenu
                 field
@@ -177,7 +184,7 @@ export function SettingsLayout({ panels }: { panels: Record<Item["id"], ReactNod
                 accessibilityLabel={`Settings section, ${selected.label}`}
                 groups={groups.map((group) => ({
                   title: group.title,
-                  options: group.items.map((item) => ({
+                  options: group.items.filter(visible).map((item) => ({
                     label: item.label,
                     selected: item.id === selected.id,
                     onPress: () => select(item),
@@ -195,9 +202,9 @@ export function SettingsLayout({ panels }: { panels: Record<Item["id"], ReactNod
             contentContainerStyle={{ paddingTop: 16, paddingBottom: 24 }}
             keyboardShouldPersistTaps="handled"
           >
-            <ScreenHeader title="Settings" />
+            <ScreenHeader backToMore title="Settings" />
             <View style={{ paddingHorizontal: 12, paddingTop: 8 }} ref={sidebar}>
-              <SettingsMenu selected={selected} select={select} />
+              <SettingsMenu selected={selected} select={select} visible={visible} />
             </View>
           </ScrollView>
         )}

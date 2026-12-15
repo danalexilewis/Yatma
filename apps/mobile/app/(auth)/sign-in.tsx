@@ -1,6 +1,6 @@
 import { useSignIn, useSignUp } from "@clerk/expo";
 import { useSignInWithApple } from "@clerk/expo/apple";
-import { useRouter } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
 import { useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
@@ -18,6 +18,8 @@ export default function SignInScreen() {
   const cloud = usePersonalCloud();
   const hasClerk = Boolean(resolveClerkPublishableKey());
 
+  if (!hasClerk) return <Redirect href="/settings?section=account" />;
+
   function close() {
     if (router.canGoBack()) router.back();
     else router.replace("/(tabs)");
@@ -32,7 +34,7 @@ export default function SignInScreen() {
             aria-level={1}
             style={[styles.title, { color: colors.ink, fontSize: type.title }]}
           >
-            {hasClerk && !cloud ? "Sign in to Yatma" : "Account settings"}
+            {!cloud ? "Sign in to Yatma" : "Account settings"}
           </Text>
           <IconButton
             name="close-outline"
@@ -49,17 +51,7 @@ export default function SignInScreen() {
               Clerk handles your Yatma sign-in. Yatma doesn’t host your tasks, conversations or
               files. Tasks created while signed out stay separate on this device.
             </Text>
-            <Text style={[styles.body, { color: colors.muted }]}>
-              Your task files stay on this device. Hosted agent connections are unavailable in this build.
-            </Text>
-            {hasClerk ? (
-              <ClerkSignIn />
-            ) : (
-              <Text style={{ color: colors.muted }}>
-                Sign-in isn’t available in this build. You can still use tasks and focus mode
-                locally.
-              </Text>
-            )}
+            <ClerkSignIn />
             <CloudflareNote />
           </>
         )}

@@ -1,3 +1,4 @@
+import { completionCancelled } from "../../application/completionTime";
 import {
   addCalendarDays,
   isCalendarDate,
@@ -18,6 +19,7 @@ import {
   type MorningReviewAction,
 } from "../../application/morningReview";
 import { useMorningReviewClock } from "../../application/morningReviewClock";
+import { useSyncStatus } from "../../state/syncStatusAtom";
 import { getSyncEngine } from "../../sync/engine";
 import { useTheme } from "../../theme/theme";
 import { IconButton } from "../../ui/IconButton";
@@ -56,6 +58,7 @@ export function useTodayReview() {
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const dictation = useDictation();
+  const connected = useSyncStatus() === "connected" && !!getSyncEngine();
   const pathname = usePathname();
   const cancel = useRef(dictation.cancelRecording);
   cancel.current = dictation.cancelRecording;
@@ -107,6 +110,7 @@ export function useTodayReview() {
       await action();
       setStatus(message);
     } catch (cause) {
+      if (cause === completionCancelled) return;
       setError(
         cause instanceof Error ? cause.message : "The change could not be saved. Try again.",
       );
@@ -400,15 +404,17 @@ export function useTodayReview() {
                 borderRadius: radius.control,
               }}
             />
-            <IconButton
-              name={dictation.recording ? "stop-circle-outline" : "mic-outline"}
-              accessibilityLabel={dictation.recording ? "Stop recording" : "Record review"}
-              tooltip="Record with connected transcription"
-              style={{ minWidth: 48, minHeight: 48, backgroundColor: colors.pineSoft }}
-              color={colors.pine}
-              disabled={dictation.transcribing || busy}
-              onPress={() => void onMic()}
-            />
+            {connected ? (
+              <IconButton
+                name={dictation.recording ? "stop-circle-outline" : "mic-outline"}
+                accessibilityLabel={dictation.recording ? "Stop recording" : "Record review"}
+                tooltip="Record with connected transcription"
+                style={{ minWidth: 48, minHeight: 48, backgroundColor: colors.pineSoft }}
+                color={colors.pine}
+                disabled={dictation.transcribing || busy}
+                onPress={() => void onMic()}
+              />
+            ) : null}
           </View>
           {voiceBusy ? (
             <View style={{ flexDirection: "row", gap: 8, alignItems: "center", flexWrap: "wrap" }}>

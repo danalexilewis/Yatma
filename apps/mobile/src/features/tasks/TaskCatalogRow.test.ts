@@ -83,11 +83,42 @@ async function press(element: Element) {
 }
 
 describe("task catalog rows", () => {
+  it.each([true, false])("only exposes selection in Select mode (compact %s)", async (compact) => {
+    async function render(selecting: boolean) {
+      await act(async () =>
+        root.render(
+          createElement(TaskCatalogRow, {
+            compact,
+            selecting,
+            task,
+            selected: false,
+            busy: false,
+            todayDate: "2026-11-11",
+            scheduling: false,
+            onToggleSelect,
+            onOpen,
+            onSchedule,
+          }),
+        ),
+      );
+    }
+    await render(false);
+    expect(container.querySelector('[aria-label="Select Plan the day"]')).toBeNull();
+    expect(control(`Complete ${task.title}`)).toBeTruthy();
+    await render(true);
+    await press(control(`Select ${task.title}`));
+    expect(onToggleSelect).toHaveBeenCalledOnce();
+    expect(setStatus).not.toHaveBeenCalled();
+    expect(onOpen).not.toHaveBeenCalled();
+    expect(onSchedule).not.toHaveBeenCalled();
+  });
+
   it("keeps Select and Complete separate, and completing does not change the selection", async () => {
     await act(async () =>
       root.render(
         createElement(TaskCatalogRow, {
           compact: false,
+          selecting: true,
           task,
           selected: true,
           busy: false,

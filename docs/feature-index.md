@@ -16,12 +16,12 @@ Audited 2026-12-15 against the [working snapshot](#run-records). The original in
 
 ## Summary
 
-**24 of 72 rows have a passing end-to-end journey.** All 24 passes are on web. Four rows have automation awaiting an environment. The other 44 have no qualifying journey. Every row has some focused coverage, but six cover only part of the behavior. Documentation exists for every row, with 25 still missing a limitation or a reproducible check. Scores remain provisional until the required release gates pass.
+**23 of 72 rows have a passing end-to-end journey.** All 23 passes are on web. Four rows have automation awaiting an environment. The other 45 have no qualifying journey. Every row has some focused coverage, but six cover only part of the behavior. Documentation exists for every row, with 25 still missing a limitation or a reproducible check. Scores remain provisional until the required release gates pass.
 
 
 | IDs | Rows | I0 | I15 | I30 | I50 | No E2E | No focused | Neither | No docs | Unknown | Failed | Blocked | E2E passed |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 50 | 72 | 0 | 0 | 49 | 23 | 44 | 0 | 0 | 0 | 0 | 0 | 42 | 24 |
+| 50 | 72 | 0 | 0 | 49 | 23 | 45 | 0 | 0 | 0 | 0 | 0 | 43 | 23 |
 
 All counts except IDs use scored rows. [Rubric v1](plans/feature-audit.md#proposed-scoring-v1) adds implementation (I), focused (F), end-to-end (E) and documentation (D) out of 100. I30 has a reachable path with gaps. I50 has the required wiring including recovery. F5 covers part, F10 a main path and F15 a main path plus an edge. E5 is runnable without a pass, E15 a passing main journey and E25 all required journeys. D5 describes usage and D10 adds limits and checks. Zero means no qualifying evidence found. A blocked gate can coexist with passing focused assertions.
 
@@ -86,7 +86,7 @@ Shared covers a common client path where neither web nor native has qualifying j
 | [PROJECT-001](#project-001) | Create, scope and archive projects | Web | 30 | 10 | 15 | 10 | 65 | Partial | B1 | T07 verify target dates, bookmarks and unarchive |
 | [REVIEW-001](#review-001) | Review and choose work offline | Shared | 30 | 15 | 0 | 10 | 55 | Partial | — | T17 select, dismiss and undo a real intake item |
 | [SETTINGS-003](#settings-003) | Author and remove saved skills | Web | 30 | 15 | 15 | 10 | 70 | Partial | B1 | T15 invoke and undo a saved skill |
-| [SETTINGS-008](#settings-008) | Persist automatic dictation sending | Web | 50 | 15 | 15 | 5 | 85 | Partial | B1 | T16 check a real transcript in both modes |
+| [SETTINGS-008](#settings-008) | Persist automatic dictation sending | Web | 50 | 15 | 0 | 5 | 70 | Blocked | — | T16 check persistence with connected transcription |
 | [SETTINGS-002](#settings-002) | Manage a local development key | Web | 50 | 15 | 15 | 10 | 90 | Partial | B1 | T15 confirm the new key reaches the provider |
 | [SETTINGS-004](#settings-004) | Persist theme and accent | Web | 50 | 15 | 15 | 10 | 90 | Partial | B1 | T18 check system appearance and accent switching |
 | [SETTINGS-005](#settings-005) | Export the local event journal | Web | 50 | 15 | 15 | 10 | 90 | Partial | B1 | T18 inspect a signed-in export at its destination |
@@ -117,6 +117,8 @@ The [private-alpha scenario](plans/private-alpha.md#integrated-acceptance-scenar
 | 10 | Retry, storage rollback and pending deletion have fixture coverage. No isolated Clerk, Gmail, R2 or usage-cap environment was supplied. | T13, T17–T18 verify callback fencing, external cleanup, retained isolation and retry on disposable staging only. |
 
 ## Run records
+
+The [16 December UX checks](plans/ios-ux-review.md#implementation-ledger) cover the local TestFlight configuration. The dictation row now requires a connected test environment. The disconnected settings journey verifies that unavailable actions are hidden.
 
 2026-12-15, macOS 26.7.3, Node 24.24.0, pnpm 11.10.0. Base `11b9382e838b86c3f17861e4fb3ae8f723f62409`. BASE ran on a clean archive. F1 and B1 refer to a separate local source snapshot including concurrent thread, Today, Focus, reduced-motion and workspace changes. No pass transfers automatically to a later edit. Source SHA-256 `cf42bba0829e2076730fcac4972f024551f400a2796438c06bcc978de547d10f` covers sorted repository-relative paths, a NUL and the raw SHA-256 of each file in apps, packages, e2e and the root package, lockfile, workspace, Vite and Playwright configs. Ignored files are excluded. The results here are the retained local record. No screenshots containing private data were published.
 
@@ -197,7 +199,7 @@ Each Expo route and contract module has a primary owner below. Layout and redire
 
 Sign in, isolate and sign out · [auth.ts](../apps/worker/src/auth.ts) · [Pairing](../apps/mobile/src/features/auth/AuthProvider.tsx) · [Guide](development/cloudflare-images.md#connect-your-workspace)
 
-The unit test [keeps the code out of the deployment link and reuses it when pairing is retried](../apps/mobile/src/features/auth/CloudSetup.test.ts) with a mocked client. The web test [local storage welcome and account settings remain available](../e2e/web/cloud-setup.spec.ts) covers local deferral. Neither establishes live Clerk sign-in or deployed Worker access. See the [release checklist](development/app-store-release.md).
+The unit test [keeps the code out of the deployment link and reuses it when pairing is retried](../apps/mobile/src/features/auth/CloudSetup.test.ts) with a mocked client. The web test [plan locally or go directly to AI chat setup](../e2e/web/cloud-setup.spec.ts) covers the disconnected fallback. Neither establishes live Clerk sign-in or deployed Worker access. See the [release checklist](development/app-store-release.md).
 
 F1 · [rejects test-token outside STAGE=dev](../apps/worker/src/auth.test.ts) · [isolates each account workspace and retains its data when switching](../apps/mobile/src/db/database.test.ts)
 
@@ -321,7 +323,7 @@ B1 · [resizing preserves drafts and adapts workspace navigation](../e2e/web/wor
 
 The [web focus styles](../apps/mobile/src/ui/WorkspaceFocus.web.tsx) let page titles receive focus quietly. Keyboard indicators follow the visible control inside larger touch targets. Run `pnpm storyboard keyboard-focus.spec.ts` for [page entry keeps focus on the title or the rounded field](../e2e/web/keyboard-focus.spec.ts). The same spec checks that [modal keyboard focus wraps inside the visible panel](../e2e/web/keyboard-focus.spec.ts) and that [editing review minutes keeps the error visible and returns to Edit](../e2e/web/keyboard-focus.spec.ts).
 
-Home opens Today with tasks, activities and breaks. Morning review edits tasks inline in the same plan. See the [Home guide](product.md#home-and-morning-review) and [delivery evidence](plans/morning-review.md#implementation-evidence).
+Home opens Today with tasks, activities and breaks. The phone journey [first task goes from Today to Focus and completes without invented minutes](../e2e/web/workspace-navigation.spec.ts) checks cancellation and reload as well. Morning review edits tasks inline in the same plan. See the [Home guide](product.md#home-and-morning-review) and [delivery evidence](plans/morning-review.md#implementation-evidence).
 
 ### PAGE-001
 
@@ -465,7 +467,7 @@ Persist automatic dictation sending · [autoSendPreference.ts](../apps/mobile/sr
 
 F1 · [loads dictation auto-send and retains the saved value on write failure](../apps/mobile/src/features/settings/SettingsScreen.test.ts)
 
-B1 · [dictation auto-send is opt-in and survives reload](../e2e/web/local.spec.ts)
+The test [local settings hide dictation even after opening an old link](../e2e/web/local.spec.ts) verifies the disconnected fallback. A connected transcript and reload are still required to verify auto-send.
 
 ### SYNC-001
 

@@ -43,7 +43,6 @@ import {
   planUndo,
   planUpdate,
   sortTasksByPosition,
-  taskTimingSummary,
 } from "@yatma/core";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -384,15 +383,6 @@ export const applyChanges = Effect.fn("AgentTools.applyChanges")(function* (
         continue;
       }
       const plannedUpdate = result.success;
-      if (
-        plannedUpdate.set.status === "done" &&
-        plannedUpdate.next.actualMinutes == null &&
-        taskTimingSummary(tasks).remaining > 0
-      ) {
-        return fail(
-          `Training mode requires actualMinutes for ${taskId}. Ask the person for total minutes worked before retrying this batch.`,
-        );
-      }
       const current = tasks.find((task) => task.id === taskId)!;
       const set = plannedUpdate.set as Record<string, unknown>;
       const updated: Event = {

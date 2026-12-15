@@ -229,7 +229,7 @@ export function TodayEntryRow(props: {
             onLongPress={disabled ? undefined : props.drag}
             disabled={props.dragging}
             onPress={openDetails}
-            style={styles.copy}
+            style={[styles.copy, task && { marginLeft: 10 }]}
           >
             <Text
               {...focus.label}
@@ -322,8 +322,9 @@ export function TodayEntryRow(props: {
               <Text style={{ color: theme.colors.muted }}>
                 {title} · {entry.allocationMinutes} min
               </Text>
-              <Action label="Keep in Today" onPress={() => setRemoving(false)} />
+              <Action tone="quiet" label="Keep in Today" onPress={() => setRemoving(false)} />
               <Action
+                tone="danger"
                 label={removeLabel}
                 disabled={disabled || time.running || remote}
                 onPress={() => {

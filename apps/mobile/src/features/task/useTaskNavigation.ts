@@ -27,7 +27,7 @@ export function useTaskNavigation() {
   }
   function closeTask() {
     if (router.canGoBack()) router.back();
-    else router.replace("/");
+    else router.replace("/tasks");
   }
   function openProject(projectId: string) {
     originFocus = null;

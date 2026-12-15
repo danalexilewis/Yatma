@@ -56,7 +56,7 @@ export function RoutinesScreen() {
   }
   return (
     <Screen>
-      <ScreenHeader title="Routines" />
+      <ScreenHeader backToMore title="Routines" />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: 16, maxWidth: 760, width: "100%", alignSelf: "center" }}

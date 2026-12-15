@@ -5,6 +5,7 @@ import {
 } from "@yatma/core";
 import { useState } from "react";
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import { copyDeliverableBody, shareDeliverableFile } from "./deliverableActions";
 import { parseMessageParts } from "./messageParts";
@@ -155,16 +156,20 @@ function DeliverableReader(props: {
   const theme = useTheme();
   return (
     <Modal visible={props.open} animationType="slide" onRequestClose={props.onClose}>
-      <View style={[styles.reader, { backgroundColor: theme.colors.canvas }]}>
+      <SafeAreaView style={[styles.reader, { backgroundColor: theme.colors.canvas }]}>
         <View style={styles.readerHeader}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text
               accessibilityRole="header"
+              numberOfLines={2}
               style={{ color: theme.colors.ink, fontSize: 22, fontWeight: "700" }}
             >
               {props.deliverable.title}
             </Text>
-            <Text style={{ color: theme.colors.muted, fontSize: theme.type.meta, marginTop: 2 }}>
+            <Text
+              numberOfLines={1}
+              style={{ color: theme.colors.muted, fontSize: theme.type.meta, marginTop: 2 }}
+            >
               {props.deliverable.filename}
             </Text>
           </View>
@@ -185,7 +190,7 @@ function DeliverableReader(props: {
           <Action label={Platform.OS === "web" ? "Download" : "Share"} onPress={props.onShare} />
           <Action label={props.copied ? "Copied" : "Copy"} onPress={props.onCopy} primary />
         </View>
-      </View>
+      </SafeAreaView>
     </Modal>
   );
 }

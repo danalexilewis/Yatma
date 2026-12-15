@@ -7,6 +7,8 @@ import { ImageUploadButton } from "./ImageUploadButton";
 
 const harness = vi.hoisted(() => ({
   accountId: "account-one",
+  connected: true,
+  engine: { client: { getImageSettings: vi.fn() } },
   pick: vi.fn(),
   upload: vi.fn(),
 }));
@@ -16,6 +18,13 @@ vi.mock("../../state/atoms", () => ({
   useAppStore: () => ({ state: { accountId: harness.accountId } }),
 }));
 vi.mock("../../sync/imageClient", () => ({ uploadStoredImage: harness.upload }));
+vi.mock("../../state/syncStatusAtom", () => ({
+  useSyncStatus: () => (harness.connected ? "connected" : "idle"),
+}));
+vi.mock("../../sync/engine", () => ({
+  getSyncEngine: () => (harness.connected ? harness.engine : null),
+}));
+
 let root: Root;
 let container: HTMLDivElement;
 const onUploaded = vi.fn();
@@ -23,6 +32,8 @@ const png = btoa(String.fromCharCode(137, 80, 78, 71, 13, 10, 26, 10));
 
 beforeEach(() => {
   vi.resetAllMocks();
+  harness.connected = true;
+  harness.engine.client.getImageSettings.mockResolvedValue({ private: true });
   harness.accountId = "account-one";
   harness.pick.mockResolvedValue({
     canceled: false,
@@ -51,6 +62,22 @@ async function choose() {
 }
 
 describe("image selection", () => {
+  it("opens the picker only when private image storage is available", async () => {
+    harness.connected = false;
+    await render();
+    expect(container.textContent).toBe("");
+    harness.connected = true;
+    await render();
+    harness.engine.client.getImageSettings.mockRejectedValueOnce(Error("Storage unavailable"));
+    await choose();
+    expect(harness.pick).not.toHaveBeenCalled();
+    expect(container.textContent).toContain("Storage unavailable");
+    harness.pick.mockResolvedValueOnce({ canceled: true });
+    await choose();
+    expect(harness.pick).toHaveBeenCalledTimes(1);
+    expect(onUploaded).not.toHaveBeenCalled();
+  });
+
   it("attaches the stable URL only after upload, using the actual image bytes", async () => {
     await render();
     await choose();

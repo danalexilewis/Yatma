@@ -77,7 +77,7 @@ describe("offline daily-stack convergence through the shared planner", () => {
     const initial = seed(false);
     const commands: readonly BatchCommand[] = [
       { type: "day.ensure", date: "2026-11-10", timezone: "Pacific/Auckland" },
-      { type: "day.assemble", dayId },
+      { type: "day.assemble", dayId, templateId: "admin" },
     ];
     const left = apply(initial, commands, actorA, "2026-11-10T01:00:00.000Z");
     const right = apply(initial, commands, actorB, "2026-11-10T01:00:00.000Z");

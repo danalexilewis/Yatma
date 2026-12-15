@@ -1,6 +1,6 @@
 import { expect, test, type Locator } from "@playwright/test";
 import { storyboard } from "./storyboard";
-import { scheduleToday } from "./task-rows";
+import { addAdminOpening, scheduleToday } from "./task-rows";
 
 async function expectFramedField(field: Locator, radius: number) {
   await expect(field).toBeFocused();
@@ -67,6 +67,7 @@ test(
 test("clicking a checkbox dismisses its tooltip until keyboard focus returns", async ({ page }) => {
   await page.clock.install();
   await page.goto("/tasks");
+  await page.getByRole("button", { name: "Select", exact: true }).click();
   const select = page.getByRole("checkbox", { name: "Select Welcome to Yatma" });
   const mark = select.locator('[data-focus="mark"]');
   const tooltip = page.getByRole("tooltip");
@@ -92,10 +93,7 @@ test("Tab follows the visible task controls and Escape returns to the title", as
   await expect(search.locator("..")).toHaveCSS("outline-style", "none");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Sort: Priority" })).toBeFocused();
-  for (const [name, radius] of [
-    ["Select Welcome to Yatma", "4px"],
-    ["Complete Welcome to Yatma", "999px"],
-  ] as const) {
+  for (const [name, radius] of [["Complete Welcome to Yatma", "999px"]] as const) {
     await page.keyboard.press("Tab");
     const check = page.getByRole("checkbox", { name });
     await expect(check).toBeFocused();
@@ -126,6 +124,7 @@ test("modal keyboard focus wraps inside the visible panel", async ({ page }) => 
   await page.goto("/today");
   const open = page.getByLabel("Remove Mindfulness from today");
   await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeFocused();
+  await addAdminOpening(page);
   await open.press("Enter");
   const remove = page.getByRole("button", { name: "Remove activity", exact: true });
   const keep = page.getByRole("button", { name: "Keep in Today" });
@@ -237,8 +236,10 @@ test("navigation enters the selected screen and skips inactive tabs", async ({ p
   );
   await nav.getByRole("link", { name: "Today" }).click();
   await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeFocused();
+  const addTask = page.getByRole("button", { name: "Add task", exact: true });
+  await expect(addTask).toBeEnabled();
   await page.keyboard.press("Tab");
-  await expect(page.getByLabel("Open focus mode", { exact: true })).toBeFocused();
+  await expect(addTask).toBeFocused();
   await nav.getByRole("link", { name: "Settings" }).click();
   await expect(
     page.locator('[data-workspace-title="true"]').filter({ hasText: /^Settings$/ }),
@@ -255,11 +256,14 @@ test("navigation enters the selected screen and skips inactive tabs", async ({ p
   await nav.getByRole("link", { name: "Cogsworth" }).click();
   const composer = page.getByLabel("Message Cogsworth");
   await expect(composer).toBeFocused();
-  await page.keyboard.press("Tab");
+  await composer.fill("A draft");
   const mic = page.getByRole("button", { name: "Dictate", exact: true });
-  await expect(mic).toBeFocused();
-  await expect(mic).toHaveCSS("border-radius", "999px");
-  await expect(mic).toHaveCSS("outline-style", "solid");
+  await expect(mic).toHaveCount(0);
+  const send = page.getByRole("button", { name: "Send", exact: true });
+  await expect(send).toBeEnabled();
+  await page.keyboard.press("Tab");
+  await expect(send).toBeFocused();
+  await expect(send).toHaveCSS("outline-style", "solid");
   await expect(composer.locator("..")).toHaveCSS("outline-style", "none");
   await nav.getByLabel("Collapse desktop menu").click();
   const home = nav.getByRole("link", { name: "Home", exact: true });
@@ -373,8 +377,10 @@ test("command suggestions release Tab after completion and allow reverse navigat
   await composer.fill("/li");
   await page.keyboard.press("Tab");
   await expect(composer).toHaveValue("/list");
+  const send = page.getByLabel("Send", { exact: true });
+  await expect(send).toBeEnabled();
   await page.keyboard.press("Tab");
-  await expect(page.getByLabel("Dictate", { exact: true })).toBeFocused();
+  await expect(send).toBeFocused();
   await composer.fill("/se");
   await page.keyboard.press("Shift+Tab");
   await expect(composer).not.toBeFocused();

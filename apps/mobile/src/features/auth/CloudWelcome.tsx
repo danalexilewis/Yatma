@@ -4,14 +4,15 @@ import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { getSyncMeta, setSyncMeta } from "../../db/database";
-import { useTheme } from "../../theme/theme";
+import { useAssistantName, useTheme } from "../../theme/theme";
 import { radius } from "../../ui/geometry";
 import { usePersonalCloud } from "./workspaceContext";
 
 const dismissedKey = "preference.cloudWelcomeDismissed";
 
 /** An invitation in the empty conversation, never a message in the synced journal. */
-export function CloudWelcome() {
+export function CloudWelcome({ planning }: { planning?: boolean }) {
+  const assistantName = useAssistantName();
   const { colors, type } = useTheme();
   const cloud = usePersonalCloud();
   const [visible, setVisible] = useState(false);
@@ -40,35 +41,39 @@ export function CloudWelcome() {
     }
   }
 
-  if (!visible || cloud?.origin || cloud?.loading) return null;
+  if (!planning && (!visible || cloud?.origin || cloud?.loading)) return null;
 
   return (
     <View style={[styles.welcome, { backgroundColor: colors.pineSoft }]}>
       <View style={styles.heading}>
-        <Ionicons name="cloud-outline" size={26} color={colors.pine} />
+        <Ionicons name="calendar-outline" size={26} color={colors.pine} />
         <Text accessibilityRole="header" style={[styles.title, { color: colors.ink }]}>
-          Your tasks live on this device
+          {planning ? "Plan your day" : "Your tasks live on this device"}
         </Text>
       </View>
       <Text style={{ color: colors.ink, fontSize: type.row, lineHeight: 23 }}>
-        Yatma saves your tasks as Markdown in your workspace folder.
-      </Text>
-      <Text style={{ color: colors.ink, fontSize: type.row, lineHeight: 23 }}>
-        Hosted agent connections are unavailable during the storage upgrade.
+        {planning
+          ? `Pick tasks yourself, or set up AI chat to plan with ${assistantName}.`
+          : "Yatma saves your tasks as Markdown in your workspace folder. Choose which tasks to work on today."}
       </Text>
       <View style={styles.actions}>
-        <Link href="/(auth)/sign-in" asChild>
+        <Link href="/today?pick=1" asChild>
           <Pressable style={{ ...styles.button, backgroundColor: colors.pine }}>
-            <Text style={{ color: colors.onPine, fontWeight: "600" }}>Account settings</Text>
+            <Text style={{ color: colors.onPine, fontWeight: "600" }}>Pick tasks</Text>
           </Pressable>
         </Link>
-        <Pressable accessibilityRole="button" onPress={dismiss} style={styles.button}>
-          <Text style={{ color: colors.ink, fontWeight: "600" }}>Maybe later</Text>
-        </Pressable>
+        {planning ? (
+          <Link href="/settings?section=ai-chat" asChild>
+            <Pressable style={styles.button}>
+              <Text style={{ color: colors.ink, fontWeight: "600" }}>Set up AI chat</Text>
+            </Pressable>
+          </Link>
+        ) : (
+          <Pressable accessibilityRole="button" onPress={dismiss} style={styles.button}>
+            <Text style={{ color: colors.ink, fontWeight: "600" }}>Maybe later</Text>
+          </Pressable>
+        )}
       </View>
-      <Text style={{ color: colors.muted, lineHeight: 20 }}>
-        You can use tasks and focus mode locally.
-      </Text>
       {error && (
         <Text accessibilityRole="alert" style={{ color: colors.danger }}>
           Couldn’t save your choice. You can still use your tasks.

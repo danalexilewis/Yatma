@@ -63,6 +63,7 @@ export function ContactsScreen() {
   return (
     <Screen scroll contentStyle={styles.body}>
       <ScreenHeader
+        backToMore
         title="Contacts"
         trailing={<Action label="New contact" selected onPress={add} />}
       />

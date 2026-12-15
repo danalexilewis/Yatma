@@ -1,4 +1,3 @@
-import { TRAINING_TASKS } from "@yatma/core";
 import { useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -39,13 +38,16 @@ function TimeReportDialog(props: {
 }) {
   const { colors, touch } = useTheme();
   const [values, setValues] = useState<Record<string, string>>({});
-  const { tasks, reported } = props.request;
+  const { tasks } = props.request;
   const reports = tasks.map(({ task, updatedAt }) => ({
     taskId: task.id,
     updatedAt,
-    minutes: Number(values[task.id]?.replace(",", ".")),
+    minutes: values[task.id]?.trim() ? Number(values[task.id]?.replace(",", ".")) : null,
   }));
-  const valid = reports.every(({ minutes }) => Number.isFinite(minutes) && minutes > 0);
+  const empty = reports.every(({ minutes }) => minutes === null);
+  const valid =
+    !empty &&
+    reports.every(({ minutes }) => minutes === null || (Number.isFinite(minutes) && minutes > 0));
   return (
     <Modal transparent visible onRequestClose={props.onCancel}>
       <KeyboardAvoidingView
@@ -69,21 +71,18 @@ function TimeReportDialog(props: {
             gap: 12,
           }}
         >
-          <Text style={{ color: colors.pine, fontWeight: "600" }}>
-            Training mode · {reported} of {TRAINING_TASKS} tasks
-          </Text>
-          <Text role="heading" style={{ color: colors.ink, fontSize: 23, fontWeight: "600" }}>
-            How long did it take?
-          </Text>
-          <Text style={{ color: colors.muted, lineHeight: 20 }}>
-            Enter total minutes worked, including earlier days. After {TRAINING_TASKS} tasks,
-            reporting is optional.
-          </Text>
           <ScrollView
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ gap: 16, padding: 5 }}
+            contentContainerStyle={{ gap: 12, padding: 5 }}
           >
-            {tasks.map(({ task, trackedSeconds }, index) => (
+            <Text role="heading" style={{ color: colors.ink, fontSize: 23, fontWeight: "600" }}>
+              How long did it take?
+            </Text>
+            <Text style={{ color: colors.muted, lineHeight: 20 }}>
+              Logging time is optional. Enter total minutes worked, including earlier days.
+              {tasks.length > 1 ? " Leave any unknown times blank." : ""}
+            </Text>
+            {tasks.map(({ task, trackedSeconds }) => (
               <View key={task.id} style={{ gap: 6 }}>
                 <Text style={{ color: colors.ink, fontSize: 17, fontWeight: "500" }}>
                   {task.title}
@@ -99,7 +98,6 @@ function TimeReportDialog(props: {
                   </Text>
                 ) : null}
                 <TextInput
-                  autoFocus={index === 0}
                   accessibilityLabel={`Actual minutes for ${task.title}`}
                   value={values[task.id] ?? ""}
                   keyboardType="decimal-pad"
@@ -123,33 +121,59 @@ function TimeReportDialog(props: {
                 />
               </View>
             ))}
-          </ScrollView>
-          <View
-            style={{ flexDirection: "row", justifyContent: "flex-end", flexWrap: "wrap", gap: 12 }}
-          >
-            <Pressable
-              accessibilityRole="button"
-              onPress={props.onCancel}
-              style={{ minHeight: touch, justifyContent: "center", paddingHorizontal: 12 }}
-            >
-              <Text style={{ color: colors.ink }}>Keep open</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              disabled={!valid}
-              onPress={() => props.onSave(reports)}
+            {empty ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => props.onSave(reports)}
+                style={{
+                  minHeight: touch,
+                  justifyContent: "center",
+                  alignItems: "center",
+                  backgroundColor: colors.pineSoft,
+                  borderRadius: radius.control,
+                }}
+              >
+                <Text style={{ color: colors.pine, fontWeight: "600", textAlign: "center" }}>
+                  Complete without logging time
+                </Text>
+              </Pressable>
+            ) : !valid ? (
+              <Text accessibilityRole="alert" style={{ color: colors.danger }}>
+                Enter a positive number of minutes or leave the field blank.
+              </Text>
+            ) : null}
+            <View
               style={{
-                minHeight: touch,
-                paddingHorizontal: 16,
-                justifyContent: "center",
-                backgroundColor: colors.pine,
-                opacity: valid ? 1 : 0.5,
-                borderRadius: radius.control,
+                flexDirection: "row",
+                justifyContent: "flex-end",
+                flexWrap: "wrap",
+                gap: 12,
               }}
             >
-              <Text style={{ color: colors.onPine, fontWeight: "600" }}>Save and complete</Text>
-            </Pressable>
-          </View>
+              <Pressable
+                accessibilityRole="button"
+                onPress={props.onCancel}
+                style={{ minHeight: touch, justifyContent: "center", paddingHorizontal: 12 }}
+              >
+                <Text style={{ color: colors.ink }}>Keep open</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                disabled={!valid}
+                onPress={() => props.onSave(reports)}
+                style={{
+                  minHeight: touch,
+                  paddingHorizontal: 16,
+                  justifyContent: "center",
+                  backgroundColor: colors.pine,
+                  opacity: valid ? 1 : 0.5,
+                  borderRadius: radius.control,
+                }}
+              >
+                <Text style={{ color: colors.onPine, fontWeight: "600" }}>Save and complete</Text>
+              </Pressable>
+            </View>
+          </ScrollView>
         </LiftIn>
       </KeyboardAvoidingView>
     </Modal>

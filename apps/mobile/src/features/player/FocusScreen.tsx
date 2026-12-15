@@ -85,7 +85,8 @@ export function FocusScreen() {
       : null;
 
   function leaveFocus() {
-    router.dismissTo("/today");
+    if (router.canDismiss()) router.dismiss();
+    else router.replace("/today");
   }
   function openEntry(item: DayEntry) {
     if (item.taskId) navigation.openTask(item.taskId);
@@ -138,7 +139,8 @@ export function FocusScreen() {
       if (scenesOpen) {
         event.preventDefault();
         closeScenes();
-      } else if (!editing && !document.querySelector('[role="dialog"]')) leaveFocus();
+      } else if (!editing && !document.querySelector('[role="dialog"], [aria-modal="true"]'))
+        leaveFocus();
     }
     document.addEventListener("keydown", escape);
     return () => document.removeEventListener("keydown", escape);
@@ -440,7 +442,7 @@ export function FocusScreen() {
             >
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Leave focus and open Today"
+                accessibilityLabel="Close Focus"
                 onPress={leaveFocus}
                 style={{
                   minHeight: 44,
@@ -450,9 +452,9 @@ export function FocusScreen() {
                   paddingHorizontal: 8,
                 }}
               >
-                <Ionicons name="chevron-down-outline" size={18} color={theme.colors.ink} />
+                <Ionicons name="close-outline" size={22} color={theme.colors.ink} />
                 <Text style={{ color: theme.colors.ink, fontSize: 16, fontWeight: "600" }}>
-                  Today
+                  Close
                 </Text>
               </Pressable>
               {desktop && openMenu ? (
@@ -617,7 +619,7 @@ export function FocusScreen() {
           >
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Leave focus and open Today"
+              accessibilityLabel="Close Focus"
               onPress={leaveFocus}
               style={{
                 minHeight: 44,
@@ -629,8 +631,8 @@ export function FocusScreen() {
                 borderRadius: radius.control,
               }}
             >
-              <Ionicons name="chevron-down-outline" size={18} color={sceneColors.chromeInk} />
-              <Text style={{ color: sceneColors.chromeInk, fontWeight: "600" }}>Today</Text>
+              <Ionicons name="close-outline" size={22} color={sceneColors.chromeInk} />
+              <Text style={{ color: sceneColors.chromeInk, fontWeight: "600" }}>Close</Text>
             </Pressable>
             <Pressable
               ref={sceneTrigger}
@@ -687,7 +689,9 @@ export function FocusScreen() {
                 justifyContent: "space-between",
               }}
             >
-              <Text style={{ color: theme.colors.ink, fontSize: 18, fontWeight: "600" }}>
+              <Text
+                style={{ color: theme.colors.ink, flexShrink: 1, fontSize: 18, fontWeight: "600" }}
+              >
                 Your ambience
               </Text>
               <Pressable

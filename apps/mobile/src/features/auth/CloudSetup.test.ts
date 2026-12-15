@@ -10,7 +10,11 @@ import { writeClipboard } from "../../ui/clipboard";
 import SignInScreen from "../../../app/(auth)/sign-in";
 
 vi.mock("react-native", () => vi.importActual<typeof import("react-native")>("react-native-web"));
-vi.mock("expo-router", () => ({ Link: "a", useRouter: () => ({}) }));
+vi.mock("expo-router", () => ({
+  Link: "a",
+  Redirect: ({ href }: { href: string }) => href,
+  useRouter: () => ({}),
+}));
 vi.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
 vi.mock("@clerk/expo", () => ({ useSignIn: () => ({}), useSignUp: () => ({}) }));
 vi.mock("@clerk/expo/apple", () => ({ useSignInWithApple: () => ({}) }));
@@ -43,12 +47,12 @@ it("signs in through Yatma regardless of the development server setting", () => 
 
 it("never asks an end user to configure Clerk or rebuild the app", () => {
   const text = setupText("", "");
-  expect(text).toContain("Sign-in isn’t available");
-  expect(text).toContain("Hosted agent connections are unavailable");
+  expect(text).toBe("/settings?section=account");
   expect(text).not.toMatch(/Send code|publishable|terminal|rebuild/i);
 });
 
 it("opens the storage guide only after sign-in", () => {
+  vi.stubEnv("EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY", "pk_test_private");
   vi.stubEnv("EXPO_PUBLIC_WORKER_TEMPLATE_URL", "https://github.com/example/personal");
   const value = {
     owner: "user_a",
@@ -69,6 +73,7 @@ it("keeps the code out of the deployment link and reuses it when pairing is retr
   const template = "https://github.com/example/personal";
   const origin = "https://yatma.example.workers.dev";
   const code = "private-test-code";
+  vi.stubEnv("EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY", "pk_test_private");
   vi.stubEnv("EXPO_PUBLIC_WORKER_TEMPLATE_URL", template);
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.mocked(generateSetupCode).mockResolvedValue(code);

@@ -1,6 +1,5 @@
 import {
   quadrantLabel,
-  TRAINING_TASKS,
   type MorningSuggestion,
   type Task,
   type taskTimingSummary,
@@ -217,8 +216,7 @@ export function DayLoad(props: {
   setBudget: (minutes: number) => void;
 }) {
   const { colors } = useTheme();
-  const { paired, estimatedMinutes, actualMinutes, remaining, reported, totalMinutes } =
-    props.timing;
+  const { paired, estimatedMinutes, actualMinutes, reported, totalMinutes } = props.timing;
   const left = amount(props.budget - props.planned);
   const accent = left < 0 ? colors.danger : colors.pine;
   return (
@@ -241,15 +239,18 @@ export function DayLoad(props: {
           onSave={props.setBudget}
         />
       </View>
-      <TimeBar fraction={props.planned / props.budget} track={colors.wash} fill={accent} height={8} />
+      <TimeBar
+        fraction={props.planned / props.budget}
+        track={colors.wash}
+        fill={accent}
+        height={8}
+      />
       <Text accessibilityLiveRegion="polite" style={{ color: accent, fontWeight: "600" }}>
         {amount(props.planned)} min planned ·{" "}
-        {left === 0 ? "Day full" : left > 0 ? `${left} min left` : `${-left} min over`}
+        {left === 0 ? "Task budget full" : left > 0 ? `${left} min left` : `${-left} min over`}
       </Text>
       <Text style={{ color: colors.muted, lineHeight: 20 }}>
-        {remaining
-          ? `Training mode · ${reported} of ${TRAINING_TASKS} tasks timed. Enter actual minutes when you finish a task.`
-          : "Training complete · Reporting time is optional."}
+        Logging time is optional.
         {paired
           ? `\nFor ${paired} estimated ${paired === 1 ? "task" : "tasks"}, you planned ${amount(estimatedMinutes)} min and reported ${amount(actualMinutes)} min.`
           : reported

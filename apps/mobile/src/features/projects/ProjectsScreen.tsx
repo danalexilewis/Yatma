@@ -53,6 +53,7 @@ export function ProjectsScreen() {
   return (
     <Screen>
       <ScreenHeader
+        backToMore
         title="Projects"
         trailing={
           <IconButton

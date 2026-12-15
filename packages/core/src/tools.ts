@@ -187,7 +187,7 @@ export type ApplyChangeOp = typeof ApplyChangeOp.Type;
 export const ApplyChangesTool = Tool.make("apply_changes", {
   ...shared,
   description:
-    "Apply one batch of project and task operations with one reason. Use estimateMinutes for a forecast. Only use actualMinutes for total time explicitly reported by the person. Never infer actual time from an estimate or a timer. If training requires a report, ask for it before retrying.",
+    "Apply one batch of project and task operations with one reason. Use estimateMinutes for a forecast. Only use actualMinutes for total time explicitly reported by the person. Never infer actual time from an estimate or a timer. Omit actualMinutes when no time was reported.",
   parameters: Schema.Struct({
     reason: Reason,
     ops: Schema.Array(ApplyChangeOp).check(Schema.isMinLength(1)),

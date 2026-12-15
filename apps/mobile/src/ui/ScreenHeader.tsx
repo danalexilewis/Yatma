@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
 
+import { BackButton } from "./BackButton";
 import { workspaceLayout } from "./workspaceLayout";
 import { useTheme } from "../theme/theme";
 
 type ScreenHeaderProps = {
+  readonly backToMore?: boolean;
   readonly tabTitle?: boolean;
   readonly title: string;
   readonly trailing?: ReactNode;
@@ -15,7 +17,9 @@ type ScreenHeaderProps = {
 export function ScreenHeader(props: ScreenHeaderProps) {
   const theme = useTheme();
   const { width, height } = useWindowDimensions();
-  const hidden = props.tabTitle && workspaceLayout(width, height) === "tabs";
+  const tabs = workspaceLayout(width, height) === "tabs";
+  const hidden = props.tabTitle && tabs;
+  const back = props.backToMore && tabs;
 
   return (
     <View
@@ -24,12 +28,14 @@ export function ScreenHeader(props: ScreenHeaderProps) {
         hidden
           ? styles.hidden
           : {
-              paddingHorizontal: theme.space.screenX,
+              paddingRight: theme.space.screenX,
+              paddingLeft: back ? 4 : theme.space.screenX,
               paddingTop: 8,
               paddingBottom: 12,
             },
       ]}
     >
+      {back ? <BackButton parent="/more" label="Back to More" /> : null}
       <View style={styles.textCol}>
         <Text
           role="heading"

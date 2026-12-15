@@ -31,7 +31,7 @@ it("requires confirmation and retains a retry after incomplete deletion", async 
     );
     expect(container.textContent).not.toContain("Delete account");
     vi.mocked(shareEventsJsonl).mockRejectedValueOnce(new Error("blocked"));
-    await press("Export JSONL");
+    await press("Export task history");
     expect(container.textContent).toContain("Export failed");
     await act(async () =>
       root.render(createElement(AccountActions, { signedIn: true, onDeleteAccount, onSignOut })),

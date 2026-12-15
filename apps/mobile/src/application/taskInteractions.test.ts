@@ -1,6 +1,7 @@
 import { DeviceId, TaskId, foldEvents, EventId, type Task } from "@yatma/core";
 import { describe, expect, it } from "vite-plus/test";
 
+import { completionCancelled } from "./completionTime";
 import { createTaskInteractions } from "./taskInteractions";
 
 const taskId = TaskId.make("t_AAAAAAA1");
@@ -59,6 +60,20 @@ describe("account task interactions", () => {
     const reopen = coordinator.setStatus(taskId, "todo");
     commit();
     await reopen;
+    expect(task.status).toBe("todo");
+  });
+
+  it("keeps completion available without an error when the user chooses Keep open", async () => {
+    const task = fixture();
+    const coordinator = createTaskInteractions({
+      readTask: () => task,
+      getGeneration: () => 1,
+      updateTask: async () => {
+        throw completionCancelled;
+      },
+    });
+    expect(await coordinator.setStatus(taskId, "done")).toBe("noop");
+    expect(coordinator.getSnapshot(taskId)).toEqual({ pending: false, error: null });
     expect(task.status).toBe("todo");
   });
 

@@ -1,3 +1,4 @@
+import { completionCancelled } from "./completionTime";
 import { deriveEntryTime, DeviceId, type BatchCommand, type FoldedEntities } from "@yatma/core";
 
 export type ReminderPort = {
@@ -93,6 +94,7 @@ export function createStackPlayerRuntime(deps: {
       if (ownGeneration === deps.generation()) await reconcile();
       return ownGeneration === deps.generation();
     } catch (error) {
+      if (error === completionCancelled) return false;
       if (ownGeneration === deps.generation()) {
         publish({
           error: error instanceof Error ? error.message : "Could not save this change. Try again.",

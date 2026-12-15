@@ -35,6 +35,9 @@ export function TaskToolbar(props: {
   scoped: boolean;
   projects: Project[];
   count: number;
+  selecting: boolean;
+  onSelect: () => void;
+  onDeselectAll: () => void;
   selected: number;
   allSelected: boolean;
   onSelectAll: () => void;
@@ -159,26 +162,27 @@ export function TaskToolbar(props: {
         compact && { paddingRight: 8, gap: 0 },
       ]}
     >
-      <Pressable
-        accessibilityRole="checkbox"
-        accessibilityLabel="Select all visible tasks"
-        accessibilityState={{
-          checked: props.allSelected ? true : props.selected ? "mixed" : false,
-        }}
-        disabled={props.busy || !props.count}
-        onPress={props.allSelected ? props.onClear : props.onSelectAll}
-        style={styles.select}
-        {...(Platform.OS === "web"
-          ? { dataSet: { tooltip: props.allSelected ? "Clear selection" : "Select all" } }
-          : {})}
-      >
-        <SelectionMark checked={props.allSelected ? true : props.selected ? "mixed" : false} />
-      </Pressable>
-      {props.selected ? (
+      {props.selecting ? (
         <>
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityLabel="Select all visible tasks"
+            accessibilityState={{
+              checked: props.allSelected ? true : props.selected ? "mixed" : false,
+            }}
+            disabled={props.busy || !props.count}
+            onPress={props.allSelected ? props.onDeselectAll : props.onSelectAll}
+            style={styles.select}
+            {...(Platform.OS === "web"
+              ? { dataSet: { tooltip: props.allSelected ? "Deselect all" : "Select all" } }
+              : {})}
+          >
+            <SelectionMark checked={props.allSelected ? true : props.selected ? "mixed" : false} />
+          </Pressable>
           <IconButton
             name="close-outline"
             accessibilityLabel="Clear selection"
+            disabled={props.busy}
             onPress={props.onClear}
             size={18}
           />
@@ -186,7 +190,7 @@ export function TaskToolbar(props: {
           <View style={{ flex: 1 }} />
           <ChoiceMenu
             label="Assign project"
-            disabled={props.busy}
+            disabled={props.busy || !props.selected}
             groups={[
               {
                 options: [
@@ -218,6 +222,23 @@ export function TaskToolbar(props: {
         </>
       ) : (
         <>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Select"
+            disabled={props.busy || !props.count}
+            onPress={props.onSelect}
+            style={styles.select}
+          >
+            <Text
+              style={{
+                color: props.busy || !props.count ? theme.colors.muted : theme.colors.pine,
+                fontWeight: "600",
+                fontSize: 13,
+              }}
+            >
+              Select
+            </Text>
+          </Pressable>
           <ChoiceMenu
             label={compact && props.status === "open" ? "Open" : statusLabels[props.status]}
             groups={[
@@ -275,6 +296,7 @@ export function TaskToolbar(props: {
 const styles = StyleSheet.create({
   toolbar: {
     minHeight: 56,
+    flexWrap: "wrap",
     flexDirection: "row",
     alignItems: "center",
     paddingLeft: 16,
@@ -282,7 +304,7 @@ const styles = StyleSheet.create({
     gap: 4,
     borderBottomWidth: stroke.divider,
   },
-  select: { width: 32, minHeight: 44, alignItems: "center", justifyContent: "center" },
+  select: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
   search: {
     width: 180,
     height: 34,

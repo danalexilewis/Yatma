@@ -55,14 +55,14 @@ export async function openFiles(name: string): Promise<WorkspaceFiles> {
 
   const setting = await local.read(folderSetting);
   if (setting === null) return local;
-  const { uri, layout } = readFolderSetting(setting);
+  const { uri, layout, name: folderName } = readFolderSetting(setting);
   const directory = new Directory(uri);
   try {
     if (directory.uri.startsWith("content:") && !directory.exists)
       throw Error("Folder unavailable");
     directory.list();
   } catch {
-    throw Error("Reconnect task folder");
+    throw Error("Reconnect task folder", { cause: folderName });
   }
   return withTaskFolder(local, selectedFolder(directory, layout), layout);
 }

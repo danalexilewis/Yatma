@@ -1,6 +1,8 @@
 import { useEffect, useRef, type ComponentRef } from "react";
 import { Platform, useWindowDimensions, Pressable, StyleSheet, Text, View } from "react-native";
 
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
 import { LiftIn } from "../../src/ui/Motion";
 import { TaskSheet } from "../../src/features/task/TaskSheet";
 import { useTaskNavigation } from "../../src/features/task/useTaskNavigation";
@@ -10,6 +12,7 @@ import { radius } from "../../src/ui/geometry";
 /** Explicit transparent detail overlay on web and native; the originating route stays mounted. */
 export default function TaskRoute() {
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const navigation = useTaskNavigation();
   const theme = useTheme();
   const closeButton = useRef<ComponentRef<typeof View>>(null);
@@ -49,7 +52,17 @@ export default function TaskRoute() {
     return () => document.removeEventListener("keydown", escape);
   });
   return (
-    <View style={[styles.overlay, width < 540 && { paddingHorizontal: 0 }]}>
+    <View
+      style={[
+        styles.overlay,
+        width < 540 && { paddingHorizontal: 0 },
+        Platform.OS !== "web" && {
+          paddingTop: insets.top,
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
+        },
+      ]}
+    >
       <Pressable
         tabIndex={-1}
         style={StyleSheet.absoluteFill}
@@ -86,7 +99,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0, 0, 0, 0.32)",
     alignItems: "center",
     justifyContent: "center",
-    paddingTop: Platform.OS === "web" ? 24 : 44,
+    paddingTop: 24,
     paddingHorizontal: Platform.OS === "web" ? 20 : 0,
     paddingBottom: Platform.OS === "web" ? 24 : 0,
   },

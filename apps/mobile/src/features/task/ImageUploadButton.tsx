@@ -5,6 +5,8 @@ import { Pressable, Text } from "react-native";
 
 import { focus } from "../../ui/focus";
 import { useAppStore } from "../../state/atoms";
+import { useSyncStatus } from "../../state/syncStatusAtom";
+import { getSyncEngine } from "../../sync/engine";
 import { uploadStoredImage } from "../../sync/imageClient";
 import { useTheme } from "../../theme/theme";
 
@@ -15,6 +17,7 @@ export function ImageUploadButton(props: {
 }) {
   const theme = useTheme();
   const { state } = useAppStore();
+  const connected = useSyncStatus() === "connected";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const identity = `${state.accountId ?? "anonymous"}:${props.entityId}`;
@@ -27,12 +30,17 @@ export function ImageUploadButton(props: {
     return () => { identityRef.current = "unmounted"; };
   }, [identity]);
 
+  if (!connected || !getSyncEngine()) return null;
+
   async function chooseImage() {
-    if (busy) return;
+    const engine = getSyncEngine();
+    if (busy || !engine) return;
     const started = identity;
     setBusy(true);
     setError(null);
     try {
+      await engine.client.getImageSettings();
+      if (identityRef.current !== started || getSyncEngine() !== engine) return;
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ["images"],
         allowsEditing: true,
@@ -57,9 +65,9 @@ export function ImageUploadButton(props: {
               : null;
       if (!contentType) throw new Error("Choose a JPEG, PNG, or WebP image.");
       if (bytes.length > IMAGE_MAX_BYTES) throw new Error("Choose an image smaller than 2 MB.");
-      if (identityRef.current !== started) return;
+      if (identityRef.current !== started || getSyncEngine() !== engine) return;
       const url = await uploadStoredImage(bytes, contentType);
-      if (identityRef.current !== started) return;
+      if (identityRef.current !== started || getSyncEngine() !== engine) return;
       await props.onUploaded(url);
     } catch (failure) {
       if (identityRef.current === started)

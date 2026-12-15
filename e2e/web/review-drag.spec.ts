@@ -3,7 +3,7 @@ import { storyboard } from "./storyboard";
 import { scheduleToday } from "./task-rows";
 
 const welcome = "Welcome to Yatma";
-const plan = "Ask Yatma to plan your day";
+const plan = "Pick a task for today";
 
 function button(page: Page, name: string) {
   return page.getByRole("button", { name, exact: true });
@@ -24,7 +24,7 @@ async function start(page: Page, ...tasks: string[]) {
 async function expectFirst(page: Page, title: string) {
   await expect(
     page
-      .getByRole("button", { name: /^Move (Welcome to Yatma|Ask Yatma to plan your day)$/ })
+      .getByRole("button", { name: /^Move (Welcome to Yatma|Pick a task for today)$/ })
       .first(),
   ).toHaveAccessibleName("Move " + title);
 }
@@ -331,6 +331,7 @@ test(
     const addDialog = page.getByRole("dialog", { name: "Add to today" });
     const removeDialog = page.getByRole("dialog", { name: "Remove from today" });
     await storyboard(page, "Plan a day with breaks", async (click) => {
+      await click(button(page, "More options"), "Open stack options", "Break and template actions appear", button(page, "Insert break"));
       await click(button(page, "Insert break"), "Insert a break", "A break joins the plan", rest);
       await click(
         button(page, "Add " + plan + " to today"),

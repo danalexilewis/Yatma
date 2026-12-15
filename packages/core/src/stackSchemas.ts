@@ -205,7 +205,7 @@ export const defaultStackPreferences: StackPreferences = {
   workIntervalMinutes: 120,
   breakMinutes: 5,
   defaultAllocationMinutes: 30,
-  openingTemplateId: "admin",
+  openingTemplateId: null,
   scene: "quiet",
   volume: 0.5,
   muted: true,

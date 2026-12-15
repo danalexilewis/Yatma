@@ -19,8 +19,10 @@ import { usePersonalCloud } from "../auth/workspaceContext";
 import { resolveClerkPublishableKey } from "../auth/cloudConfig";
 import { wipeLocalData } from "../../db/database";
 import { AccountActions } from "./AccountActions";
+import { useSyncStatus } from "../../state/syncStatusAtom";
 import { getSyncEngine } from "../../sync/engine";
 import { getAutoSendDictation, setAutoSendDictation } from "./autoSendPreference";
+import { useGmail } from "../gmail/context";
 import { GmailControls } from "../gmail/GmailControls";
 import { useTheme } from "../../theme/theme";
 import { SettingsLayout } from "./SettingsLayout";
@@ -100,6 +102,9 @@ function SettingsBody(props: {
   const { state } = useAppStore();
   const cloud = usePersonalCloud();
 
+  const gmail = useGmail();
+  const connected = useSyncStatus() === "connected" && !!getSyncEngine();
+
   return (
     <SettingsLayout
       key={state.accountId ?? "personal"}
@@ -117,44 +122,47 @@ function SettingsBody(props: {
             ) : (
               <ModelSettingsPanel />
             )}
-            <UsageSettings />
+            {connected && <UsageSettings />}
           </>
         ),
         "connected-agents": <ConnectedAgentsSettings />,
         skills: <SkillsSettingsPanel />,
-        dictation: <DictationSettings />,
-        gmail: <GmailControls settings />,
+        dictation: connected ? <DictationSettings /> : null,
+        gmail: gmail?.configured || gmail?.mailbox ? <GmailControls settings /> : null,
         storage: (
           <>
             <TaskFolderSettings />
-            <Subsection title="Image storage">
-              <ImageStorageSettingsPanel />
-            </Subsection>
+            {connected && (
+              <Subsection title="Image storage">
+                <ImageStorageSettingsPanel />
+              </Subsection>
+            )}
           </>
         ),
         account: (
           <>
             <View>
               <Text style={{ color: theme.colors.ink, fontSize: theme.type.row }}>
-                {props.email ?? (props.signedIn ? "Signed in" : "Signed out")}
+                {props.email ?? (props.signedIn ? "Signed in" : "Local workspace")}
               </Text>
               {!cloud?.origin ? (
                 <>
                   <Text style={{ color: theme.colors.muted, lineHeight: 21, marginTop: 6 }}>
-                    Your workspace is stored in local files. Hosted agent connections are
-                    unavailable in this build.
+                    Your tasks are saved as Markdown files in your workspace folder.
                   </Text>
-                  <Link
-                    href="/(auth)/sign-in"
-                    style={{
-                      color: theme.colors.pine,
-                      fontWeight: "600",
-                      lineHeight: 20,
-                      paddingVertical: 14,
-                    }}
-                  >
-                    <Text {...focus.label}>Account settings</Text>
-                  </Link>
+                  {resolveClerkPublishableKey() && (
+                    <Link
+                      href="/(auth)/sign-in"
+                      style={{
+                        color: theme.colors.pine,
+                        fontWeight: "600",
+                        lineHeight: 20,
+                        paddingVertical: 14,
+                      }}
+                    >
+                      <Text {...focus.label}>Account settings</Text>
+                    </Link>
+                  )}
                 </>
               ) : (
                 <Text style={{ color: theme.colors.muted, lineHeight: 21, marginTop: 6 }}>
@@ -162,7 +170,7 @@ function SettingsBody(props: {
                 </Text>
               )}
             </View>
-            <ConnectionSettings />
+            {connected && <ConnectionSettings />}
             <AccountActions {...props} />
           </>
         ),
@@ -368,7 +376,7 @@ function ConnectionSettings() {
           {...focus.label}
           style={{ color: theme.colors.ink, fontSize: theme.type.row, fontWeight: "500" }}
         >
-          Ping sync server
+          Check sync connection
         </Text>
       </Pressable>
       {pingError || pingResult ? (

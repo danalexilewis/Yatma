@@ -38,11 +38,19 @@ test(
     const select = page.getByRole("checkbox", { name: "Select Welcome to Yatma", exact: true });
     const complete = page.getByRole("checkbox", { name: "Complete Welcome to Yatma", exact: true });
     const clear = page.getByRole("button", { name: "Clear selection" });
-    await expect(page.getByLabel("Open details: Mindfulness")).toBeVisible();
+    const enter = page.getByRole("button", { name: "Select", exact: true });
+    await expect(page.getByRole("heading", {name: "Today", exact:true})).toBeVisible();
     await storyboard(page, "Select a task without completing it", async (click) => {
       await click(
         page.getByRole("tab", { name: "Tasks", exact: true }),
         "Open Tasks",
+        "Only completion circles are shown",
+        enter,
+        async () => { await expect(select).toHaveCount(0); },
+      );
+      await click(
+        enter,
+        "Enter selection mode",
         "Selection and completion are separate",
         select,
       );
@@ -62,11 +70,13 @@ test(
         },
       );
       await click(clear, "Clear selection", "The task stays open", complete, async () => {
-        await expect(select).not.toBeChecked();
+        await expect(select).toHaveCount(0);
+        await expect(complete).not.toBeChecked();
         await expect(clear).toBeHidden();
       });
     });
     await page.emulateMedia({ reducedMotion: "reduce" });
+    await enter.click();
     await watchMark(select);
     await select.click();
     await expect(select).toBeChecked();

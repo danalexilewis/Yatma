@@ -19,7 +19,7 @@ export function GmailControls({
   const gmail = useGmail();
   const { colors } = useTheme();
   const { state } = useAppStore();
-  if (!gmail || (morning && !gmail.mailbox)) return null;
+  if (!gmail || (!gmail.mailbox && (morning || !gmail.configured))) return null;
   const { mailbox, busy, error, warning, run, rules, configured, time } = gmail;
   const checked = mailbox?.checkedAt
     ? new Date(mailbox.checkedAt).toLocaleString(undefined, {
@@ -107,7 +107,7 @@ export function GmailControls({
               (Platform.OS === "web"
                 ? " Keep this tab open or return to check. Google may ask you to sign in again."
                 : " If your phone delays a check, Yatma catches up when opened.")
-            : "Gmail needs a Google OAuth client ID in this build. You can still set project rules."}
+            : "You can disconnect this saved mailbox. Checking for new mail is unavailable."}
         </Text>
       )}
       {!!error && (
@@ -125,7 +125,7 @@ export function GmailControls({
             onPress={() => void run("connect")}
           />
         ) : null}
-        {mailbox && !!rules && !gmail.needsSignIn ? (
+        {configured && mailbox && !!rules && !gmail.needsSignIn ? (
           <Action label="Check Gmail now" disabled={busy} onPress={() => void run("refresh")} />
         ) : null}
         {mailbox && settings ? (

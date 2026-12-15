@@ -30,6 +30,8 @@ import {
   sendChatTurn,
   stopChatTurn,
 } from "../../sync/chatClient";
+import { getLocalModelSettings } from "../settings/localModelSettings";
+import { useSyncStatus } from "../../state/syncStatusAtom";
 import { getSyncEngine } from "../../sync/engine";
 import { sendLocalDevChatTurn } from "../../sync/localDevChat";
 import { useAssistantName, useTheme } from "../../theme/theme";
@@ -53,6 +55,8 @@ export function ChatDetailScreen() {
   const assistantName = useAssistantName();
   const store = useAppStore();
   const dictation = useDictation();
+  const connected = useSyncStatus() === "connected" && !!getSyncEngine();
+  const [planSetup, setPlanSetup] = useState(false);
   const [draft, setDraft] = useState("");
   const [followRequest, setFollowRequest] = useState(0);
   const [streamTurnId, setStreamTurnId] = useState<string | null>(null);
@@ -88,6 +92,7 @@ export function ChatDetailScreen() {
 
   useEffect(() => {
     localTurn.current?.abort();
+    setPlanSetup(false);
     setStreaming("");
     setStreamTurnId(null);
     setUndoTarget(null);
@@ -197,9 +202,10 @@ export function ChatDetailScreen() {
 
   const focused = useIsFocused();
   useEffect(() => {
+    if (!focused) setPlanSetup(false);
     if (!focused || !store.state.ready || !activity.restored || !consumePlanToday()) return;
     if (busy || activity.locked || !composerSubmit.current) {
-      setError("Finish the current activity or reply, then send /plan-today.");
+      setError("Finish the current activity or reply, then try Plan today again.");
       return;
     }
     void composerSubmit.current(PLAN_TODAY_COMMAND);
@@ -236,6 +242,22 @@ export function ChatDetailScreen() {
   async function onSend(text: string) {
     if (blocked.current || busy) return;
     const accountId = store.state.accountId;
+    if (text.toLowerCase().split(/\s+/, 1)[0] === PLAN_TODAY_COMMAND) {
+      const engine = getSyncEngine();
+      const settings = engine
+        ? await engine.client.getModelSettings().catch(() => null)
+        : accountId
+          ? null
+          : await getLocalModelSettings(null).catch(() => null);
+      if (accountRef.current !== accountId || getSyncEngine() !== engine || blocked.current) return;
+      if (!settings || settings.source === "missing") {
+        setError(null);
+        setPlanSetup(true);
+        setFollowRequest((request) => request + 1);
+        return;
+      }
+    }
+    setPlanSetup(false);
     const messageId = generateShortId("c_");
     const commands: BatchCommand[] = [];
     if (!chat)
@@ -289,7 +311,7 @@ export function ChatDetailScreen() {
           handlers: { onItem },
         });
       } else {
-        setError("Message saved locally. Hosted agent connections are unavailable in this build.");
+        setError("Message saved locally. Connect your workspace to get a reply.");
         return;
       }
     } catch (cause) {
@@ -349,6 +371,7 @@ export function ChatDetailScreen() {
         <ScreenHeader tabTitle title={assistantName} />
       </View>
       <TaskThread
+        planSetup={planSetup && focused}
         reviewAction={
           <ReviewPanel
             key={store.state.accountId ?? "offline"}
@@ -450,7 +473,7 @@ ${text}`
           onMessage={onSend}
           onSearch={setSearchQuery}
           onLocalReply={() => setFollowRequest((request) => request + 1)}
-          onMic={() => void onMic()}
+          onMic={connected || dictation.recording ? () => void onMic() : undefined}
           busy={busy}
           onStop={() => void onStop()}
           tabBarPad

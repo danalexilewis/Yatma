@@ -104,6 +104,10 @@ export function useDictation() {
     function current() {
       return mounted.current && ownGeneration === generation.current;
     }
+    if (!callRpc) {
+      await cancelRecording();
+      return null;
+    }
     if (!lifecycle.isRecording()) {
       preparing.current = true;
       try {
@@ -124,7 +128,6 @@ export function useDictation() {
       uri = recorder.uri;
       if (!current()) return null;
       if (!uri) throw new Error("No audio was saved. Please record again.");
-      if (!callRpc) throw new Error("Connect to the transcription service before dictating.");
       const audio = await readAudio(uri);
       if (!current()) return null;
       if (!audio.audioBase64) throw new Error("The recording was empty. Please try again.");

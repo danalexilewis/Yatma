@@ -15,7 +15,7 @@ export function SelectionMark({ checked }: { checked: boolean | "mixed" }) {
       style={[
         styles.mark,
         {
-          borderColor: checked ? theme.colors.pine : theme.colors.line,
+          borderColor: checked ? theme.colors.pine : theme.colors.muted,
           backgroundColor: checked ? theme.colors.pine : "transparent",
         },
       ]}

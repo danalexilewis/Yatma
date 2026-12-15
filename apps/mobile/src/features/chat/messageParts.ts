@@ -1,5 +1,6 @@
 import { parseReviewReceipt } from "./taskReview.ts";
 import {
+  PLAN_TODAY_COMMAND,
   parsePrioritisationMessage,
   parseRefHref,
   splitAssistantReply,
@@ -201,7 +202,12 @@ export function flattenThreadMessages(messages: readonly ThreadMessage[]): Timel
     const reply =
       entry.message.role === "assistant"
         ? splitAssistantReply(entry.message.text)
-        : { body: entry.message.text, followups: [] as readonly string[] };
+        : {
+            body: entry.message.role === "user" && entry.message.text === PLAN_TODAY_COMMAND
+              ? "Plan my day"
+              : entry.message.text,
+            followups: [] as readonly string[],
+          };
     const prioritise = parsePrioritisationMessage(reply.body);
     const rows: TimelineRow[] = [
       {
