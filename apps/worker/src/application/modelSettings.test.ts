@@ -30,7 +30,7 @@ describe("account model credentials", () => {
       Effect.gen(function* () {
         const settings = service();
         expect((yield* settings.get).source).toBe("server");
-        const status = yield* settings.save({ apiKey: key, model: "anthropic/claude-haiku-4.5" });
+        const status = yield* settings.save({ apiKey: key, model: "upstage/solar-mini-4-5" });
         expect(status).toMatchObject({ source: "personal", canSaveKey: true });
         expect(JSON.stringify(status)).not.toContain(key);
         const sql = yield* SqlClient.SqlClient;
@@ -39,7 +39,7 @@ describe("account model credentials", () => {
         const events = yield* sql<{ count: number }>`SELECT COUNT(*) AS count FROM events`;
         expect(events[0]?.count).toBe(0);
         expect(yield* service().resolve).toEqual({
-          model: "anthropic/claude-haiku-4.5",
+          model: "upstage/solar-mini-4-5",
           openRouterKey: key,
         });
         yield* settings.remove;
@@ -47,6 +47,27 @@ describe("account model credentials", () => {
           model: "openai/gpt-4o-mini",
           openRouterKey: "server-fallback",
         });
+      }),
+    ),
+  );
+
+  it.effect("blocks retired personal and server models without switching keys or providers", () =>
+    withStore(
+      Effect.gen(function* () {
+        const settings = service();
+        yield* settings.save({ apiKey: key, model: "upstage/solar-mini-4-5" });
+        const sql = yield* SqlClient.SqlClient;
+        yield* sql`UPDATE model_settings SET model = 'google/gemini-4-neon'`;
+        expect((yield* settings.get).source).toBe("personal");
+        expect((yield* Effect.flip(settings.resolve)).message).toContain("AI chat");
+        const legacyServer = makeModelSettings({
+          userId: "user-a",
+          encryptionSecret: secret,
+          serverKey: "server",
+          defaultModel: "openrouter/auto",
+        });
+        yield* settings.remove;
+        expect((yield* Effect.flip(legacyServer.resolve)).message).toContain("AI chat");
       }),
     ),
   );

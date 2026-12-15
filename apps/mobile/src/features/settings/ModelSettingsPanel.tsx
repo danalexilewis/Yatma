@@ -1,4 +1,4 @@
-import type { ModelSettings, SaveModelSettings } from '@yatma/core';
+import { DEFAULT_CHAT_MODEL, isOpenRouterModel, type OpenRouterModel, type ModelSettings, type SaveModelSettings } from '@yatma/core';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
@@ -7,12 +7,7 @@ import { useSyncStatus } from '../../state/syncStatusAtom';
 import { getSyncEngine } from '../../sync/engine';
 import { useTheme } from '../../theme/theme';
 import { ChoiceMenu } from '../../ui/ChoiceMenu';
-import {
-	CHAT_MODEL_CHOICES,
-	DEFAULT_CHAT_MODEL,
-	chatModelChoice,
-	chatModelMenuLabel
-} from './chatModels';
+import { CHAT_MODEL_CHOICES } from './chatModels';
 import {
 	getLocalModelSettings,
 	readLocalOpenRouterCredentials,
@@ -40,7 +35,7 @@ export function ModelSettingsPanel() {
 	const connection = useSyncStatus();
 	const [settings, setSettings] = useState<ModelSettings | null>(null);
 	const [apiKey, setApiKey] = useState('');
-	const [model, setModel] = useState(DEFAULT_CHAT_MODEL);
+	const [model, setModel] = useState<string>(DEFAULT_CHAT_MODEL);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [notice, setNotice] = useState<string | null>(null);
@@ -78,7 +73,7 @@ export function ModelSettingsPanel() {
 		};
 	}, [state.accountId, connection]);
 
-	async function chooseModel(nextModel: string) {
+	async function chooseModel(nextModel: OpenRouterModel) {
 		if (busy || nextModel === model) return;
 		if (state.accountId || getSyncEngine()) {
 			setModel(nextModel);
@@ -88,28 +83,24 @@ export function ModelSettingsPanel() {
 		const previous = model;
 		const current = generation.current;
 		setModel(nextModel);
-		const typedKey = apiKey.trim();
-		const stored =
-			typedKey.length >= 16
-				? null
-				: await readLocalOpenRouterCredentials(state.accountId);
-		const key = typedKey.length >= 16 ? typedKey : stored?.apiKey;
-		if (!key || generation.current !== current || getSyncEngine()) return;
+		if (apiKey.trim() || settings?.source !== 'personal') return;
 		setBusy(true);
 		setError(null);
 		setNotice(null);
 		try {
+			const stored = await readLocalOpenRouterCredentials(state.accountId);
+			if (!stored || generation.current !== current || getSyncEngine()) return;
 			const result = await modelSettingsClient(
 				state.accountId
 			).saveModelSettings({
-				apiKey: key,
+				apiKey: stored.apiKey,
 				model: nextModel
 			});
 			if (generation.current !== current) return;
 			setSettings(result);
 			setModel(result.model);
 			setApiKey('');
-			setNotice(`Using ${chatModelChoice(result.model).label} for new chat.`);
+			setNotice('New chat requests will use this model.');
 		} catch {
 			if (generation.current !== current) return;
 			setModel(previous);
@@ -128,12 +119,11 @@ export function ModelSettingsPanel() {
 		setNotice(null);
 		try {
 			const client = modelSettingsClient(state.accountId);
-			const result = remove
-				? await client.removeModelSettings()
-				: await client.saveModelSettings({
-						apiKey: apiKey.trim(),
-						model: model.trim()
-					});
+			let result: ModelSettings;
+			if (remove) result = await client.removeModelSettings();
+			else if (isOpenRouterModel(model)) {
+				result = await client.saveModelSettings({ apiKey: apiKey.trim(), model });
+			} else return;
 			if (generation.current !== current) return;
 			setSettings(result);
 			setModel(result.model);
@@ -158,16 +148,10 @@ export function ModelSettingsPanel() {
 	const engineOn = Boolean(getSyncEngine());
 	const connected = connection === 'connected' && engineOn;
 	const localOnly = !engineOn && state.accountId === null;
-	const selectedModel = chatModelChoice(model);
-	const modelOptions = [
-		...CHAT_MODEL_CHOICES,
-		...(CHAT_MODEL_CHOICES.some((choice) => choice.id === model)
-			? []
-			: [selectedModel])
-	];
+	const selectedModel = CHAT_MODEL_CHOICES.find((choice) => choice.id === model);
 	const canSave =
 		apiKey.trim().length >= 16 &&
-		model.trim().includes('/') &&
+		!!selectedModel &&
 		!busy &&
 		(localOnly || (connected && settings?.canSaveKey === true));
 	const inputStyle = {
@@ -175,7 +159,7 @@ export function ModelSettingsPanel() {
 		borderColor: theme.colors.line,
 		borderWidth: stroke.outline,
 		borderRadius: radius.control,
-		minHeight: 44,
+		minHeight: 48,
 		padding: 10
 	};
 	return (
@@ -184,7 +168,7 @@ export function ModelSettingsPanel() {
 				{localOnly
 					? settings?.source === 'personal'
 						? 'Using an OpenRouter key stored on this device.'
-						: 'Save an OpenRouter key on this device.'
+						: 'Save an OpenRouter key on this device to use Yatma chat.'
 					: !connected
 						? 'Connecting to the Worker to configure AI chat.'
 						: settings?.source === 'personal'
@@ -200,9 +184,10 @@ export function ModelSettingsPanel() {
 					? 'Chat sends your messages, workspace context and requested tool results to OpenRouter. Your key stays out of task files and exports. OpenRouter bills your account.'
 					: 'Your Cloudflare Worker encrypts your key and keeps it out of synced tasks and exports. OpenRouter processes your requests and bills you directly.'}
 			</Text>
+			<Text style={{ color: theme.colors.ink, fontWeight: '600', marginTop: 8 }}>OpenRouter API key</Text>
 			<TextInput
 				accessibilityLabel='OpenRouter API key'
-				placeholder='OpenRouter API key'
+				placeholder='Paste your key'
 				placeholderTextColor={theme.colors.muted}
 				value={apiKey}
 				onChangeText={setApiKey}
@@ -213,16 +198,17 @@ export function ModelSettingsPanel() {
 				editable={!busy}
 				style={inputStyle}
 			/>
+			<Text style={{ color: theme.colors.ink, fontWeight: '600', marginTop: 8 }}>Chat model</Text>
 			<ChoiceMenu
 				field
 				disabled={busy}
 				accessibilityLabel='OpenRouter model'
-				label={selectedModel.label}
+				label={selectedModel?.label ?? 'Choose a model'}
 				groups={[
 					{
 						title: 'Input / output per million tokens',
-						options: modelOptions.map((choice) => ({
-							label: chatModelMenuLabel(choice),
+						options: CHAT_MODEL_CHOICES.map((choice) => ({
+							label: choice.menuLabel,
 							selected: choice.id === model,
 							onPress: () => void chooseModel(choice.id)
 						}))
@@ -230,7 +216,7 @@ export function ModelSettingsPanel() {
 				]}
 			/>
 			<Text style={{ color: theme.colors.muted, fontSize: theme.type.meta }}>
-				{selectedModel.detail}
+				{selectedModel?.detail ?? 'Your previous model is unavailable. Choose a low-cost model to resume chat.'}
 			</Text>
 			{connected && settings && !settings.canSaveKey ? (
 				<Text style={{ color: theme.colors.danger }}>
@@ -246,7 +232,8 @@ export function ModelSettingsPanel() {
 					backgroundColor: theme.colors.pine,
 					borderRadius: radius.control,
 					padding: 12,
-					minHeight: 44,
+					justifyContent: "center",
+					minHeight: 48,
 					opacity: canSave ? 1 : 0.5
 				}}
 			>
@@ -265,7 +252,7 @@ export function ModelSettingsPanel() {
 					accessibilityRole='button'
 					disabled={busy}
 					onPress={() => void update(true)}
-					style={{ minHeight: 44, justifyContent: 'center' }}
+					style={{ minHeight: 48, justifyContent: 'center' }}
 				>
 					<Text style={{ color: theme.colors.danger }}>
 						Remove personal key

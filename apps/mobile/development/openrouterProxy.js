@@ -1,5 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
+const { openRouterRouting } = require('@yatma/core');
 
 const PROXY_PATH = '/_yatma/dev/openrouter/chat/completions';
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
@@ -110,6 +111,24 @@ function withOpenRouterProxy(middleware) {
 					);
 					return;
 				}
+				// Rebuild the request so clients cannot add fallback models, presets or paid plugins.
+				let payload;
+				try {
+					const { model, messages, tools, stream } = JSON.parse(body.toString('utf8'));
+					if (tools !== undefined && (!Array.isArray(tools) || tools.some((tool) => tool?.type !== 'function'))) {
+						throw new Error('unsupported_tools');
+					}
+					payload = JSON.stringify({
+						...openRouterRouting(model),
+						messages,
+						tools,
+						stream: stream === true
+					});
+				} catch {
+					res.writeHead(400, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+					res.end(JSON.stringify({ error: 'Choose a supported model in Settings → AI chat.' }));
+					return;
+				}
 				const upstream = await fetch(OPENROUTER_URL, {
 					method: 'POST',
 					headers: {
@@ -118,7 +137,7 @@ function withOpenRouterProxy(middleware) {
 						'HTTP-Referer': `https://${req.headers.host ?? 'localhost:8081'}`,
 						'X-Title': 'Yatma'
 					},
-					body
+					body: payload
 				});
 				res.writeHead(upstream.status, {
 					'Content-Type':

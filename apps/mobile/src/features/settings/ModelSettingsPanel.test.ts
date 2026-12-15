@@ -184,8 +184,10 @@ describe("AI settings", () => {
     await render();
     await act(async () => finish(configured));
     expect(container.querySelector('[aria-label="OpenRouter model"]')?.textContent).toContain(
-      "other/model",
+      "Choose a model",
     );
+    expect(container.textContent).toContain("Your previous model is unavailable");
+    expect(container.textContent).not.toContain("other/model");
     expect(container.textContent).not.toContain("Using your OpenRouter key");
   });
 });

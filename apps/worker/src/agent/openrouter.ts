@@ -2,7 +2,7 @@
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
-import { AgentToolkit } from "@yatma/core";
+import { AgentToolkit, openRouterRouting } from "@yatma/core";
 import * as Tool from "effect/ai/Tool";
 import * as LanguageModel from "effect/ai/LanguageModel";
 import * as Response from "effect/ai/Response";
@@ -110,7 +110,7 @@ export function makeOpenRouterLanguageModel(config: OpenRouterConfig) {
             "content-type": "application/json",
           },
           body: JSON.stringify({
-            model: config.model,
+            ...openRouterRouting(config.model),
             messages,
             ...(defs.length ? { tools: defs, tool_choice: "auto" } : {}),
           }),
@@ -190,7 +190,7 @@ export function completeChat(
   return Effect.tryPromise({
     try: async () => {
       const body: Record<string, unknown> = {
-        model: config.model,
+        ...openRouterRouting(config.model),
         messages: messages.map((message) => {
           const row: Record<string, unknown> = {
             role: message.role,
@@ -263,7 +263,7 @@ export function streamChat(
         accept: "text/event-stream",
       },
       body: JSON.stringify({
-        model: config.model,
+        ...openRouterRouting(config.model),
         stream: true,
         stream_options: { include_usage: true },
         messages: messages.map((message) => ({

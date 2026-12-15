@@ -40,3 +40,5 @@ export * from "./taskDocument.ts";
 export * from "./taskTiming.ts";
 export * from "./morningSuggestions.ts";
 export * from "./workspaceTools.ts";
+
+export * from "./openRouterModels.ts";

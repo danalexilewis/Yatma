@@ -70,8 +70,15 @@ describe("model settings HTTP boundary", () => {
     const unauthorized = await createModelSettingsApi(null).handle(request(input), context);
     expect(unauthorized.matched && unauthorized.response.status).toBe(401);
     const api = createModelSettingsApi({ userId: "verified" });
-    const invalid = await api.handle(request({ ...input, model: "not a provider/model" }), context);
-    expect(invalid.matched && invalid.response.status).toBe(400);
+    for (const model of [
+      "not a provider/model",
+      "google/gemini-4-hydrogen",
+      "openrouter/auto",
+      "openai/gpt-4o-mini:online",
+    ]) {
+      const invalid = await api.handle(request({ ...input, model }), context);
+      expect(invalid.matched && invalid.response.status).toBe(400);
+    }
     expect(calls).toBe(0);
     const failed = await api.handle(request(input), context);
     expect(failed.matched && failed.response.status).toBe(503);
