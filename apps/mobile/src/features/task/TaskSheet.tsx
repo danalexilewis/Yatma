@@ -336,14 +336,18 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginTop: 16 }}>
           <TaskCover task={currentTask} project={project} size={56} />
           <Text style={{ color: theme.colors.muted, fontSize: theme.type.meta, flex: 1 }}>
-            Cover comes from your uploaded image, a link or email in the task, the
-            project image, or a generated tile.
+            Cover comes from your uploaded image, a link or email in the task, the project image, or
+            a generated tile.
           </Text>
         </View>
-        <ImageUploadButton key={`image-${taskId}`} entityId={taskId} onUploaded={async (url) => {
-          await updateTask({ taskId, imageUrl: url });
-          setImageUrl(url);
-        }} />
+        <ImageUploadButton
+          key={`image-${taskId}`}
+          entityId={taskId}
+          onUploaded={async (url) => {
+            await updateTask({ taskId, imageUrl: url });
+            setImageUrl(url);
+          }}
+        />
         <Text style={[styles.label, { color: theme.colors.ink }]}>Image URL</Text>
         <TextInput
           accessibilityLabel="Task image URL"

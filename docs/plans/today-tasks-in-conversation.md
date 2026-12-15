@@ -82,4 +82,5 @@ in 109 files. `pnpm -r typecheck` passed all four packages. `pnpm check:boundari
 `pnpm check:features` and `pnpm check:specs` passed. The focused `pnpm test:web`
 run passed 10 Chromium journeys across Conversation, keyboard focus and local
 persistence. The run used port 8527 and an isolated output directory because the
-default port was occupied. Web focus returns after route activation.
+default port was occupied. The integration also flattened the cloud welcome
+button style for Expo Router and restored web focus after route activation.

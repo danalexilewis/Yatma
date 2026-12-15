@@ -59,7 +59,10 @@ export function TodayList({ disabled, renderItem, onDragEnd, ...props }: TodayLi
             event.preventDefault();
             event.dataTransfer.dropEffect = "move";
             const rect = event.currentTarget.getBoundingClientRect();
-            setDestination({ id: item.id, after: event.clientY > rect.top + rect.height / 2 });
+            const after = event.clientY > rect.top + rect.height / 2;
+            setDestination((current) =>
+              current?.id === item.id && current.after === after ? current : { id: item.id, after },
+            );
           }}
           onDrop={(event) => drop(event, item.id)}
           onDragEnd={clearDrag}
