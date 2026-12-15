@@ -20,18 +20,19 @@ import { wipeLocalData } from "../../db/database";
 import { AccountActions } from "./AccountActions";
 import { getSyncEngine } from "../../sync/engine";
 import { getAutoSendDictation, setAutoSendDictation } from "./autoSendPreference";
+import { GmailControls } from "../gmail/GmailControls";
 import { useTheme } from "../../theme/theme";
-import { Screen } from "../../ui";
+import { SettingsLayout } from "./SettingsLayout";
+import { ConnectedAgentsSettings } from "./ConnectedAgentsSettings";
 import { Link } from "expo-router";
 import { useAppStore } from "../../state/atoms";
 import { AppearanceSettings } from "./AppearanceSettings";
-import { GmailControls } from "../gmail/GmailControls";
 import { MorningReviewSettings } from "./MorningReviewSettings";
 import { ModelSettingsPanel } from "./ModelSettingsPanel";
 import { SkillsSettingsPanel } from "./SkillsSettingsPanel";
-import { radius } from "../../ui/geometry";
+import { stroke } from "../../ui/geometry";
 
-/** Account, usage, export, delete account, sign out. */
+/** Local and Clerk workspaces share the same settings sections. */
 export function SettingsScreen() {
   if (!resolveClerkPublishableKey()) {
     return (
@@ -57,8 +58,16 @@ function ClerkSettingsBody() {
 
   async function onDeleteAccount() {
     const engine = getSyncEngine();
-    if (!user?.id || !isSignedIn || !state.ready || state.accountId !== user.id ||
-        !cloud || cloud.loading || cloud.loadFailed || (cloud.origin && !engine))
+    if (
+      !user?.id ||
+      !isSignedIn ||
+      !state.ready ||
+      state.accountId !== user.id ||
+      !cloud ||
+      cloud.loading ||
+      cloud.loadFailed ||
+      (cloud.origin && !engine)
+    )
       throw new Error("Account deletion is unavailable while offline.");
     if (engine) await engine.deleteAccount();
     if (getSyncEngine() !== engine) throw new Error("Account changed");
@@ -86,17 +95,187 @@ function SettingsBody(props: {
   readonly onDeleteAccount: () => Promise<void>;
 }) {
   const theme = useTheme();
-  const { state, executeLocalCommands } = useAppStore();
+  const { state } = useAppStore();
   const cloud = usePersonalCloud();
+
+  return (
+    <SettingsLayout
+      key={state.accountId ?? "personal"}
+      panels={{
+        appearance: <AppearanceSettings />,
+        "morning-review": <MorningReviewSettings />,
+        prioritisation: <PrioritisationSettings />,
+        "ai-chat": (
+          <>
+            {props.signedIn && !cloud?.origin ? (
+              <Text style={{ color: theme.colors.muted }}>
+                Connect your Cloudflare workspace in Account before adding your OpenRouter key.
+              </Text>
+            ) : (
+              <ModelSettingsPanel />
+            )}
+            <UsageSettings />
+          </>
+        ),
+        "connected-agents": <ConnectedAgentsSettings />,
+        skills: <SkillsSettingsPanel />,
+        dictation: <DictationSettings />,
+        gmail: <GmailControls settings />,
+        storage: (
+          <>
+            <TaskFolderSettings />
+            <Subsection title="Image storage">
+              <ImageStorageSettingsPanel />
+            </Subsection>
+          </>
+        ),
+        account: (
+          <>
+            <View>
+              <Text style={{ color: theme.colors.ink, fontSize: theme.type.row }}>
+                {props.email ?? (props.signedIn ? "Signed in" : "Signed out")}
+              </Text>
+              {!cloud?.origin ? (
+                <>
+                  <Text style={{ color: theme.colors.muted, lineHeight: 21, marginTop: 6 }}>
+                    Your workspace is stored in local files. Hosted agent connections are
+                    unavailable in this build.
+                  </Text>
+                  <Link
+                    href="/(auth)/sign-in"
+                    style={{
+                      color: theme.colors.pine,
+                      fontWeight: "600",
+                      lineHeight: 20,
+                      paddingVertical: 14,
+                    }}
+                  >
+                    Account settings
+                  </Link>
+                </>
+              ) : (
+                <Text style={{ color: theme.colors.muted, lineHeight: 21, marginTop: 6 }}>
+                  Your Cloudflare workspace · {cloud.origin}
+                </Text>
+              )}
+            </View>
+            <ConnectionSettings />
+            <AccountActions {...props} />
+          </>
+        ),
+      }}
+    />
+  );
+}
+
+function PrioritisationSettings() {
+  const theme = useTheme();
+  const { state, executeLocalCommands } = useAppStore();
   const approved = resolvedApprovedMethods(state.folded.stackPreferences.get("default"));
+
+  return (
+    <View>
+      <Text style={{ color: theme.colors.muted, fontSize: theme.type.meta, marginBottom: 8 }}>
+        Approved methods appear as slash commands and can be opened from conversation.
+      </Text>
+      {PRIORITISATION_METHODS.map((method) => {
+        const on = approved.includes(method.id);
+        return (
+          <View key={method.id} style={styles.switchRow}>
+            <Text style={{ color: theme.colors.ink, fontSize: theme.type.row, flex: 1 }}>
+              {method.title}
+            </Text>
+            <Switch
+              accessibilityLabel={`Allow ${method.title}`}
+              value={on}
+              onValueChange={(enabled) => {
+                const next = enabled
+                  ? withApprovedMethod(state.folded.stackPreferences.get("default"), method.id)
+                  : withoutApprovedMethod(state.folded.stackPreferences.get("default"), method.id);
+                void executeLocalCommands([
+                  {
+                    type: "preferences.update",
+                    set: { approvedPrioritisationMethods: [...next] as PrioritisationMethod[] },
+                  },
+                ]).catch((error) => {
+                  Alert.alert(
+                    "Could not save methods",
+                    error instanceof Error ? error.message : String(error),
+                  );
+                });
+              }}
+              trackColor={{ true: theme.colors.pine, false: theme.colors.line }}
+            />
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+function UsageSettings() {
+  const theme = useTheme();
+  const [usage, setUsage] = useState<UsageGetResult | null>(null);
+  const [usageError, setUsageError] = useState<string | null>(null);
+
+  async function onRefreshUsage() {
+    setUsageError(null);
+    const engine = getSyncEngine();
+    if (!engine) {
+      setUsage(null);
+      setUsageError("Connect to your account to load usage.");
+      return;
+    }
+    try {
+      setUsage(await engine.client.usageGet());
+    } catch (error) {
+      setUsage(null);
+      setUsageError(error instanceof Error ? error.message : "Usage could not be loaded.");
+    }
+  }
+
+  useEffect(() => {
+    void onRefreshUsage();
+  }, []);
+
+  return (
+    <Subsection title="Usage today">
+      <Text style={{ color: theme.colors.ink, fontSize: theme.type.row }}>
+        {usage
+          ? `${usage.used.toLocaleString()} / ${usage.limit.toLocaleString()} tokens`
+          : (usageError ?? "Loading usage…")}
+      </Text>
+      {usage ? (
+        <Text style={{ color: theme.colors.muted, fontSize: theme.type.meta, marginTop: 4 }}>
+          Resets {new Date(usage.resetsAt).toLocaleString()}
+        </Text>
+      ) : null}
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => void onRefreshUsage()}
+        style={{ minHeight: 48, justifyContent: "center" }}
+      >
+        <Text style={{ color: theme.colors.pine, fontSize: theme.type.meta, fontWeight: "600" }}>
+          Refresh usage
+        </Text>
+      </Pressable>
+      <Link
+        href="https://openrouter.ai/settings/keys"
+        target="_blank"
+        rel="noopener noreferrer"
+        style={{ color: theme.colors.pine, lineHeight: 20, paddingVertical: 14, fontWeight: "500" }}
+      >
+        Set a spending limit on your OpenRouter key ↗
+      </Link>
+    </Subsection>
+  );
+}
+
+function DictationSettings() {
+  const theme = useTheme();
   const [autoSend, setAutoSend] = useState(false);
   const [savingAutoSend, setSavingAutoSend] = useState(true);
   const [autoSendError, setAutoSendError] = useState<string | null>(null);
-
-  const [pingResult, setPingResult] = useState<PingResult | null>(null);
-  const [pingError, setPingError] = useState<string | null>(null);
-  const [usage, setUsage] = useState<UsageGetResult | null>(null);
-  const [usageError, setUsageError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -128,31 +307,38 @@ function SettingsBody(props: {
     }
   }
 
-  async function onRefreshUsage() {
-    setUsageError(null);
-    const engine = getSyncEngine();
-    if (!engine) {
-      setUsage(null);
-      setUsageError("Connect to your account to load usage.");
-      return;
-    }
-    try {
-      setUsage(await engine.client.usageGet());
-    } catch (error) {
-      setUsage(null);
-      setUsageError(error instanceof Error ? error.message : "Usage could not be loaded.");
-    }
-  }
+  return (
+    <View>
+      <View style={styles.switchRow}>
+        <Text style={{ color: theme.colors.ink, fontSize: theme.type.row, flex: 1 }}>
+          Auto-send after dictate
+        </Text>
+        <Switch
+          accessibilityLabel="Auto-send after dictate"
+          disabled={savingAutoSend}
+          value={autoSend}
+          onValueChange={(value) => void onAutoSendChange(value)}
+          trackColor={{ true: theme.colors.pine, false: theme.colors.line }}
+        />
+      </View>
+      {autoSendError && (
+        <Text accessibilityRole="alert" style={{ color: theme.colors.danger }}>
+          {autoSendError}
+        </Text>
+      )}
+    </View>
+  );
+}
 
-  useEffect(() => {
-    void onRefreshUsage();
-  }, []);
-
+function ConnectionSettings() {
+  const theme = useTheme();
+  const [pingResult, setPingResult] = useState<PingResult | null>(null);
+  const [pingError, setPingError] = useState<string | null>(null);
   async function onPing() {
     setPingError(null);
     const engine = getSyncEngine();
     if (!engine) {
-      setPingError("sync engine not running");
+      setPingError("Connect your workspace to check sync.");
       setPingResult(null);
       return;
     }
@@ -161,211 +347,54 @@ function SettingsBody(props: {
       setPingResult(result);
     } catch (error) {
       setPingResult(null);
-      setPingError(error instanceof Error ? error.message : "ping failed");
+      setPingError(error instanceof Error ? error.message : "Could not reach the sync server.");
     }
   }
 
   return (
-    <Screen
-      edges={[]}
-      scroll
-      contentStyle={{ paddingHorizontal: theme.space.screenX, paddingTop: 8, paddingBottom: 40 }}
-    >
-      <Section title="Gmail">
-        <GmailControls settings />
-      </Section>
-      <Section title="Theme">
-        <AppearanceSettings />
-      </Section>
-
-      <Section title="Morning review">
-        <MorningReviewSettings key={state.accountId ?? "personal"} />
-      </Section>
-
-      <Section title="Account">
-        <Text style={{ color: theme.colors.ink, fontSize: theme.type.row }}>
-          {props.email ?? (props.signedIn ? "Signed in" : "Signed out")}
+    <Subsection title="Connection">
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => void onPing()}
+        style={{ minHeight: 48, justifyContent: "center" }}
+      >
+        <Text style={{ color: theme.colors.ink, fontSize: theme.type.row, fontWeight: "500" }}>
+          Ping sync server
         </Text>
-        {!cloud?.origin ? (
-          <>
-            <Text style={{ color: theme.colors.muted, lineHeight: 21, marginTop: 6 }}>
-              Your workspace is stored in local files. Hosted agent connections are unavailable in this build.
-            </Text>
-            <Link
-              href="/(auth)/sign-in"
-              style={{ color: theme.colors.pine, fontWeight: "600", lineHeight: 20, paddingVertical: 14 }}
-            >
-              Account settings
-            </Link>
-          </>
-        ) : (
-          <Text style={{ color: theme.colors.muted, lineHeight: 21, marginTop: 6 }}>
-            Your Cloudflare workspace · {cloud.origin}
-          </Text>
-        )}
-      </Section>
-
-      <Section title="AI chat">
-        {props.signedIn && !cloud?.origin ? (
-          <Text style={{color: theme.colors.muted}}>Connect your Cloudflare workspace above before adding your OpenRouter key.</Text>
-        ) : <ModelSettingsPanel key={state.accountId ?? "anonymous"} />}
-      </Section>
-
-      <Section title="Image storage">
-        <ImageStorageSettingsPanel key={state.accountId ?? "anonymous"} />
-      </Section>
-
-      <Section title="Skills">
-        <SkillsSettingsPanel key={state.accountId ?? "anonymous"} />
-      </Section>
-
-      <Section title="Prioritisation methods">
-        <Text style={{ color: theme.colors.muted, fontSize: theme.type.meta, marginBottom: 8 }}>
-          Approved methods appear as slash commands and can be opened from conversation.
-        </Text>
-        {PRIORITISATION_METHODS.map((method) => {
-          const on = approved.includes(method.id);
-          return (
-            <View key={method.id} style={styles.switchRow}>
-              <Text style={{ color: theme.colors.ink, fontSize: theme.type.row, flex: 1 }}>
-                {method.title}
-              </Text>
-              <Switch
-                accessibilityLabel={`Allow ${method.title}`}
-                value={on}
-                onValueChange={(enabled) => {
-                  const next = enabled
-                    ? withApprovedMethod(state.folded.stackPreferences.get("default"), method.id)
-                    : withoutApprovedMethod(
-                        state.folded.stackPreferences.get("default"),
-                        method.id,
-                      );
-                  void executeLocalCommands([
-                    {
-                      type: "preferences.update",
-                      set: { approvedPrioritisationMethods: [...next] as PrioritisationMethod[] },
-                    },
-                  ]).catch((error) => {
-                    Alert.alert(
-                      "Could not save methods",
-                      error instanceof Error ? error.message : String(error),
-                    );
-                  });
-                }}
-                trackColor={{ true: theme.colors.pine, false: theme.colors.line }}
-              />
-            </View>
-          );
-        })}
-      </Section>
-
-      <Section title="Usage today">
-        <Text style={{ color: theme.colors.ink, fontSize: theme.type.row }}>
-          {usage
-            ? `${usage.used.toLocaleString()} / ${usage.limit.toLocaleString()} tokens`
-            : (usageError ?? "Loading usage…")}
-        </Text>
-        {usage ? (
-          <Text style={{ color: theme.colors.muted, fontSize: theme.type.meta, marginTop: 4 }}>
-            Resets {new Date(usage.resetsAt).toLocaleString()}
-          </Text>
-        ) : null}
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => void onRefreshUsage()}
-          style={{ minHeight: 36, justifyContent: "center" }}
+      </Pressable>
+      {pingError || pingResult ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={{ color: theme.colors.muted, fontSize: theme.type.meta }}
         >
-          <Text style={{ color: theme.colors.pine, fontSize: theme.type.meta, fontWeight: "600" }}>
-            Refresh usage
-          </Text>
-        </Pressable>
-      </Section>
-
-      <Section title="Dictation">
-        <View style={styles.switchRow}>
-          <Text style={{ color: theme.colors.ink, fontSize: theme.type.row, flex: 1 }}>
-            Auto-send after dictate
-          </Text>
-          <Switch
-            accessibilityLabel="Auto-send after dictate"
-            disabled={savingAutoSend}
-            value={autoSend}
-            onValueChange={(value) => void onAutoSendChange(value)}
-            trackColor={{ true: theme.colors.pine, false: theme.colors.line }}
-          />
-        </View>
-        {autoSendError && (
-          <Text accessibilityRole="alert" style={{ color: theme.colors.danger }}>
-            {autoSendError}
-          </Text>
-        )}
-      </Section>
-
-      <Section title="Debug">
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => void onPing()}
-          style={{ minHeight: 36, justifyContent: "center" }}
-        >
-          <Text style={{ color: theme.colors.ink, fontSize: theme.type.row, fontWeight: "500" }}>
-            Ping sync server
-          </Text>
-        </Pressable>
-        <Text style={{ color: theme.colors.muted, fontSize: theme.type.meta, marginTop: 4 }}>
-          {pingError
-            ? `error: ${pingError}`
-            : pingResult
-              ? `ok=${String(pingResult.ok)} now=${pingResult.now}`
-              : "not pinged"}
+          {pingError ?? `Connected · ${pingResult?.now}`}
         </Text>
-      </Section>
-
-      <TaskFolderSettings key={state.accountId ?? "personal"} />
-      <AccountActions {...props} />
-    </Screen>
+      ) : null}
+    </Subsection>
   );
 }
 
-function Section(props: { readonly title: string; readonly children: ReactNode }) {
-  const theme = useTheme();
+function Subsection(props: { readonly title: string; readonly children: ReactNode }) {
+  const { colors, type } = useTheme();
   return (
-    <View style={styles.sectionBlock}>
+    <View style={{ borderTopWidth: stroke.divider, borderColor: colors.line, paddingTop: 24 }}>
       <Text
-        style={{
-          color: theme.colors.muted,
-          fontSize: 12,
-          fontWeight: "600",
-          marginBottom: 8,
-          marginLeft: 4,
-        }}
+        role="heading"
+        aria-level={3}
+        style={{ color: colors.ink, fontSize: type.row, fontWeight: "600", marginBottom: 12 }}
       >
         {props.title}
       </Text>
-      <View
-        style={[
-          styles.section,
-          {
-            backgroundColor: theme.colors.surface,
-          },
-        ]}
-      >
-        {props.children}
-      </View>
+      {props.children}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  sectionBlock: {
-    marginBottom: 18,
-  },
-  section: {
-    borderRadius: radius.card,
-    padding: 16,
-  },
   switchRow: {
     flexDirection: "row",
     alignItems: "center",
+    minHeight: 48,
     gap: 12,
   },
 });
