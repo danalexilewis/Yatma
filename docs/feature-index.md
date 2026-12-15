@@ -319,6 +319,8 @@ F1 · [registers projects, routines, and settings without hiding them from the t
 
 B1 · [resizing preserves drafts and adapts workspace navigation](../e2e/web/workspace-navigation.spec.ts) · [opening task details through Quick switch returns to the original field](../e2e/web/keyboard-focus.spec.ts)
 
+The [web focus styles](../apps/mobile/src/ui/WorkspaceFocus.web.tsx) let page titles receive focus quietly. Keyboard indicators follow the visible control inside larger touch targets. Run `pnpm storyboard keyboard-focus.spec.ts` for [page entry keeps focus on the title or the rounded field](../e2e/web/keyboard-focus.spec.ts). The same spec checks that [modal keyboard focus wraps inside the visible panel](../e2e/web/keyboard-focus.spec.ts) and that [editing review minutes keeps the error visible and returns to Edit](../e2e/web/keyboard-focus.spec.ts).
+
 Home opens Today with tasks, activities and breaks. Morning review edits tasks inline in the same plan. See the [Home guide](product.md#home-and-morning-review) and [delivery evidence](plans/morning-review.md#implementation-evidence).
 
 ### PAGE-001

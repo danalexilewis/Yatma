@@ -2,6 +2,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useState, type ReactNode } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { focus } from "../../ui/focus";
+import { ModalBackdrop } from "../../ui/ModalBackdrop";
 import { useTheme } from "../../theme/theme";
 import { radius } from "../../ui/geometry";
 
@@ -46,6 +48,7 @@ export function ActivityReceipt(props: {
     >
       <Pressable
         accessibilityRole="button"
+        {...focus.inset}
         accessibilityState={{ expanded }}
         aria-expanded={expanded}
         accessibilityLabel={`${props.title} summary, ${summary}`}
@@ -119,7 +122,7 @@ export function ActivityReceipt(props: {
       {open ? (
         <Modal transparent visible onRequestClose={close}>
           <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
-            <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={close} />
+            <ModalBackdrop onPress={close} />
             <View
               accessibilityViewIsModal
               style={[styles.dialog, { backgroundColor: colors.surface }]}

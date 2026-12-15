@@ -9,6 +9,7 @@ import {
 import { type ComponentRef, useRef, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, TextInput } from "react-native";
 
+import { focus } from "../../ui/focus";
 import { useAppStore } from "../../state/atoms";
 import { useTheme } from "../../theme/theme";
 import { EmptyState, IconButton, Screen, ScreenHeader } from "../../ui";
@@ -184,6 +185,7 @@ export function TasksScreen(props: {
           creating ? (
             <TaskDraftRow>
               <TextInput
+                {...focus.underline}
                 ref={editor}
                 autoFocus
                 submitBehavior="submit"

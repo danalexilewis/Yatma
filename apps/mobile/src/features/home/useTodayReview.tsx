@@ -11,6 +11,7 @@ import { usePathname } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, TextInput, View, useWindowDimensions } from "react-native";
 
+import { focus } from "../../ui/focus";
 import {
   useMorningReviewActions,
   type AddPlacement,
@@ -366,6 +367,7 @@ export function useTodayReview() {
             Talk through your list
           </Text>
           <View
+            {...focus.frame}
             style={{
               flexDirection: "row",
               gap: 8,

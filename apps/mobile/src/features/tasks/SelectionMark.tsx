@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet } from "react-native";
 
+import { focus } from "../../ui/focus";
 import { SpringMark } from "../../ui/Motion";
 import { useTheme } from "../../theme/theme";
 import { radius, stroke } from "../../ui/geometry";
@@ -10,6 +11,7 @@ export function SelectionMark({ checked }: { checked: boolean | "mixed" }) {
   return (
     <SpringMark
       active={checked === true}
+      {...focus.mark}
       style={[
         styles.mark,
         {

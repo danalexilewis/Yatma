@@ -18,6 +18,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { focus } from "./focus";
 import { SpringMark } from "./Motion";
 import { useTheme } from "../theme/theme";
 import { IconButton } from "./IconButton";
@@ -98,6 +99,7 @@ export function Composer(props: ComposerProps) {
         ]}
       >
         <View
+          {...focus.frame}
           style={[
             styles.frame,
             props.conversation ? { alignItems: "center", paddingLeft: 12 } : undefined,

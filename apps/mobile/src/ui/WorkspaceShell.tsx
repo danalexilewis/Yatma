@@ -22,6 +22,8 @@ import {
 } from "react-native";
 import { useSafeAreaInsets, SafeAreaInsetsContext } from "react-native-safe-area-context";
 
+import { focus } from "./focus";
+import { ModalBackdrop } from "./ModalBackdrop";
 import { requestCaptureOpen } from "../features/capture/captureIntent";
 import { useTaskNavigation } from "../features/task/useTaskNavigation";
 import { useAppStore } from "../state/atoms";
@@ -226,9 +228,7 @@ export function WorkspaceShell(props: { readonly children: ReactNode }) {
               alignItems: "center",
             }}
           >
-            <Pressable
-              style={{ position: "absolute", inset: 0 }}
-              tabIndex={-1}
+            <ModalBackdrop
               accessibilityLabel="Close command menu"
               onPress={() => closeMenu()}
             />
@@ -260,6 +260,7 @@ export function WorkspaceShell(props: { readonly children: ReactNode }) {
                 <Ionicons name="search-outline" size={22} color={theme.colors.pine} />
                 <TextInput
                   ref={search}
+                  {...focus.underline}
                   nativeID="workspace-search"
                   {...(keyboard
                     ? {

@@ -25,5 +25,5 @@ export const stroke = {
   selected: 2,
   // Quote rails, category edges, and drag insertion markers.
   emphasis: 3,
-  focus: 3,
+  focus: 2,
 } as const;

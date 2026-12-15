@@ -4,6 +4,7 @@ import { supportsFolderPicker } from "../../db/folderHandle.web";
 import { changeFolder, currentFolder, reconnectFolder } from "../../db/phoneFolder.web";
 import { useTheme } from "../../theme/theme";
 import { radius } from "../../ui/geometry";
+import { focus } from "../../ui/focus";
 
 const providers = {
   google: { name: "Google Drive", guide: "https://support.google.com/drive/answer/10838124" },
@@ -120,7 +121,10 @@ export function TaskFolderSettings(_props: { readonly onConnected?: () => void }
                     .then(() => setCopied(path), () => setError("Select the path text to copy it."));
                 }}
               >
-                <Text style={{ color: theme.colors.ink, textDecorationLine: "underline" }}>
+                <Text
+                  {...focus.label}
+                  style={{ color: theme.colors.ink, textDecorationLine: "underline" }}
+                >
                   {copied === path ? "Path copied" : "Copy folder path"}
                 </Text>
               </Pressable>

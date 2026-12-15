@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { SelectionMark } from "./SelectionMark";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { focus } from "../../ui/focus";
 import { TaskLinkButton, TaskLinkSkeleton } from "../task/TaskLinkButton";
 import { TaskMetadata } from "../task/TaskMetadata";
 import { TaskStatusCircle, TaskStatusSkeleton } from "../task/TaskStatusCircle";
@@ -48,6 +49,7 @@ export function TaskCatalogRow(props: {
         style={{ flex: 1, paddingVertical: 10 }}
       >
         <Text
+          {...focus.label}
           style={{
             color: done || task.deletedAt ? theme.colors.muted : theme.colors.ink,
             fontSize: theme.type.row,

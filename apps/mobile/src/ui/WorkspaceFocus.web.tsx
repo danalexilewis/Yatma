@@ -1,15 +1,31 @@
 import { useIsFocused } from "expo-router";
-import { useEffect, useRef, type ReactElement } from "react";
+import { useEffect, useRef, type KeyboardEvent, type ReactElement } from "react";
 
 import { restoreTaskFocus } from "../features/task/useTaskNavigation";
-import { useTheme } from "../theme/theme";
+import { useTheme, withAlpha } from "../theme/theme";
 import { radius, stroke } from "./geometry";
+
+// RN Web assumes every link is an anchor. Imperative navigation renders a div instead.
+function activateLink(event: KeyboardEvent<HTMLDivElement>) {
+  if (
+    event.key !== "Enter" ||
+    event.repeat ||
+    event.nativeEvent.isComposing ||
+    event.defaultPrevented
+  )
+    return;
+  const target = event.target;
+  if (!(target instanceof HTMLElement) || !target.matches('div[role="link"][tabindex="0"]')) return;
+  event.preventDefault();
+  event.stopPropagation();
+  target.click();
+}
 
 /** Expo keeps visited screens mounted. aria-hidden by itself still allows Tab into them. */
 function Scene({ children }: { children: ReactElement }) {
   const focused = useIsFocused();
   return (
-    <div inert={!focused} style={{ display: "contents" }}>
+    <div inert={!focused} onKeyDownCapture={activateLink} style={{ display: "contents" }}>
       {children}
     </div>
   );
@@ -36,20 +52,19 @@ export function focusWorkspace() {
   const target =
     field ??
     firstVisible(root, '[data-workspace-title="true"]') ??
-    firstVisible(root, 'h1, [role="heading"][aria-level="1"]') ??
-    firstVisible(
-      root,
-      'button:enabled, a[href], [tabindex="0"], input:enabled, textarea:enabled',
-    ) ??
+    firstVisible(root, ':is(h1, [role="heading"][aria-level="1"]):not([tabindex])') ??
     root;
-  if (target.matches('h1,[role="heading"]')) target.tabIndex = -1;
-  target.focus();
+  if (target.matches('h1, [role="heading"]')) {
+    target.dataset.workspaceTitle = "true";
+    target.tabIndex = -1;
+  }
+  target.focus({ preventScroll: true });
 }
 
 /** Keep keyboard focus visible in both the workspace and portalled dialogs. */
 export function WorkspaceFocus({ pathname }: { pathname: string }) {
   const { colors } = useTheme();
-  const ring = colors.pine;
+  const ring = `var(--focus-color, ${colors.pine})`;
   const previous = useRef<string | undefined>(undefined);
   useEffect(() => {
     const from = previous.current;
@@ -71,23 +86,71 @@ export function WorkspaceFocus({ pathname }: { pathname: string }) {
   return (
     <>
       <style>{`
+        /* Let each control's own radius win, including circular icons and segmented buttons. */
+        :where(:focus-visible) { border-radius: ${radius.tile}px; }
         :focus-visible {
-          outline: ${stroke.focus}px solid ${ring} !important;
-          outline-offset: -${stroke.focus}px !important;
-          box-shadow: inset 0 0 0 ${stroke.focus + stroke.selected}px ${colors.canvas} !important;
+          outline: ${stroke.focus}px solid ${ring};
+          outline-offset: ${stroke.outline}px;
           scroll-margin: 8px;
         }
-        :is(input, textarea, h1):focus-visible {
-          outline-offset: ${stroke.selected}px !important;
-          box-shadow: none !important;
+        /* These landmarks establish reading and Tab order on entry. */
+        #workspace-content:focus, [data-workspace-title="true"]:focus {
+          outline: none;
         }
-        #workspace-search:focus-visible {
-          outline: ${stroke.selected}px solid transparent !important;
-          box-shadow: inset 0 -${stroke.selected}px ${ring} !important;
+
+        /* Only the text field lights up the frame. Its sibling actions have their own rings. */
+        [data-focus="frame"]:has(> :is(input, textarea):focus) {
+          outline: ${stroke.outline}px solid ${ring};
+          outline-offset: -${stroke.outline}px;
+          box-shadow: 0 0 0 ${stroke.focus}px ${withAlpha(colors.pine, 0.16)};
+        }
+        [data-focus="frame"]:has(> :is(input, textarea)[aria-invalid="true"]:focus) {
+          outline-color: ${colors.danger};
+          box-shadow: 0 0 0 ${stroke.focus}px ${withAlpha(colors.danger, 0.16)};
+        }
+        @media (prefers-reduced-motion: no-preference) {
+          [data-focus="frame"] { transition: box-shadow 120ms ease-out; }
+        }
+        [data-focus="frame"] > :is(input, textarea):focus,
+        :focus-visible:has(> :is([data-focus="mark"], [data-focus="label"])) {
+          outline: none;
+        }
+        :is(input, textarea):focus-visible {
+          outline-offset: -${stroke.outline}px;
+        }
+        input[role="switch"]:focus-visible {
+          border-radius: ${radius.round}px;
+          outline-offset: ${stroke.selected}px;
+        }
+        [data-focus="underline"]:focus-visible {
+          border-radius: 0;
+          outline-color: transparent;
+          box-shadow: inset 0 -${stroke.focus}px ${ring};
+        }
+
+        @media (forced-colors: active) {
+          [data-focus="underline"]:focus-visible { outline-color: Highlight; }
+        }
+
+        /* Put the ring around the mark or text, leaving the full touch target available. */
+        [data-focus="label"] { width: fit-content; max-width: 100%; }
+        :focus-visible > :is([data-focus="mark"], [data-focus="label"]) {
+          outline: ${stroke.focus}px solid ${ring};
+          outline-offset: ${stroke.selected}px;
+        }
+        :focus-visible > [data-focus="label"] { border-radius: ${radius.detail}px; }
+
+        [data-focus="chrome"], a[role="tab"] { --focus-color: ${colors.chromeInk}; }
+        [data-focus="primary"] { --focus-color: ${colors.onPine}; }
+        [data-focus="scene"] { --focus-color: #fff; }
+        [data-focus="chrome"] :focus-visible,
+        a[role="tab"]:focus-visible,
+        [data-focus="inset"]:focus-visible {
+          outline-offset: -${stroke.focus + stroke.selected}px;
         }
         [role="option"][aria-selected="true"] {
-          outline: ${stroke.selected}px solid ${ring};
-          outline-offset: -${stroke.selected}px;
+          outline: ${stroke.focus}px solid ${ring};
+          outline-offset: -${stroke.focus}px;
         }
         .workspace-skip {
           position: absolute;

@@ -1,5 +1,192 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
+import { storyboard } from "./storyboard";
 import { scheduleToday } from "./task-rows";
+
+async function expectFramedField(field: Locator, radius: number) {
+  await expect(field).toBeFocused();
+  await expect(field).toHaveCSS("outline-style", "none");
+  const frame = field.locator("..");
+  await expect(frame).toHaveCSS("border-radius", `${radius}px`);
+  await expect(frame).toHaveCSS("outline-style", "solid");
+}
+
+async function expectHomeRow(nav: Locator) {
+  const home = nav.getByRole("link", { name: "Home", exact: true });
+  await expect(home).toHaveCSS("flex-direction", "row");
+  await expect(home).toHaveCSS("height", "48px");
+  const mark = (await home.locator(":scope > :first-child").boundingBox())!;
+  const title = (await home.getByText("Yatma", { exact: true }).boundingBox())!;
+  expect(mark.x + mark.width).toBeLessThan(title.x);
+  expect(mark.y + mark.height / 2).toBeCloseTo(title.y + title.height / 2, 0);
+}
+
+test(
+  "page entry keeps focus on the title or the rounded field",
+  { tag: "@storyboard" },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 820 });
+    await page.goto("/today");
+    const today = page.getByRole("heading", { name: "Today", exact: true });
+    const nav = page.getByRole("navigation");
+    const link = (name: string) => nav.getByRole("link", { name, exact: true });
+    const search = page.getByRole("textbox", { name: "Search tasks" });
+    const composer = page.getByLabel("Message Yatma");
+    await expect(today).toBeFocused();
+    await expect(today).toHaveCSS("outline-style", "none");
+
+    await expectHomeRow(nav);
+    await storyboard(page, "Focus across the workspace", async (click) => {
+      await click(
+        link("Tasks"),
+        "Open Tasks",
+        "Search is ready to type",
+        search.locator("../.."),
+        () => expectFramedField(search, 10),
+      );
+      await click(
+        link("Conversation"),
+        "Open Conversation",
+        "One ring surrounds the message field",
+        composer.locator("../.."),
+        () => expectFramedField(composer, 16),
+      );
+      await click(
+        link("Home"),
+        "Click the Yatma logo",
+        "Today opens without a title outline",
+        today.locator("../.."),
+        async () => {
+          await expect(today).toBeFocused();
+          await expect(today).toHaveCSS("outline-style", "none");
+        },
+      );
+    });
+  },
+);
+
+test("clicking a checkbox dismisses its tooltip until keyboard focus returns", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/tasks");
+  const select = page.getByRole("checkbox", { name: "Select Welcome to Yatma" });
+  const mark = select.locator('[data-focus="mark"]');
+  const tooltip = page.getByRole("tooltip");
+  await select.hover();
+  await expect(tooltip).toHaveText("Select Welcome to Yatma");
+  await select.click();
+  await expect(select).toBeChecked();
+  await page.clock.fastForward(250);
+  await expect(tooltip).toHaveCount(0);
+  await expect(mark).toHaveCSS("outline-style", "none");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  await expect(select).toBeFocused();
+  await expect(mark).toHaveCSS("outline-style", "solid");
+  await expect(tooltip).toHaveText("Select Welcome to Yatma");
+});
+
+test("Tab follows the visible task controls and Escape returns to the title", async ({ page }) => {
+  await page.goto("/tasks");
+  const search = page.getByRole("textbox", { name: "Search tasks" });
+  await expectFramedField(search, 10);
+  await page.keyboard.press("Tab");
+  await expect(search.locator("..")).toHaveCSS("outline-style", "none");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Sort: Priority" })).toBeFocused();
+  for (const [name, radius] of [
+    ["Select Welcome to Yatma", "4px"],
+    ["Complete Welcome to Yatma", "999px"],
+  ] as const) {
+    await page.keyboard.press("Tab");
+    const check = page.getByRole("checkbox", { name });
+    await expect(check).toBeFocused();
+    await expect(check).toHaveCSS("outline-style", "none");
+    const mark = check.locator('[data-focus="mark"]');
+    await expect(mark).toHaveCSS("border-radius", radius);
+    await expect(mark).toHaveCSS("outline-style", "solid");
+  }
+  await page.keyboard.press("Tab");
+  const link = page.getByRole("link", { name: "Open task: Welcome to Yatma" });
+  const title = link.getByText("Welcome to Yatma", { exact: true });
+  await expect(link).toBeFocused();
+  await expect(title).toHaveCSS("outline-style", "solid");
+  expect((await title.boundingBox())!.width).toBeLessThan((await link.boundingBox())!.width);
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Task details" });
+  await expect(dialog.getByLabel("Close task details")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(dialog.getByLabel("Task name")).toHaveCSS("outline-style", "solid");
+  await page.keyboard.press("Shift+Tab");
+  await expect(dialog.getByLabel("Close task details")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(link).toBeFocused();
+  await expect(title).toHaveCSS("outline-style", "solid");
+});
+
+test("modal keyboard focus wraps inside the visible panel", async ({ page }) => {
+  await page.goto("/today");
+  const open = page.getByLabel("Remove Mindfulness from today");
+  await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeFocused();
+  await open.press("Enter");
+  const remove = page.getByRole("button", { name: "Remove activity", exact: true });
+  const keep = page.getByRole("button", { name: "Keep in Today" });
+  await expect(keep).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(remove).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(keep).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(open).toBeFocused();
+});
+
+test("editing review minutes keeps the error visible and returns to Edit", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 15, 10));
+  await page.goto("/today");
+  await page.getByRole("button", { name: "Review today's tasks" }).click();
+  const edit = page.getByLabel("Edit available minutes");
+  await edit.press("Enter");
+  const field = page.getByLabel("available minutes", { exact: true });
+  await expectFramedField(field, 10);
+  const frame = field.locator("..");
+  const normal = await frame.evaluate((node) => getComputedStyle(node).outlineColor);
+  await field.fill("0");
+  await expect(field).toHaveAttribute("aria-invalid", "true");
+  await expect(frame).not.toHaveCSS("outline-color", normal);
+  await field.fill("120");
+  await expect(frame).toHaveCSS("outline-color", normal);
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("Save available minutes")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(edit).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(field).toBeFocused();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("Cancel editing available minutes")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(edit).toBeFocused();
+});
+
+test.describe("touch navigation", () => {
+  test.use({
+    hasTouch: true,
+    viewport: { width: 390, height: 844 },
+    colorScheme: "dark",
+    reducedMotion: "reduce",
+  });
+
+  test("task search waits for a tap and uses the compact field frame", async ({ page }) => {
+    await page.goto("/tasks");
+    const heading = page.getByRole("heading", { name: "Tasks", exact: true });
+    await expect(heading).toBeFocused();
+    await expect(heading).toHaveCSS("outline-style", "none");
+    await page.getByRole("button", { name: "Search tasks" }).tap();
+    const search = page.getByRole("textbox", { name: "Search tasks" });
+    await expectFramedField(search, 10);
+    await expect(search.locator("..")).toHaveCSS("transition-duration", "0s");
+    await page.getByRole("button", { name: "Close search" }).tap();
+    await expect(page.getByRole("tooltip")).toHaveCount(0);
+  });
+});
 
 test("Quick switch has a moving indicator and a reversible keyboard loop", async ({ page }) => {
   await page.goto("/chat");
@@ -46,14 +233,16 @@ test("navigation enters the selected screen and skips inactive tabs", async ({ p
   await expect(page.getByRole("button", { name: "Filter", exact: true })).toBeFocused();
   await expect(page.getByRole("button", { name: "Filter", exact: true })).toHaveCSS(
     "outline-width",
-    "3px",
+    "2px",
   );
   await nav.getByRole("link", { name: "Today" }).click();
   await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByLabel("Open focus mode", { exact: true })).toBeFocused();
   await nav.getByRole("link", { name: "Settings" }).click();
-  await expect(page.locator('[data-workspace-title="true"]').filter({ hasText: /^Settings$/ })).toBeFocused();
+  await expect(
+    page.locator('[data-workspace-title="true"]').filter({ hasText: /^Settings$/ }),
+  ).toBeFocused();
   await nav.getByRole("link", { name: "Settings" }).focus();
   const appearance = page.getByRole("tab", { name: "Appearance", selected: true });
   await expect(appearance).toBeVisible();
@@ -62,7 +251,21 @@ test("navigation enters the selected screen and skips inactive tabs", async ({ p
   await page.keyboard.press("Tab");
   await expect(page.getByLabel("Pine accent")).toBeFocused();
   await nav.getByRole("link", { name: "Conversation" }).click();
-  await expect(page.getByLabel("Message Yatma")).toBeFocused();
+  const composer = page.getByLabel("Message Yatma");
+  await expect(composer).toBeFocused();
+  await page.keyboard.press("Tab");
+  const mic = page.getByRole("button", { name: "Dictate", exact: true });
+  await expect(mic).toBeFocused();
+  await expect(mic).toHaveCSS("border-radius", "999px");
+  await expect(mic).toHaveCSS("outline-style", "solid");
+  await expect(composer.locator("..")).toHaveCSS("outline-style", "none");
+  await nav.getByLabel("Collapse desktop menu").click();
+  const home = nav.getByRole("link", { name: "Home", exact: true });
+  await expect(home).toHaveCSS("width", "48px");
+  await expect(home.getByText("Yatma")).toHaveCount(0);
+  await page.keyboard.press("Shift+Tab");
+  await expect(home).toBeFocused();
+  await expect(home).toHaveCSS("outline-style", "solid");
 });
 
 test("a drawer opens at the current page and returns focus on Escape", async ({ page }) => {
@@ -72,6 +275,7 @@ test("a drawer opens at the current page and returns focus on Escape", async ({ 
   await trigger.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("link", { name: "Today", exact: true })).toBeFocused();
+  await expectHomeRow(page.getByRole("navigation"));
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
   await page.keyboard.press("Enter");
@@ -85,7 +289,9 @@ test("a drawer opens at the current page and returns focus on Escape", async ({ 
 
 test("settings groups are one Tab stop each", async ({ page }) => {
   await page.goto("/settings");
-  await expect(page.locator('[data-workspace-title="true"]').filter({ hasText: /^Settings$/ })).toBeFocused();
+  await expect(
+    page.locator('[data-workspace-title="true"]').filter({ hasText: /^Settings$/ }),
+  ).toBeFocused();
   const appearance = page.getByRole("tab", { name: "Appearance", selected: true });
   await expect(appearance).toBeVisible();
   await page.keyboard.press("Tab");
@@ -96,7 +302,10 @@ test("settings groups are one Tab stop each", async ({ page }) => {
   await expect(page.getByLabel("Ocean accent")).toBeFocused();
   await expect(page.getByRole("radio", { name: "Ocean accent", checked: true })).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("radio", { name: "Match accent", checked: true })).toBeFocused();
+  const match = page.getByRole("radio", { name: "Match accent", checked: true });
+  await expect(match).toBeFocused();
+  await expect(match.locator('[data-focus="mark"]')).toHaveCSS("outline-style", "solid");
+  await expect(match).toHaveCSS("outline-style", "none");
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("radio", { name: "Neutral surfaces", checked: true })).toBeFocused();
   await page.keyboard.press("Tab");
@@ -151,6 +360,8 @@ test("command suggestions release Tab after completion and allow reverse navigat
   await composer.fill("/");
   const active = page.getByRole("option", { selected: true });
   await expect(active).toContainText("/list");
+  await expect(active).toHaveCSS("border-radius", "16px");
+  await expect(active).toHaveCSS("outline-offset", "-2px");
   await page.keyboard.press("ArrowDown");
   await expect(active).toContainText("/search");
   await page.keyboard.press("Escape");
@@ -166,15 +377,20 @@ test("command suggestions release Tab after completion and allow reverse navigat
   await expect(composer).toHaveValue("/se");
 });
 
-test("Today task details return keyboard focus to the originating row", async ({ page }) => {
+test("opening Today from Conversation returns focus to the task after dismissal", async ({
+  page,
+}) => {
   await page.goto("/tasks");
   await scheduleToday(page, "Welcome to Yatma");
   await page.goto("/chat");
-  await expect(page.getByLabel("Message Yatma")).toBeVisible();
+  await expect(page.getByLabel("Message Yatma")).toBeFocused();
   await expect(page.getByLabel(/^Updates from Yatma for /)).toHaveCount(0);
-  await page.getByRole("link", { name: "Open Today", exact: true }).press("Enter");
-  await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  const today = page.getByRole("link", { name: "Open Today", exact: true });
+  await expect(today).toBeFocused();
+  await page.keyboard.press("Enter");
   const row = page.getByRole("link", { name: "Open details: Welcome to Yatma", exact: true });
+  await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeFocused();
   await row.press("Enter");
   await expect(
     page.getByRole("dialog", { name: "Task details" }).getByLabel("Close task details"),

@@ -5,6 +5,8 @@ import { useRef, useState, type ComponentRef } from "react";
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { focus } from "./focus";
+import { ModalBackdrop } from "./ModalBackdrop";
 import { useTheme } from "../theme/theme";
 import { focusWorkspace } from "./WorkspaceFocus";
 import { IconButton } from "./IconButton";
@@ -117,7 +119,15 @@ function HomeLink(props: {
   readonly showTitle?: boolean;
   readonly onSelect?: () => void;
 }) {
-  const { colors } = useTheme();
+  const { colors, surface } = useTheme();
+  const [pressed, setPressed] = useState(false);
+  const neutral = surface === "neutral";
+  // Expo Link merges its child's styles as an object, dropping a Pressable style callback.
+  const homeStyle = StyleSheet.flatten([
+    styles.home,
+    props.showTitle && styles.homeWithTitle,
+    pressed && { backgroundColor: colors.chromeHover },
+  ]);
   return (
     <Link href="/today" asChild>
       <Pressable
@@ -127,16 +137,16 @@ function HomeLink(props: {
           props.onSelect?.();
           if (props.active) requestAnimationFrame(focusWorkspace);
         }}
-        style={({ pressed }) => [
-          styles.home,
-          props.showTitle && styles.homeWithTitle,
-          pressed && { backgroundColor: colors.chromeHover },
-        ]}
+        onPressIn={() => setPressed(true)}
+        onPressOut={() => setPressed(false)}
+        style={homeStyle}
       >
-        <View style={[styles.mark, { backgroundColor: colors.pine }]}>
-          <Ionicons name="leaf-outline" color={colors.onPine} size={18} />
+        <View style={[styles.mark, { backgroundColor: neutral ? colors.pine : colors.chromeInk }]}>
+          <Ionicons name="leaf-outline" color={neutral ? colors.onPine : colors.chrome} size={18} />
         </View>
-        {props.showTitle ? <Text style={[styles.title, { color: colors.chromeInk }]}>Yatma</Text> : null}
+        {props.showTitle ? (
+          <Text style={[styles.title, { color: colors.chromeInk }]}>Yatma</Text>
+        ) : null}
       </Pressable>
     </Link>
   );
@@ -186,6 +196,7 @@ function WorkspaceActions(props: {
       </Pressable>
       <Pressable
         accessibilityRole="button"
+        {...focus.primary}
         accessibilityLabel="Create a task"
         onPress={props.onCreate}
         style={({ pressed }) => [
@@ -239,6 +250,7 @@ export function WorkspaceNavigation(props: NavigationProps) {
   );
   const panel = (
     <View
+      {...focus.chrome}
       nativeID="workspace-navigation"
       role="navigation"
       accessibilityLabel="Workspace navigation"
@@ -362,7 +374,10 @@ export function WorkspaceNavigation(props: NavigationProps) {
 
   if (docked) return panel;
   return (
-    <View style={[styles.toolbar, { backgroundColor: colors.chrome, paddingTop: insets.top + 4 }]}>
+    <View
+      {...focus.chrome}
+      style={[styles.toolbar, { backgroundColor: colors.chrome, paddingTop: insets.top + 4 }]}
+    >
       <StatusBar style={surface === "neutral" && scheme === "light" ? "dark" : "light"} />
       <View style={styles.toolbarNavigation}>
         <Pressable
@@ -398,12 +413,7 @@ export function WorkspaceNavigation(props: NavigationProps) {
             backgroundColor: popover ? "transparent" : colors.overlay,
           }}
         >
-          <Pressable
-            tabIndex={-1}
-            accessibilityLabel="Dismiss workspace navigation"
-            onPress={close}
-            style={StyleSheet.absoluteFill}
-          />
+          <ModalBackdrop accessibilityLabel="Dismiss workspace navigation" onPress={close} />
           {panel}
         </View>
       </Modal>
