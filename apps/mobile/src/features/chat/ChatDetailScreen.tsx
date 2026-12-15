@@ -27,7 +27,6 @@ import {
 } from "../../sync/chatClient";
 import { getSyncEngine } from "../../sync/engine";
 import { canSendLocalDevChat, sendLocalDevChatTurn } from "../../sync/localDevChat";
-import { disconnectedChatMessage } from "../../sync/localDevAuth";
 import { useTheme } from "../../theme/theme";
 import { Screen, ScreenHeader } from "../../ui";
 import { UndoReasonDialog } from "../../ui/UndoReasonDialog";
@@ -283,7 +282,7 @@ export function ChatDetailScreen() {
           handlers: { onItem },
         });
       } else {
-        setError(disconnectedChatMessage());
+        setError("Message saved locally. Hosted agent connections are unavailable in this build.");
         return;
       }
     } catch (cause) {

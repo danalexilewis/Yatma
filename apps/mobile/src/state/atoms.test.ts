@@ -61,13 +61,13 @@ async function openWorkspace() {
 }
 
 describe("local workspace startup", () => {
-  it("keeps a failed database unready and explains how to release its file lock", async () => {
-    openDatabase.mockRejectedValue(new Error("NoModificationAllowedError: createSyncAccessHandle"));
+  it("keeps the workspace closed when a tracked task disappears", async () => {
+    openDatabase.mockRejectedValue(new Error("Missing task document: t_00000001"));
     await openWorkspace();
 
     expect(store.state.ready).toBe(false);
     expect(store.state.deviceId).toBe("device_pending");
-    expect(container.textContent).toContain("Close the other Yatma tabs");
+    expect(container.textContent).toContain("Preserve the folder");
     expect(hydrateLocalState).not.toHaveBeenCalled();
   });
 

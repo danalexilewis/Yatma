@@ -1,5 +1,7 @@
 # Yatma private-alpha delivery plan
 
+The [Markdown workspace cutover](transactional-markdown.md) supersedes earlier local SQLite storage notes. Native device acceptance remains open.
+
 ## Cloudflare POC follow-on — 2026-11-16
 
 Confirmed scope: retain Cloudflare Worker/UserSpace for chat and sync, add personal
@@ -108,7 +110,7 @@ Completed implementation work (checked items do not imply the acceptance gate ha
       restore, and handbook curation through the mutation service.
 - [x] Add Expo audio recording, transcription wiring, editable transcripts, and
       persisted auto-send preference.
-- [x] Isolate local SQLite by account, retain account data on sign-out, and wipe
+- [x] Isolate local files by account, retain account data on sign-out, and wipe
       only the selected account after remote deletion succeeds.
 - [x] Add Node 24 CI, dependency-boundary checks, contract fixtures, and local
       regression coverage. Latest local verification: 127 tests, four package
@@ -139,7 +141,7 @@ Outstanding implementation and acceptance work:
       behavior on native/web. Its proposed Turso evaluation remains separate
       from this release's critical path; any storage migration first needs
       evidence that it preserves existing event-journal semantics.
-- [ ] Run Expo SQLite and Cloudflare Durable Object/SQLite acceptance, including
+- [ ] Run Expo file storage and Cloudflare Durable Object/SQLite acceptance, including
       FTS5 and restart behavior.
 - [ ] Complete the integrated two-device scenario and verify iPhone/Android
       sign-in isolation, offline sync, turn recovery, undo, voice capture, and errors.
@@ -190,7 +192,7 @@ invariants actually become enforced and what evidence establishes them.
 | `@yatma/contracts`          | Shared never-rest contract modules and transport DTO/schema adapters              | Core, Effect, never-rest, neverthrow; no runtime implementations |
 | Mobile application services | Local mutation writer, session lifecycle, sync and turn clients                   | Core/contracts and client-safe adapters                          |
 | Worker application services | Serialized mutation writer, turn supervision, usage, knowledge, account lifecycle | Core/contracts and explicit runtime ports                        |
-| Runtime adapters            | Expo SQLite, DO SQLite, Clerk, model provider, audio, HTTP/WebSocket hosting      | Consumed through application interfaces                          |
+| Runtime adapters            | Expo files, DO SQLite, Clerk, model provider, audio, HTTP/WebSocket hosting      | Consumed through application interfaces                          |
 | UI                          | Commands, committed state, typed errors, live entity references                   | Application services and the existing UI library                 |
 
 never-rest is the shared law for unary JSON operations and operation-addressed
@@ -495,7 +497,7 @@ Task reorder follow-up (2026-10-16):
 
 - Add Node 24 / pnpm 11.10.0 CI for tests, all package typechecks, and dependency-boundary checks.
 - Add contract/output fixtures and shared application conformance tests.
-- Run Expo SQLite and Cloudflare tests in their actual runtimes, including FTS5 and lifecycle behavior.
+- Run Expo file storage and Cloudflare tests in their actual runtimes, including FTS5 and lifecycle behavior.
 - Run the integrated scenario below on two connected clients and on iPhone/Android.
 - Configure real EAS/App Store Connect identifiers, stages, auth, and model/audio bindings.
 - Produce the tester build and record build IDs, tested devices, commit, results, and remaining limitations.

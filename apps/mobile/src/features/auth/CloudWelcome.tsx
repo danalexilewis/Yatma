@@ -47,21 +47,19 @@ export function CloudWelcome() {
       <View style={styles.heading}>
         <Ionicons name="cloud-outline" size={26} color={colors.pine} />
         <Text accessibilityRole="header" style={[styles.title, { color: colors.ink }]}>
-          Your agent runs in the cloud
+          Your tasks live on this device
         </Text>
       </View>
       <Text style={{ color: colors.ink, fontSize: type.row, lineHeight: 23 }}>
-        Yatma doesn’t host your workspace. Use your own Cloudflare account for storage and your own
-        OpenRouter key for AI.
+        Yatma saves your tasks as Markdown in your workspace folder.
       </Text>
       <Text style={{ color: colors.ink, fontSize: type.row, lineHeight: 23 }}>
-        Once a request reaches your agent, it can keep working even if your phone goes offline.
-        Reconnect to see the results.
+        Hosted agent connections are unavailable during the storage upgrade.
       </Text>
       <View style={styles.actions}>
         <Link href="/(auth)/sign-in" asChild>
           <Pressable style={{ ...styles.button, backgroundColor: colors.pine }}>
-            <Text style={{ color: colors.onPine, fontWeight: "600" }}>Set up cloud storage</Text>
+            <Text style={{ color: colors.onPine, fontWeight: "600" }}>Account settings</Text>
           </Pressable>
         </Link>
         <Pressable accessibilityRole="button" onPress={dismiss} style={styles.button}>

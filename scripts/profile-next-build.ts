@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { performance } from "node:perf_hooks";
-import { DatabaseSync } from "node:sqlite";
 
 import {
   CROCKFORD_BASE32,
@@ -14,11 +13,9 @@ import {
   selectThreadMessages,
   type Event,
 } from "../packages/core/src/index.ts";
-import { entityRowsFromFolded } from "../apps/mobile/src/db/entities.ts";
-import { SCHEMA_SQL } from "../apps/mobile/src/db/schema.ts";
 import { flattenThreadMessages } from "../apps/mobile/src/features/chat/messageParts.ts";
 
-/** Local CPU/Node SQLite measurements; this does not benchmark Expo VFS or native rendering. */
+/** Local CPU measurements exclude filesystem I/O and native rendering. */
 function createJournal(messageCount: number): Event[] {
   const actor = { kind: "user" as const, deviceId: DeviceId.make("profile-device") };
   const chatId = ChatId.make("c_00000001");
@@ -153,81 +150,51 @@ function measure<A>(run: () => A) {
 
 function profile(messageCount: number) {
   const events = createJournal(messageCount);
-  const db = new DatabaseSync(":memory:");
-  try {
-    db.exec(SCHEMA_SQL);
-    const insert = db.prepare(
-      "INSERT INTO events (id, at, type, payload, created_at) VALUES (?, ?, ?, ?, ?)",
-    );
-    db.exec("BEGIN");
-    for (const event of events)
-      insert.run(event.id, event.at, event.type, JSON.stringify(event), 0);
-    db.exec("COMMIT");
-    const read = db.prepare("SELECT payload FROM events ORDER BY at ASC, id ASC");
-    const hydration = measure(() => {
-      const decoded: Event[] = [];
-      for (const row of read.all()) {
-        const parsed = parseEventLine(String(row.payload));
-        assert.equal(parsed.ok, true, "Profile fixture must remain readable by production schemas");
-        if (parsed.ok) decoded.push(parsed.event);
-      }
-      return decoded;
-    });
-    const fold = measure(() => foldEvents(hydration.result));
-    const rows = entityRowsFromFolded(fold.result);
-    const insertEntity = db.prepare(
-      "INSERT INTO entities (kind, id, payload, updated_at) VALUES (?, ?, ?, ?)",
-    );
-    db.exec("BEGIN");
-    for (const row of rows) insertEntity.run(row.kind, row.id, row.payload, row.updatedAt);
-    db.exec("COMMIT");
-    const readCache = db.prepare("SELECT kind, id, payload FROM entities");
-    const cacheDecode = measure(() =>
-      readCache.all().map((row) => ({
-        kind: row.kind,
-        id: row.id,
-        payload: JSON.parse(String(row.payload)) as unknown,
-      })),
-    );
-    const selection = measure(() => selectThreadMessages(fold.result));
-    const latest = measure(() => pageThreadMessages(selection.result, [], "latest"));
-    const retained = pageThreadMessages(
-      selection.result,
-      pageThreadMessages(selection.result, latest.result.messages, "older").messages,
-      "older",
-    );
-    const flatten = measure(() => flattenThreadMessages(retained.messages));
-    const largeReply = flattenThreadMessages(selection.result.slice(-1));
-    assert.equal(latest.result.messages.length, Math.min(50, messageCount));
-    assert.equal(retained.messages.length, Math.min(150, messageCount));
-    assert.equal(
-      largeReply.filter((row) => row.kind === "part" && row.part.kind === "task").length,
-      200,
-    );
-    return {
-      messageCount,
-      eventCount: events.length,
-      journalBytes: events.reduce(
-        (bytes, event) => bytes + Buffer.byteLength(JSON.stringify(event)),
-        0,
-      ),
-      projectedEntityCount: rows.length,
-      dayCount: fold.result.days.size,
-      intervalCount: fold.result.workIntervals.size,
-      journalReadAndSchemaDecodeMedianMs: hydration.medianMs,
-      fullJournalFoldMedianMs: fold.medianMs,
-      projectionReadAndJsonDecodeMedianMs: cacheDecode.medianMs,
-      allMessageSelectionMedianMs: selection.medianMs,
-      latestWindowMedianMs: latest.medianMs,
-      flattenRetainedWindowMedianMs: flatten.medianMs,
-      retainedMessages: retained.messages.length,
-      retainedRows: flatten.result.length,
-      retainedSerializedBytes: Buffer.byteLength(JSON.stringify(retained.messages)),
-      largeReplyRows: largeReply.length,
-    };
-  } finally {
-    db.close();
-  }
+  const text = JSON.stringify({ version: 1, events, meta: {} });
+  const hydration = measure(() => {
+    const decoded: Event[] = [];
+    for (const event of JSON.parse(text).events) {
+      const parsed = parseEventLine(JSON.stringify(event));
+      assert.equal(parsed.ok, true, "Invalid event fixture");
+      if (parsed.ok) decoded.push(parsed.event);
+    }
+    return decoded;
+  });
+  const fold = measure(() => foldEvents(hydration.result));
+  const selection = measure(() => selectThreadMessages(fold.result));
+  const latest = measure(() => pageThreadMessages(selection.result, [], "latest"));
+  const retained = pageThreadMessages(
+    selection.result,
+    pageThreadMessages(selection.result, latest.result.messages, "older").messages,
+    "older",
+  );
+  const flatten = measure(() => flattenThreadMessages(retained.messages));
+  const largeReply = flattenThreadMessages(selection.result.slice(-1));
+  assert.equal(latest.result.messages.length, Math.min(50, messageCount));
+  assert.equal(retained.messages.length, Math.min(150, messageCount));
+  assert.equal(
+    largeReply.filter((row) => row.kind === "part" && row.part.kind === "task").length,
+    200,
+  );
+  return {
+    messageCount,
+    eventCount: events.length,
+    journalBytes: events.reduce(
+      (bytes, event) => bytes + Buffer.byteLength(JSON.stringify(event)),
+      0,
+    ),
+    dayCount: fold.result.days.size,
+    intervalCount: fold.result.workIntervals.size,
+    journalReadAndSchemaDecodeMedianMs: hydration.medianMs,
+    fullJournalFoldMedianMs: fold.medianMs,
+    allMessageSelectionMedianMs: selection.medianMs,
+    latestWindowMedianMs: latest.medianMs,
+    flattenRetainedWindowMedianMs: flatten.medianMs,
+    retainedMessages: retained.messages.length,
+    retainedRows: flatten.result.length,
+    retainedSerializedBytes: Buffer.byteLength(JSON.stringify(retained.messages)),
+    largeReplyRows: largeReply.length,
+  };
 }
 
 const results = [1000, 5000].map(profile);
@@ -238,8 +205,8 @@ console.log(
       environment: `${process.platform}/${process.arch}`,
       samplesPerPhase: 3,
       caveats: [
-        "In-memory Node SQLite query/schema-decode/full-fold CPU profile; not Expo SQLite/VFS, disk startup, Cloudflare, or native-render evidence.",
-        "Cold hydration reads and decodes the complete journal even with cached projections; full fold is separately measured for the no-cache/write path.",
+        "Node CPU profile for decoding workspace history and folding events.",
+        "Excludes Markdown parsing, filesystem I/O and rendering.",
         "Presentation selection still visits every hydrated message; only the retained window and flattened rows are bounded.",
         "Three samples include JIT and allocation variability; no latency threshold or long-history performance claim is inferred.",
       ],

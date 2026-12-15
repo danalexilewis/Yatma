@@ -1,6 +1,4 @@
 import { describe, expect, it, vi } from "vite-plus/test";
-import { PERSONAL_THREAD_ID } from "@yatma/core";
-import { localPlanningDay } from "../application/dailyStack";
 
 const mocks = vi.hoisted(() => ({
   loadOutboxEvents: vi.fn(),
@@ -35,109 +33,19 @@ function resetMeta(): void {
 }
 
 describe("chat turn client", () => {
-  it("starts with fresh identities and emits the stable receipt before observing", async () => {
-    resetMeta();
-    mocks.loadOutboxEvents.mockResolvedValue([]);
-    const receipt = {
-      turnId: "turn-1",
-      chatId: "chat-1",
-      batchId: "batch-1",
-      status: "running",
-    };
-    let releaseObservation!: () => void;
-    const completion = new Promise<void>((resolve) => {
-      releaseObservation = resolve;
-    });
-    const client = {
-      turnStart: vi.fn().mockResolvedValue(receipt),
-      turnObserve: vi.fn().mockReturnValue({ ready: Promise.resolve(), completion }),
-      turnGet: vi.fn().mockResolvedValue({
-        receipt: { ...receipt, status: "completed" },
-        resultText: null,
-        batches: [],
-        error: null,
-      }),
-    };
+  it("rejects a legacy start before reading or sending private task events", async () => {
+    const client = { turnStart: vi.fn() };
     mocks.getSyncEngine.mockReturnValue({ client });
-
-    const items: unknown[] = [];
-    const first = sendChatTurn({
-      projectId: null,
-      text: "repeat text",
-      handlers: { onItem: (item) => items.push(item) },
-    });
-    await vi.waitFor(() => expect(client.turnObserve).toHaveBeenCalledTimes(1));
-    expect(items).toEqual([{ kind: "started", chatId: "chat-1", turnId: "turn-1" }]);
-    const firstInput = client.turnStart.mock.calls[0]?.[0];
-    expect(firstInput?.requestId).toBeTruthy();
-    expect(firstInput?.messageId).toBeTruthy();
-    expect(firstInput?.chatId).toBe(PERSONAL_THREAD_ID);
-    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-    expect(firstInput?.planning).toEqual({
-      date: localPlanningDay(new Date(), timezone),
-      timezone,
-    });
-    releaseObservation();
-    await expect(first).resolves.toEqual(receipt);
-    await expect(findActiveChatTurn(receipt.chatId)).resolves.toBeNull();
-
-    client.turnObserve.mockReturnValue({ ready: Promise.resolve(), completion: Promise.resolve() });
-    await sendChatTurn({
-      projectId: null,
-      text: "repeat text",
-      handlers: { onItem: () => {} },
-    });
-    const secondInput = client.turnStart.mock.calls[1]?.[0];
-    expect(secondInput?.requestId).not.toBe(firstInput?.requestId);
-    expect(secondInput?.messageId).not.toBe(firstInput?.messageId);
-    expect(secondInput?.chatId).toBe(PERSONAL_THREAD_ID);
-  });
-
-  it("keeps the receipt usable for reattachment when observation fails", async () => {
-    resetMeta();
-    mocks.loadOutboxEvents.mockResolvedValue([]);
-    const receipt = {
-      turnId: "turn-recoverable",
-      chatId: "chat-1",
-      batchId: "batch-1",
-      status: "running",
-    };
-    const client = {
-      turnStart: vi.fn().mockResolvedValue(receipt),
-      turnObserve: vi.fn().mockReturnValue({
-        ready: Promise.resolve(),
-        completion: Promise.reject(new Error("socket closed")),
-      }),
-      turnGet: vi
-        .fn()
-        .mockResolvedValue({ receipt, resultText: "recovered", batches: [], error: null }),
-    };
-    mocks.getSyncEngine.mockReturnValue({ client });
-    const items: unknown[] = [];
-    const onError = vi.fn();
-
+    mocks.loadOutboxEvents.mockResolvedValue([{ title: "private-task-marker" }]);
     await expect(
       sendChatTurn({
         projectId: null,
-        text: "hello",
-        handlers: { onItem: (item) => items.push(item), onError },
+        text: "help with my tasks",
+        handlers: { onItem: vi.fn() },
       }),
-    ).rejects.toThrow("socket closed");
-    expect(items).toEqual([{ kind: "started", chatId: "chat-1", turnId: receipt.turnId }]);
-    expect(onError).toHaveBeenCalled();
-    await expect(findActiveChatTurn(receipt.chatId)).resolves.toBe(receipt.turnId);
-    await expect(getChatTurn(receipt.turnId)).resolves.toMatchObject({ resultText: "recovered" });
-
-    const observer = observeChatTurn({
-      turnId: receipt.turnId,
-      after: 7,
-      handlers: { onItem: () => {} },
-    });
-    expect(client.turnObserve).toHaveBeenLastCalledWith(
-      { turnId: receipt.turnId, after: 7 },
-      expect.any(Function),
-    );
-    await expect(observer.ready).resolves.toBeUndefined();
+    ).rejects.toThrow("Hosted agents are unavailable");
+    expect(mocks.loadOutboxEvents).not.toHaveBeenCalled();
+    expect(client.turnStart).not.toHaveBeenCalled();
   });
 
   it("replays terminal turn text and batches, then clears the stored turn ID", async () => {

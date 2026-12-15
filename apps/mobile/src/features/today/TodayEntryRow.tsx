@@ -58,6 +58,12 @@ export function TodayEntryRow(props: {
   const time = deriveEntryTime(entry, intervals, player.now);
   const current = player.selected?.id === entry.id;
   const disabled = player.runtimeState.pending || props.dragging;
+  const rowColor =
+    props.dragging || current
+      ? theme.colors.pineSoft
+      : hovered
+        ? theme.colors.wash
+        : "transparent";
   const remote = intervals.some(
     (interval) =>
       interval.entryId === entry.id &&
@@ -81,14 +87,8 @@ export function TodayEntryRow(props: {
       style={[
         styles.entry,
         {
-          backgroundColor:
-            props.dragging || current
-              ? theme.colors.pineSoft
-              : hovered
-                ? theme.colors.wash
-                : "transparent",
+          backgroundColor: rowColor,
           borderColor: props.dragging ? theme.colors.pine : "transparent",
-          borderWidth: props.dragging ? stroke.outline : 0,
           opacity: props.dragging ? 0.9 : 1,
         },
       ]}
@@ -167,7 +167,14 @@ export function TodayEntryRow(props: {
             aria-hidden={!actionsVisible}
             accessibilityElementsHidden={!actionsVisible}
             importantForAccessibility={actionsVisible ? "auto" : "no-hide-descendants"}
-            style={[styles.actions, { opacity: actionsOpacity }]}
+            style={[
+              styles.actions,
+              desktop ? styles.actionsOverlay : null,
+              desktop
+                ? { backgroundColor: rowColor === "transparent" ? theme.colors.canvas : rowColor }
+                : null,
+              { opacity: actionsOpacity },
+            ]}
           >
             <IconButton
               name={time.running ? "pause-outline" : "play-outline"}
@@ -253,7 +260,14 @@ export function TodayEntryRow(props: {
 }
 
 const styles = StyleSheet.create({
-  entry: { borderRadius: radius.card, paddingHorizontal: 4, paddingVertical: 2, marginVertical: 1 },
+  entry: {
+    position: "relative",
+    borderRadius: radius.card,
+    borderWidth: stroke.outline,
+    paddingHorizontal: 4,
+    paddingVertical: 2,
+    marginVertical: 1,
+  },
   row: { flexDirection: "row", alignItems: "center", flexWrap: "wrap" },
   handle: { width: 44, minHeight: 48, alignItems: "center", justifyContent: "center" },
   copy: { flex: 1, minWidth: 120, minHeight: 48, justifyContent: "center", paddingVertical: 6 },
@@ -263,5 +277,14 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     alignItems: "center",
     marginLeft: "auto",
+  },
+  actionsOverlay: {
+    position: "absolute",
+    zIndex: 1,
+    right: 4,
+    top: 0,
+    bottom: 0,
+    marginLeft: 0,
+    flexWrap: "nowrap",
   },
 });

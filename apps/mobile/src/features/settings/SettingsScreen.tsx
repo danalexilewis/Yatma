@@ -1,3 +1,4 @@
+import { TaskFolderSettings } from "./TaskFolderSettings";
 import { ImageStorageSettingsPanel } from "./ImageStorageSettingsPanel";
 import { useAuth, useUser } from "@clerk/expo";
 import {
@@ -54,16 +55,8 @@ function ClerkSettingsBody() {
 
   async function onDeleteAccount() {
     const engine = getSyncEngine();
-    if (
-      !user?.id ||
-      !isSignedIn ||
-      !state.ready ||
-      state.accountId !== user.id ||
-      !cloud ||
-      cloud.loading ||
-      cloud.loadFailed ||
-      (cloud.origin && !engine)
-    )
+    if (!user?.id || !isSignedIn || !state.ready || state.accountId !== user.id ||
+        !cloud || cloud.loading || cloud.loadFailed || (cloud.origin && !engine))
       throw new Error("Account deletion is unavailable while offline.");
     if (engine) await engine.deleteAccount();
     if (getSyncEngine() !== engine) throw new Error("Account changed");
@@ -187,14 +180,13 @@ function SettingsBody(props: {
         {!cloud?.origin ? (
           <>
             <Text style={{ color: theme.colors.muted, lineHeight: 21, marginTop: 6 }}>
-              Yatma doesn’t host your workspace. Cloud storage lets your agent work while your
-              phone is offline and keeps your devices in sync.
+              Your workspace is stored in local files. Hosted agent connections are unavailable in this build.
             </Text>
             <Link
               href="/(auth)/sign-in"
               style={{ color: theme.colors.pine, fontWeight: "600", lineHeight: 20, paddingVertical: 14 }}
             >
-              Set up cloud storage
+              Account settings
             </Link>
           </>
         ) : (
@@ -206,12 +198,8 @@ function SettingsBody(props: {
 
       <Section title="AI chat">
         {resolveClerkPublishableKey() && !cloud?.origin ? (
-          <Text style={{ color: theme.colors.muted }}>
-            Connect your Cloudflare workspace above before adding your OpenRouter key.
-          </Text>
-        ) : (
-          <ModelSettingsPanel key={state.accountId ?? "anonymous"} />
-        )}
+          <Text style={{color: theme.colors.muted}}>Connect your Cloudflare workspace above before adding your OpenRouter key.</Text>
+        ) : <ModelSettingsPanel key={state.accountId ?? "anonymous"} />}
       </Section>
 
       <Section title="Image storage">
@@ -323,6 +311,7 @@ function SettingsBody(props: {
         </Text>
       </Section>
 
+      <TaskFolderSettings key={state.accountId ?? "personal"} />
       <AccountActions {...props} />
     </Screen>
   );

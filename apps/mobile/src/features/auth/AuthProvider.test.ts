@@ -49,7 +49,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-it("resumes setup after Clerk sign-in and syncs only a verified personal workspace", async () => {
+it("switches Clerk accounts locally without connecting a legacy Worker", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubEnv("EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY", "pk_test_hosted");
   vi.stubEnv("EXPO_PUBLIC_SYNC_URL", "https://shared.example/rpc");
@@ -65,7 +65,6 @@ it("resumes setup after Clerk sign-in and syncs only a verified personal workspa
     );
   }
   const owner = "user_a";
-  const origin = "https://yatma.example.workers.dev";
   h.start.mockReturnValue({ stop: h.stop });
   try {
     await render();
@@ -77,23 +76,14 @@ it("resumes setup after Clerk sign-in and syncs only a verified personal workspa
     await render();
     expect(h.navigate).toHaveBeenCalledExactlyOnceWith("/(auth)/sign-in");
     expect(h.start).not.toHaveBeenCalled();
-    h.verify.mockRejectedValueOnce(new Error("wrong server"));
-    await expect(cloud!.connect(origin, "code")).rejects.toThrow("wrong server");
+    expect(cloud).toBeNull();
+    expect(h.load).not.toHaveBeenCalled();
     expect(h.bind).not.toHaveBeenCalled();
     expect(h.save).not.toHaveBeenCalled();
-    expect(h.start).not.toHaveBeenCalled();
-    await act(() => cloud!.connect(origin, "code"));
-    expect(h.bind).toHaveBeenCalledWith(owner, origin);
-    expect(h.save).toHaveBeenCalledWith(owner, { origin });
-    expect(h.start).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ url: origin + "/rpc" }),
-    );
-    const { getToken } = h.start.mock.calls[0]![0];
-    await expect(getToken()).resolves.toBe("personal-token");
     h.userId = null;
     await render();
-    expect(h.stop).toHaveBeenCalledOnce();
-    await expect(getToken()).resolves.toBeNull();
+    expect(h.switchLocalAccount).toHaveBeenCalledWith(null);
+    expect(h.start).not.toHaveBeenCalled();
   } finally {
     await act(async () => root.unmount());
   }

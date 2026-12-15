@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import type { getDatabaseRuntime } from "../../apps/mobile/src/db/runtime";
+import { foldEvents } from "../../packages/core/src/index.ts";
 
 test("the tablet heading and review action share a gutter at every pane width", async ({
   page,
@@ -23,60 +23,47 @@ test("the tablet heading and review action share a gutter at every pane width", 
 async function seedConversation(page: Page, fixture: "backlog" | "today" | "gmail") {
   await page.goto("/");
   await expect(page.getByLabel("Message Yatma")).toBeVisible();
-  await page.evaluate(async (fixture) => {
-    const runtime = (
-      globalThis as typeof globalThis & {
-        __yatmaDatabaseRuntime: ReturnType<typeof getDatabaseRuntime>;
-      }
-    ).__yatmaDatabaseRuntime;
-    await runtime.writeTail;
-    const db = await runtime.databases.get(runtime.activeDatabaseName)!;
-    if (fixture === "gmail") {
-      const at = new Date().toISOString();
-      const item = {
-        id: "review:gmail:quote",
-        taskId: null,
-        source: "gmail",
-        sourceId: "quote",
-        sourceRevision: "1",
-        title: "Renew supplier quote",
-        sourceText: "Our quote expires Friday.",
-        sourceUrl: "https://mail.google.com/mail/u/0/#inbox/123",
-        receivedAt: at,
-        updatedAt: at,
-        disposition: "pending",
-        reason: null,
-        revisitOn: null,
-        seenAt: null,
-      };
-      const event = {
-        v: 1,
-        id: "01JBAAAAAABBBBBBBBBBBBBBBB",
-        type: "review.received",
-        at,
-        by: { kind: "user", deviceId: "fixture" },
-        item,
-      };
-      await db.runAsync(
-        "INSERT INTO events (id, at, type, payload, created_at) VALUES (?, ?, ?, ?, ?)",
-        event.id,
-        at,
-        event.type,
-        JSON.stringify(event),
-        Date.now(),
-      );
-      await db.runAsync(
-        "INSERT INTO entities (kind, id, payload, updated_at) VALUES ('review', ?, ?, ?)",
-        item.id,
-        JSON.stringify(item),
-        at,
-      );
-      return;
-    }
-    const row = await db.getFirstAsync<{ payload: string }>(
-      "SELECT payload FROM entities WHERE kind = 'task' AND json_extract(payload, '$.title') = 'Welcome to Yatma'",
-    );
-    const baseline = [JSON.parse(row!.payload)];
+  const stored = await page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory();
+    const folders = await root.getDirectoryHandle("workspaces");
+    const personal = await folders.getDirectoryHandle("personal");
+    const meta = await personal.getDirectoryHandle(".yatma");
+    const state = await meta.getFileHandle("state.json");
+    return (await state.getFile()).text();
+  });
+  const history = JSON.parse(stored);
+  const welcome = [...foldEvents(history.events).tasks.values()].find(
+    (task) => task.title === "Welcome to Yatma",
+  );
+  if (fixture === "gmail") {
+    const at = new Date().toISOString();
+    const item = {
+      id: "review:gmail:quote",
+      taskId: null,
+      source: "gmail",
+      sourceId: "quote",
+      sourceRevision: "1",
+      title: "Renew supplier quote",
+      sourceText: "Our quote expires Friday.",
+      sourceUrl: "https://mail.google.com/mail/u/0/#inbox/123",
+      receivedAt: at,
+      updatedAt: at,
+      disposition: "pending",
+      reason: null,
+      revisitOn: null,
+      seenAt: null,
+    };
+    const event = {
+      v: 1,
+      id: "01JBAAAAAABBBBBBBBBBBBBBBB",
+      type: "review.received",
+      at,
+      by: { kind: "user", deviceId: "fixture" },
+      item,
+    };
+    history.events.push(event);
+  } else {
+    const baseline = [welcome];
     const checkpoint = {
       messageId: "review_fixture",
       scope: fixture,
@@ -85,12 +72,23 @@ async function seedConversation(page: Page, fixture: "backlog" | "today" | "gmai
       session: null,
       original: null,
     };
-    await db.runAsync(
-      "INSERT OR REPLACE INTO sync_meta (key, value) VALUES (?, ?)",
-      "conversation-draft-v1:null",
-      JSON.stringify(checkpoint),
-    );
-  }, fixture);
+    history.meta["conversation-draft-v1:null"] = JSON.stringify(checkpoint);
+  }
+  await page.evaluate(
+    async ({ stored, updated }) =>
+      navigator.locks.request("yatma:database-operation", async () => {
+        const root = await navigator.storage.getDirectory();
+        const folders = await root.getDirectoryHandle("workspaces");
+        const personal = await folders.getDirectoryHandle("personal");
+        const meta = await personal.getDirectoryHandle(".yatma");
+        const state = await meta.getFileHandle("state.json");
+        if ((await (await state.getFile()).text()) !== stored) throw Error("Fixture changed");
+        const writer = await state.createWritable();
+        await writer.write(updated);
+        await writer.close();
+      }),
+    { stored, updated: JSON.stringify(history) },
+  );
   await page.reload();
 }
 
@@ -98,6 +96,19 @@ test("a staged review survives reload and discard leaves its task intact", async
   await seedConversation(page, "backlog");
   await page.getByLabel("Task title: Welcome to Yatma", { exact: true }).fill("Review this later");
   await expect(page.getByText("Confirm changes")).toBeVisible();
+  // The draft is saved asynchronously after React publishes the edited title.
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const root = await navigator.storage.getDirectory();
+        const folders = await root.getDirectoryHandle("workspaces");
+        const personal = await folders.getDirectoryHandle("personal");
+        const meta = await personal.getDirectoryHandle(".yatma");
+        const state = await meta.getFileHandle("state.json");
+        return JSON.parse(await (await state.getFile()).text()).meta["conversation-draft-v1:null"];
+      }),
+    )
+    .toContain("Review this later");
   await page.reload();
   await expect(page.getByLabel("Task title: Review this later")).toBeVisible();
   await page.getByLabel("Cancel activity").click();
@@ -311,7 +322,8 @@ test("keyboard focus stays local and interrupted drags do not place tasks", asyn
   await page.goto("/");
   const composer = page.getByLabel("Message Yatma");
   await composer.fill("/eisenhower");
-  await page.getByLabel("Send", { exact: true }).press("Enter");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await page.keyboard.press("Shift");
   const heading = page.getByRole("heading", { name: "Eisenhower" });
   await expect(heading).toBeFocused();
   await expect(heading).toHaveCSS("outline-style", "solid");
@@ -570,7 +582,8 @@ test("dark matrix keeps the focus indicator and actions inside a narrow pane", a
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await page.goto("/");
   await page.getByLabel("Message Yatma").fill("/eisenhower");
-  await page.getByLabel("Send", { exact: true }).press("Enter");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await page.keyboard.press("Shift");
   const heading = page.getByRole("heading", { name: "Eisenhower" });
   await expect(heading).toBeFocused();
   await expect(heading).toHaveCSS("outline-style", "solid");

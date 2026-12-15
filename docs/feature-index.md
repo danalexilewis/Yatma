@@ -182,9 +182,9 @@ Each Expo route and contract module has a primary owner below. Layout and redire
 
 Sign in, isolate and sign out · [auth.ts](../apps/worker/src/auth.ts) · [Pairing](../apps/mobile/src/features/auth/AuthProvider.tsx) · [Guide](development/cloudflare-images.md#connect-your-workspace)
 
-The unit test [keeps the code out of the deployment link and reuses it when pairing is retried](../apps/mobile/src/features/auth/CloudSetup.test.ts) with a mocked client. The web test [cloud setup explains ownership and remains available after choosing local tasks](../e2e/web/cloud-setup.spec.ts) covers local deferral. Neither establishes live Clerk sign-in or deployed Worker access. See the [release checklist](development/app-store-release.md).
+The unit test [keeps the code out of the deployment link and reuses it when pairing is retried](../apps/mobile/src/features/auth/CloudSetup.test.ts) with a mocked client. The web test [local storage welcome and account settings remain available](../e2e/web/cloud-setup.spec.ts) covers local deferral. Neither establishes live Clerk sign-in or deployed Worker access. See the [release checklist](development/app-store-release.md).
 
-F1 · [rejects test-token outside STAGE=dev](../apps/worker/src/auth.test.ts) · [isolates each account database and retains its data when switching](../apps/mobile/src/db/database.test.ts)
+F1 · [rejects test-token outside STAGE=dev](../apps/worker/src/auth.test.ts) · [isolates each account workspace and retains its data when switching](../apps/mobile/src/db/database.test.ts)
 
 No qualifying end-to-end assertion.
 
@@ -244,7 +244,7 @@ B1 · [duplicate task mentions insert the chosen committed ID](../e2e/web/local.
 
 Recover and stop model turns · [chatClient.ts](../apps/mobile/src/sync/chatClient.ts), [supervisor.ts](../apps/worker/src/agent/supervisor.ts) · [Guide](product.md#settings-and-accounts)
 
-F1 · [keeps the receipt usable for reattachment when observation fails](../apps/mobile/src/sync/chatClient.test.ts) · [deduplicates request identity and persists scripted result](../apps/worker/src/agent/supervisor.test.ts)
+F1 · [resumes a running turn from seq 1 and retains its ID if observation drops](../apps/mobile/src/sync/chatClient.test.ts) · [deduplicates request identity and persists scripted result](../apps/worker/src/agent/supervisor.test.ts)
 
 No qualifying end-to-end assertion.
 
@@ -452,7 +452,7 @@ B1 · [dictation auto-send is opt-in and survives reload](../e2e/web/local.spec.
 
 Replicate changes and recover outbox · [engine.ts](../apps/mobile/src/sync/engine.ts), [eventStore.ts](../apps/worker/src/eventStore.ts) · [Guide](product.md#local-first-and-sync)
 
-F1 · [recovers the committed receipt after acknowledgement loss and preserves sequence on mixed retry](../apps/worker/src/eventStore.test.ts) · [rolls back remote rows and cursor when projection writes fail, and keeps cursor monotonic](../apps/mobile/src/db/database.test.ts)
+F1 · [recovers the committed receipt after acknowledgement loss and preserves sequence on mixed retry](../apps/worker/src/eventStore.test.ts) · [rolls back remote events and cursor when the commit fails, and keeps cursor monotonic](../apps/mobile/src/db/database.test.ts)
 
 No qualifying end-to-end assertion.
 
@@ -544,7 +544,7 @@ B1 · [a deleted task can be restored through the catalog after reload](../e2e/w
 
 Order, defer and remove commitments · [TodayScreen.tsx](../apps/mobile/src/features/today/TodayScreen.tsx) · [Guide](product.md#task-field-guide)
 
-F1 · [transfers A then B atomically before tomorrow's email and preserves source actuals on retries](../packages/core/src/dailyStack.test.ts) · [rolls back an entire day transfer and interval close when a projection fails](../apps/mobile/src/db/database.test.ts)
+F1 · [transfers A then B atomically before tomorrow's email and preserves source actuals on retries](../packages/core/src/dailyStack.test.ts) · [rolls back an entire day transfer and interval close when the commit fails](../apps/mobile/src/db/database.test.ts)
 
 B1 · [deferring tomorrow keeps the task and its deadline](../e2e/web/local.spec.ts) · [loading the same opening twice preserves one copy and a manual reorder](../e2e/web/local.spec.ts)
 

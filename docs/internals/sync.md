@@ -44,7 +44,7 @@ The phone **dedupes by event `id`** before applying. Never treat the two paths a
 
 ## Sign-out and account deletion
 
-- **Sign out** wipes the phone’s SQLite database (events, entities, outbox, cursors). The next sign-in starts clean and resyncs from the DO.
+- **Sign out** switches away from the account folder. The account retains its journal and outbox until explicit cleanup.
 - **`account.delete`** clears the user’s Durable Object state and deletes the Clerk user. Required for App Store compliance when account creation exists.
 
 ## Convergence

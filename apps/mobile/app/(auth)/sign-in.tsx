@@ -32,7 +32,7 @@ export default function SignInScreen() {
             aria-level={1}
             style={[styles.title, { color: colors.ink, fontSize: type.title }]}
           >
-            {hasClerk && !cloud ? "Sign in to Yatma" : "Set up cloud storage"}
+            {hasClerk && !cloud ? "Sign in to Yatma" : "Account settings"}
           </Text>
           <IconButton
             name="close-outline"
@@ -50,8 +50,7 @@ export default function SignInScreen() {
               files. Tasks created while signed out stay separate on this device.
             </Text>
             <Text style={[styles.body, { color: colors.muted }]}>
-              After signing in, connect your own Cloudflare storage and add your OpenRouter key.
-              Your agent runs in your account and can keep working when your phone goes offline.
+              Your task files stay on this device. Hosted agent connections are unavailable in this build.
             </Text>
             {hasClerk ? (
               <ClerkSignIn />

@@ -1,110 +1,47 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const { openDatabaseAsync, platform } = vi.hoisted(() => ({
-  openDatabaseAsync: vi.fn(),
-  platform: { OS: "ios" },
+const { readWorkspace, commitWorkspace } = vi.hoisted(() => ({
+  readWorkspace: vi.fn(),
+  commitWorkspace: vi.fn(),
 }));
-vi.mock("expo-sqlite", () => ({ openDatabaseAsync }));
+vi.mock("./journal", () => ({ readWorkspace, commitWorkspace }));
 vi.mock("expo-crypto", () => ({}));
-vi.mock("react-native", () => ({ Platform: platform }));
+vi.mock("react-native", () => ({ Platform: { OS: "web" } }));
 
 beforeEach(() => {
+  vi.stubGlobal("navigator", {
+    locks: {
+      request: async (_name: string, _options: unknown, task: () => Promise<unknown>) => task(),
+    },
+  });
   vi.resetModules();
-  openDatabaseAsync.mockReset();
-  platform.OS = "ios";
+  readWorkspace.mockReset().mockResolvedValue({});
+  commitWorkspace.mockReset();
   Reflect.deleteProperty(globalThis, "__yatmaDatabaseRuntime");
 });
 
 afterEach(() => vi.unstubAllGlobals());
 
-function connection() {
-  return {
-    execAsync: vi.fn().mockResolvedValue(undefined),
-    getFirstAsync: vi.fn().mockResolvedValue({ user_version: 1 }),
-    closeAsync: vi.fn().mockResolvedValue(undefined),
-  };
-}
-
-describe("database initialization", () => {
-  it("retries after an open failure instead of permanently caching the rejection", async () => {
-    const database = connection();
-    openDatabaseAsync
-      .mockRejectedValueOnce(new Error("File held by another tab"))
-      .mockResolvedValueOnce(database);
+describe("workspace initialization", () => {
+  it("leaves files untouched when the browser cannot coordinate writes", async () => {
+    vi.stubGlobal("navigator", {});
     const api = await import("./database");
-    await expect(api.openDatabase()).rejects.toThrow("File held by another tab");
-    await expect(api.openDatabase()).resolves.toBe(database);
-    expect(openDatabaseAsync).toHaveBeenCalledTimes(2);
+    await expect(api.openDatabase()).rejects.toThrow("Web Locks are unavailable");
+    expect(readWorkspace).not.toHaveBeenCalled();
+    expect(commitWorkspace).not.toHaveBeenCalled();
   });
 
-  it("closes a connection after schema initialization fails and allows recovery", async () => {
-    const failed = connection();
-    failed.execAsync.mockRejectedValueOnce(new Error("Schema failed"));
-    const recovered = connection();
-    openDatabaseAsync.mockResolvedValueOnce(failed).mockResolvedValueOnce(recovered);
+  it("retries a failed recovery without replacing the workspace", async () => {
+    readWorkspace.mockRejectedValueOnce(new Error("Workspace unavailable"));
     const api = await import("./database");
-    await expect(api.openDatabase()).rejects.toThrow("Schema failed");
-    expect(failed.closeAsync).toHaveBeenCalledTimes(1);
-    await expect(api.openDatabase()).resolves.toBe(recovered);
+    await expect(api.openDatabase()).rejects.toThrow("Workspace unavailable");
+    expect(commitWorkspace).not.toHaveBeenCalled();
+    await expect(api.openDatabase()).resolves.toBeUndefined();
+    expect(readWorkspace).toHaveBeenCalledWith("personal");
   });
 
-  it("shares same-file opens and serializes VFS initialization across account files", async () => {
-    const first = connection();
-    let finishSchema!: () => void;
-    first.execAsync.mockImplementationOnce(
-      () =>
-        new Promise<void>((resolve) => {
-          finishSchema = resolve;
-        }),
-    );
-    const second = connection();
-    openDatabaseAsync.mockResolvedValueOnce(first).mockResolvedValueOnce(second);
-    const api = await import("./database");
-    const firstOpen = api.openDatabase("first.db");
-    const sharedOpen = api.openDatabase("first.db");
-    const secondOpen = api.openDatabase("second.db");
-    await vi.waitFor(() => expect(first.execAsync).toHaveBeenCalledTimes(1));
-    expect(openDatabaseAsync).toHaveBeenCalledTimes(1);
-    finishSchema();
-    expect(await Promise.all([firstOpen, sharedOpen, secondOpen])).toEqual([first, first, second]);
-    expect(openDatabaseAsync).toHaveBeenCalledTimes(2);
-  });
-
-  it("waits for another web tab to release ownership before opening SQLite", async () => {
-    platform.OS = "web";
-    let grant!: () => void;
-    const request = vi.fn((_name, options, callback) => {
-      expect(options).toEqual({ mode: "exclusive" });
-      return new Promise<void>((resolve) => {
-        grant = () => {
-          void callback({ name: "yatma:expo-sqlite" });
-          resolve();
-        };
-      });
-    });
-    vi.stubGlobal("navigator", { locks: { request } });
-    const database = connection();
-    openDatabaseAsync.mockResolvedValue(database);
-    const api = await import("./database");
-    const pending = api.openDatabase();
-    await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(1));
-    expect(openDatabaseAsync).not.toHaveBeenCalled();
-    grant();
-    await expect(pending).resolves.toBe(database);
-    expect(openDatabaseAsync).toHaveBeenCalledTimes(1);
-  });
-
-  it("retains web connections and write serialization across Fast Refresh", async () => {
-    platform.OS = "web";
-    const request = vi.fn(async (_name, _options, callback) =>
-      callback({ name: "yatma:expo-sqlite" }),
-    );
-    vi.stubGlobal("navigator", { locks: { request } });
-    const database = connection();
-    openDatabaseAsync.mockResolvedValue(database);
+  it("keeps writes serialized across Fast Refresh", async () => {
     const before = await import("./database");
-    await before.openDatabase();
-
     let releaseWrite!: () => void;
     const pendingWrite = before.withLocalWriteLock(
       () =>
@@ -117,22 +54,10 @@ describe("database initialization", () => {
     const after = await import("./database");
     const nextWrite = vi.fn(async () => {});
     const queuedWrite = after.withLocalWriteLock(nextWrite);
-    await expect(after.openDatabase()).resolves.toBe(database);
+    await Promise.resolve();
     expect(nextWrite).not.toHaveBeenCalled();
     releaseWrite();
     await Promise.all([pendingWrite, queuedWrite]);
     expect(nextWrite).toHaveBeenCalledTimes(1);
-    expect(openDatabaseAsync).toHaveBeenCalledTimes(1);
-
-    await after.openDatabase("another-account.db");
-    expect(request).toHaveBeenCalledTimes(1);
-  });
-
-  it("keeps SQLite unopened when the browser cannot coordinate persistent storage", async () => {
-    platform.OS = "web";
-    vi.stubGlobal("navigator", {});
-    const api = await import("./database");
-    await expect(api.openDatabase()).rejects.toThrow("Web Locks are unavailable");
-    expect(openDatabaseAsync).not.toHaveBeenCalled();
   });
 });
