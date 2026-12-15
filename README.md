@@ -1,6 +1,8 @@
 # Yatma
 
-Yet Another Task Management App — iOS-first tasks by touch or chat, with a local-first event log synced to a per-user Cloudflare Durable Object (`UserSpace`).
+Yet Another Task Management App — iOS-first tasks by touch or chat, saved in a local Markdown workspace.
+
+Start with the [Yatma Handbook](apps/handbook/README.md) for your first task, storage choices, optional AI and privacy.
 
 Building a task tool? The [task data guide](docs/task-data.md) explains how to
 share validation rules, replay a Yatma export and represent a task in Markdown
@@ -9,6 +11,7 @@ with YAML frontmatter.
 ## Monorepo layout
 
 ```
+apps/handbook/   Fumadocs user manual and static search
 apps/mobile/     Expo Router app (Clerk, Markdown workspaces, sync, chat)
 apps/worker/     Cloudflare Worker + UserSpace Durable Object (alchemy)
 packages/core/   Effect-only schemas, fold, rules, RPC, tools, buildContext

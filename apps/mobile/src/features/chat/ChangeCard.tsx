@@ -1,3 +1,4 @@
+import type { TaskId } from "@yatma/core";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useTheme } from "../../theme/theme";
@@ -8,12 +9,13 @@ export type ChangeSummary = {
   readonly completed: number;
   readonly moved: number;
   readonly updated: number;
-  readonly rows: ReadonlyArray<{ readonly label: string }>;
+  readonly rows: ReadonlyArray<{ readonly label: string; readonly taskId?: TaskId }>;
 };
 
 type ChangeCardProps = {
   readonly summary: ChangeSummary;
   readonly onUndo?: () => void;
+  readonly onOpenTask?: (taskId: TaskId) => void;
 };
 
 /** Flat inset summary after an agent apply_changes turn. */
@@ -50,24 +52,32 @@ export function ChangeCard(props: ChangeCardProps) {
         </Text>
         {onUndo ? (
           <Pressable onPress={onUndo} hitSlop={8} style={styles.undo}>
-            <Text style={{ color: theme.colors.pine, fontWeight: "700", fontSize: theme.type.meta }}>
+            <Text
+              style={{ color: theme.colors.pine, fontWeight: "700", fontSize: theme.type.meta }}
+            >
               Undo
             </Text>
           </Pressable>
         ) : null}
       </View>
-      {summary.rows.map((row, index) => (
-        <Text
-          key={`${row.label}-${index}`}
-          style={{
-            marginTop: 4,
-            color: theme.colors.muted,
-            fontSize: theme.type.meta,
-          }}
-        >
-          {row.label}
-        </Text>
-      ))}
+      {summary.rows.map((row, index) => {
+        const taskId = row.taskId;
+        const open = taskId && props.onOpenTask;
+        return (
+          <Text
+            accessibilityRole={open ? "link" : undefined}
+            onPress={open ? () => open(taskId) : undefined}
+            key={`${row.label}-${index}`}
+            style={{
+              marginTop: 4,
+              color: open ? theme.colors.pine : theme.colors.muted,
+              fontSize: theme.type.meta,
+            }}
+          >
+            {row.label}
+          </Text>
+        );
+      })}
     </View>
   );
 }

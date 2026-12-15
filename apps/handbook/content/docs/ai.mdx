@@ -1,0 +1,35 @@
+---
+title: AI and your own key
+description: BYOK means bring your own key. In a local workspace, you can connect an OpenRouter account and choose a model.
+---
+
+## Before you switch it on
+
+OpenRouter bills your account for model use. A single chat message can lead to several requests as the model looks things up or makes changes.
+
+Your message travels with recent conversation history and selected workspace context. This can include other task titles, project details and saved instructions, even if you don’t mention them. A tool lookup can send more information back to the model. [See the request path](/architecture#when-you-send-a-message) before using real work.
+
+## Connect OpenRouter
+
+1. Create a dedicated key in [OpenRouter](https://openrouter.ai/keys). Choose a spending limit you’re comfortable with where available.
+2. In your **local workspace**, open **Settings → AI chat**. Paste the key into **OpenRouter API key**. Keep it out of chat and task notes.
+3. Choose a model and tap **Save API key**. Look for confirmation that the key is saved on this device.
+4. In **Conversation**, try “What’s on my list for today?” using a workspace with sample tasks. Compare the reply with **Today**.
+
+If you see a prompt to connect a Cloudflare workspace, you’re in an account setup with a different key storage path. These steps cover local use.
+
+## Check an AI edit
+
+Try “Add a task to buy a spare tube”. The assistant can use tools to make changes straight away. Open **Tasks** to check the result. If the connection drops, look for the saved task before asking again.
+
+Use **Undo** on the change card and give a reason to reverse the turn’s edits. One turn can change several items. Check the result for later edits Yatma preserved. Undo can’t recall information already sent to a provider.
+
+## Disconnect or replace a key
+
+Choose **Settings → AI chat → Remove personal key**. The local key is kept in private app storage, outside your task files and history export. Removing it from Yatma leaves the credential at OpenRouter active. Revoke it there too if you’re retiring it or think it was exposed.
+
+## Other integrations
+
+**Connected agents → Open Grok Bot** opens Grok for you to give an instruction yourself. Yatma doesn’t attach task details to that handoff. Anything you copy into Grok goes to that service.
+
+Some connected setups also offer Gmail import or dictation. These have separate permissions. Disconnecting Gmail stops new imports and keeps previously imported items. Leave these options off for a local-only trial.

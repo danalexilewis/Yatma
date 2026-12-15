@@ -57,6 +57,7 @@ export function ProjectHandbookScreen() {
 }
 
 export function ProjectContextScreen() {
+  const { email } = useLocalSearchParams<{ email?: string }>();
   const router = useRouter();
   const theme = useTheme();
   const player = useStackPlayer();
@@ -89,7 +90,7 @@ export function ProjectContextScreen() {
 
   return (
     <Screen edges={[]} scroll contentStyle={{ paddingHorizontal: theme.space.screenX }}>
-      <ProjectMail key={project.id} project={project} />
+      <ProjectMail key={project.id} project={project} selectedEmail={email} />
       <Text style={[styles.section, { color: theme.colors.muted }]}>Brief</Text>
       {briefs.map((page) => (
         <Row

@@ -7,7 +7,7 @@ import {
   type TaskId,
   type TaskCatalogFilter,
 } from "@yatma/core";
-import { type ComponentRef, useRef, useState } from "react";
+import { type ComponentRef, useEffect, useRef, useState } from "react";
 import {
   FlatList,
   Pressable,
@@ -49,9 +49,15 @@ export function TasksScreen(props: {
   const { width } = useWindowDimensions();
   const [compact, setCompact] = useState(width < 540);
   const [draft, setDraft] = useState("");
+  const [scheduleNotice, setScheduleNotice] = useState("");
   const [scheduling, setScheduling] = useState<TaskId | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!scheduleNotice) return;
+    const timer = setTimeout(() => setScheduleNotice(""), 5000);
+    return () => clearTimeout(timer);
+  }, [scheduleNotice]);
   const folded = store.state.folded;
   const projects = [...folded.projects.values()];
   const tasks = selectTaskCatalog([...folded.tasks.values()], {
@@ -118,9 +124,12 @@ export function TasksScreen(props: {
   async function schedule(taskId: TaskId, date: string | null) {
     if (scheduling) return;
     setScheduling(taskId);
+    setScheduleNotice("");
     setError(null);
     try {
       await player.daily.scheduleTask(taskId, date, player.date, player.timezone);
+      const title = folded.tasks.get(taskId)?.title;
+      if (title && date === player.date) setScheduleNotice(`📅 Added to Today · ${title}`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not update scheduling.");
     } finally {
@@ -171,6 +180,12 @@ export function TasksScreen(props: {
       {error ? (
         <Text accessibilityRole="alert" style={{ color: theme.colors.danger, padding: 16 }}>
           {error}
+        </Text>
+      ) : null}
+      {scheduleNotice ? (
+        <Text role="status" accessibilityLiveRegion="polite"
+          style={{ color: theme.colors.pine, paddingHorizontal: 16, paddingVertical: 8 }}>
+          {scheduleNotice}
         </Text>
       ) : null}
       <FlatList

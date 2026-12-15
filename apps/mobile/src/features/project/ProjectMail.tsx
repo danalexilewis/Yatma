@@ -18,7 +18,13 @@ const kinds = [
 ] as const;
 
 /** Edit the project matchers without granting a model control over mailbox scope. */
-export function ProjectMail({ project }: { project: Project }) {
+export function ProjectMail({
+  project,
+  selectedEmail,
+}: {
+  project: Project;
+  selectedEmail?: string;
+}) {
   const { colors, space } = useTheme();
   const store = useAppStore();
   const gmail = useGmail();
@@ -30,6 +36,10 @@ export function ProjectMail({ project }: { project: Project }) {
   const selected = kinds.find((item) => item.key === kind)!;
   const rules = project.emailRules ?? [];
   const mail = projectMail(project, gmail?.mailbox?.messages);
+  const selectedMessage = mail.find((message) => message.id === selectedEmail);
+  const orderedMail = selectedMessage
+    ? [selectedMessage, ...mail.filter((message) => message.id !== selectedMessage.id)]
+    : mail;
 
   async function change(remove?: ProjectEmailRule) {
     if (saving) return;
@@ -163,7 +173,7 @@ export function ProjectMail({ project }: { project: Project }) {
       !gmail.busy ? (
         <Text style={{ color: colors.muted }}>No matching email yet.</Text>
       ) : null}
-      <MailList messages={mail} projectId={project.id} />
+      <MailList messages={orderedMail} projectId={project.id} />
     </View>
   );
 }

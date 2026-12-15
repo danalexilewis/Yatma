@@ -303,7 +303,7 @@ Connect, import and revoke Gmail · [ReviewSettings.tsx](../apps/mobile/src/feat
 
 F1 · [binds state once, imports bounded metadata and revokes server credentials](../apps/worker/src/application/gmail.test.ts) · [keeps failed revocation retryable while stopping imports](../apps/worker/src/application/gmail.test.ts)
 
-The simulated test [Google sign-in brings only matching mail into project context, without creating work](../e2e/web/project-mail.spec.ts) covers the local flow. Live consent and revocation remain unverified.
+The simulated test [Google sign-in brings only matching mail into project context, without creating work](../e2e/web/project-mail.spec.ts) covers the local flow, including the Morning review update linking to the matching project message. Live consent and revocation remain unverified.
 
 ### LOCAL-001
 
@@ -312,6 +312,8 @@ Unsigned workspace and local tools · [localDevChat.ts](../apps/mobile/src/sync/
 F1 · [does not connect unsigned release builds even when a Worker URL is set](../apps/mobile/src/sync/localDevAuth.test.ts) · [writes a task when the model calls apply_changes](../apps/mobile/src/sync/localDevChat.test.ts)
 
 B1 · [local profiles isolate saved data](../e2e/web/local.spec.ts) · [a missing development key leaves the saved message recoverable](../e2e/web/local.spec.ts) · [a scripted model tool saves one task and exports the journal](../e2e/web/local.spec.ts)
+
+16 December browser check · [chat shows progress and confirms a task added to Today](../e2e/web/local.spec.ts) verifies tool feedback, the linked receipt, Today stack membership and Undo. The manual scheduling journey verifies the inline confirmation.
 
 ### NAV-001
 

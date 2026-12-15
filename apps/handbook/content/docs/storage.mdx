@@ -1,0 +1,28 @@
+---
+title: Bring your own storage
+description: BYOS means you choose where your task and project files live on your phone.
+---
+
+## Choose a folder
+
+For the simplest setup, use an empty **Yatma** folder under **On My iPhone**. You can work offline. Check **Settings → Storage** to see which folder is connected.
+
+If you choose a folder managed by a cloud drive, that service can receive copies. Check who else has access, including anyone with access to the parent folder. Keep edits to one device at a time. A drive can copy files between devices, but Yatma doesn’t coordinate simultaneous edits.
+
+## Know what’s in each copy
+
+- **Your folder** contains readable Markdown files under `tasks/` and `projects/`. They can include notes and deleted tasks. Keep filenames and IDs intact if you use another editor. See the [file format and example](https://github.com/danalexilewis/Yatma/blob/main/docs/task-data.md).
+- **The app** keeps a local copy and private state, including history and preferences. Copying the two folders alone won’t reproduce everything you see in the app.
+- **The browser** normally keeps the workspace in storage private to that site and browser profile. Clearing site data can erase it. Opening the site on a new computer won’t fetch a copy from Yatma.
+
+## Keep a separate copy
+
+Open **Settings → Account → Export task history**. Save the JSONL file somewhere private. It contains a sequence of events, including earlier changes. Treat it as sensitive even if you’ve tidied up the current list.
+
+Before changing devices or clearing storage, check that you can read the export and keep a separate copy of your Markdown files if you use a folder. The export is a history record. Keep the original workspace until you’ve checked what you can recover.
+
+## If the folder stops opening
+
+Check that the drive is available and the files are downloaded. If offered **Reconnect folder**, select the same folder. If setup failed partway through, check for copied files before retrying. Keep both versions of any conflicting file until you’ve compared them.
+
+**Disconnect folder** leaves both the files and Yatma’s local copy in place. You’ll need to choose a folder again when you reopen the app.

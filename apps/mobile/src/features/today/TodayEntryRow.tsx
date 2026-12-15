@@ -2,7 +2,16 @@ import { Ionicons } from "@expo/vector-icons";
 import { deriveEntryTime, type DayEntry } from "@yatma/core";
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Animated, Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Animated,
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from "react-native";
 
 import { focus } from "../../ui/focus";
 import { ModalBackdrop } from "../../ui/ModalBackdrop";
@@ -39,7 +48,8 @@ export function TodayEntryRow(props: {
   const theme = useTheme();
   const navigation = useTaskNavigation();
   const router = useRouter();
-  const [compact, setCompact] = useState(false);
+  const { width } = useWindowDimensions();
+  const [compact, setCompact] = useState(width < 540);
   const desktop = useDesktopLayout();
   const [hovered, setHovered] = useState(false);
   const [keyboardFocused, setKeyboardFocused] = useState(false);
@@ -152,6 +162,118 @@ export function TodayEntryRow(props: {
     </Animated.View>
   ) : null;
 
+  const mobileCard = compact && !desktop && !!entry.taskId;
+  const handle = (
+    <Pressable
+      {...focus.inset}
+      accessibilityRole="adjustable"
+      accessibilityLabel={`Reorder ${title}`}
+      accessibilityHint="Drag to reorder, or use the up and down arrow keys"
+      accessibilityState={{ disabled: player.runtimeState.pending }}
+      accessibilityActions={[
+        ...(props.moveUp ? [{ name: "increment" as const, label: "Move up" }] : []),
+        ...(props.moveDown ? [{ name: "decrement" as const, label: "Move down" }] : []),
+      ]}
+      onAccessibilityAction={(event) => {
+        if (disabled) return;
+        if (event.nativeEvent.actionName === "increment") props.moveUp?.();
+        if (event.nativeEvent.actionName === "decrement") props.moveDown?.();
+      }}
+      onKeyDown={(event) => {
+        if (disabled) return;
+        if (event.nativeEvent.key === "ArrowUp" && props.moveUp) {
+          event.preventDefault();
+          props.moveUp();
+        }
+        if (event.nativeEvent.key === "ArrowDown" && props.moveDown) {
+          event.preventDefault();
+          props.moveDown();
+        }
+      }}
+      {...(Platform.OS === "web" ? { delayPressIn: 0 } : {})}
+      onPressIn={props.drag}
+      disabled={player.runtimeState.pending}
+      style={styles.handle}
+    >
+      <Ionicons name="reorder-two-outline" size={22} color={theme.colors.muted} />
+    </Pressable>
+  );
+  const status = entry.taskId ? (
+    <TaskStatusCircle taskId={entry.taskId} fallbackLabel={title} />
+  ) : null;
+  const cover = task ? (
+    <TaskCover
+      task={task}
+      project={task.projectId ? player.state.folded.projects.get(task.projectId) : undefined}
+      size={mobileCard ? 48 : 36}
+    />
+  ) : null;
+  const details = (
+    <Pressable
+      accessibilityRole={entry.taskId ? "link" : "button"}
+      accessibilityLabel={`Open details: ${title}`}
+      delayLongPress={250}
+      onLongPress={disabled ? undefined : props.drag}
+      disabled={props.dragging}
+      onPress={openDetails}
+      style={[styles.copy, mobileCard ? styles.mobileCopy : task && { marginLeft: 10 }]}
+    >
+      <Text
+        {...focus.label}
+        selectable={false}
+        style={{
+          color: theme.colors.ink,
+          fontSize: theme.type.row,
+          fontWeight: current ? "600" : "500",
+          lineHeight: 22,
+        }}
+      >
+        {title}
+      </Text>
+      <TaskMetadata task={task} entry={entry} />
+      {props.hasUpdates ? <Text style={{ color: theme.colors.pine }}>New email</Text> : null}
+      {current ? (
+        <Text style={{ color: theme.colors.muted, fontSize: theme.type.meta, marginTop: 3 }}>
+          {time.running ? "Playing" : "Current"} ·{" "}
+          {time.overtimeSeconds > 0
+            ? `+${formatDuration(time.overtimeSeconds)} over`
+            : `${formatDuration(time.remainingSeconds)} remaining`}
+          {remote ? " · Running on another device" : ""}
+        </Text>
+      ) : null}
+    </Pressable>
+  );
+  const controls = (
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "flex-end",
+        width: compact && entry.taskId && !mobileCard ? "100%" : undefined,
+      }}
+    >
+      {desktop ? <View style={{ width: actions.length * theme.touch }}>{shortcuts}</View> : null}
+      {!desktop ? (
+        <IconButton
+          outsideFocus
+          name="ellipsis-horizontal"
+          tooltip="Playback actions"
+          accessibilityLabel={`Playback actions for ${title}`}
+          onPress={() => props.onFocusRow?.()}
+        />
+      ) : null}
+      {props.planButton ?? (
+        <PlanControl
+          title={title}
+          add={false}
+          running={time.running}
+          disabled={disabled || time.running || remote}
+          onPress={() => setRemoving(true)}
+        />
+      )}
+    </View>
+  );
+
   return (
     <SwipeRow
       swipeRight={current ? [playback, finish] : [playback]}
@@ -162,12 +284,14 @@ export function TodayEntryRow(props: {
     >
       <Pressable
         tabIndex={Platform.OS === "web" ? -1 : undefined}
+        onLayout={(event) => setCompact(event.nativeEvent.layout.width < 540)}
         onPointerEnter={() => setHovered(desktop)}
         onPointerMove={desktop && !hovered ? () => setHovered(true) : undefined}
         onPointerLeave={() => setHovered(false)}
         onPress={props.dragging ? undefined : openDetails}
         style={[
           styles.entry,
+          mobileCard && styles.mobileCard,
           {
             backgroundColor: rowColor,
             borderColor: props.dragging ? theme.colors.pine : "transparent",
@@ -175,116 +299,28 @@ export function TodayEntryRow(props: {
           },
         ]}
       >
-        <View
-          onLayout={(event) => setCompact(event.nativeEvent.layout.width < 540)}
-          style={styles.row}
-        >
-          <Pressable
-            {...focus.inset}
-            accessibilityRole="adjustable"
-            accessibilityLabel={`Reorder ${title}`}
-            accessibilityHint="Drag to reorder, or use the up and down arrow keys"
-            accessibilityState={{ disabled: player.runtimeState.pending }}
-            accessibilityActions={[
-              ...(props.moveUp ? [{ name: "increment" as const, label: "Move up" }] : []),
-              ...(props.moveDown ? [{ name: "decrement" as const, label: "Move down" }] : []),
-            ]}
-            onAccessibilityAction={(event) => {
-              if (disabled) return;
-              if (event.nativeEvent.actionName === "increment") props.moveUp?.();
-              if (event.nativeEvent.actionName === "decrement") props.moveDown?.();
-            }}
-            onKeyDown={(event) => {
-              if (disabled) return;
-              if (event.nativeEvent.key === "ArrowUp" && props.moveUp) {
-                event.preventDefault();
-                props.moveUp();
-              }
-              if (event.nativeEvent.key === "ArrowDown" && props.moveDown) {
-                event.preventDefault();
-                props.moveDown();
-              }
-            }}
-            {...(Platform.OS === "web" ? { delayPressIn: 0 } : {})}
-            onPressIn={props.drag}
-            disabled={player.runtimeState.pending}
-            style={styles.handle}
-          >
-            <Ionicons name="reorder-two-outline" size={22} color={theme.colors.muted} />
-          </Pressable>
-          {entry.taskId ? <TaskStatusCircle taskId={entry.taskId} fallbackLabel={title} /> : null}
-          {task ? (
-            <TaskCover
-              task={task}
-              project={
-                task.projectId ? player.state.folded.projects.get(task.projectId) : undefined
-              }
-              size={36}
-            />
-          ) : null}
-          <Pressable
-            accessibilityRole={entry.taskId ? "link" : "button"}
-            accessibilityLabel={`Open details: ${title}`}
-            delayLongPress={250}
-            onLongPress={disabled ? undefined : props.drag}
-            disabled={props.dragging}
-            onPress={openDetails}
-            style={[styles.copy, task && { marginLeft: 10 }]}
-          >
-            <Text
-              {...focus.label}
-              selectable={false}
-              style={{
-                color: theme.colors.ink,
-                fontSize: theme.type.row,
-                fontWeight: current ? "600" : "500",
-                lineHeight: 22,
-              }}
-            >
-              {title}
-            </Text>
-            <TaskMetadata task={task} entry={entry} />
-            {props.hasUpdates ? <Text style={{ color: theme.colors.pine }}>New email</Text> : null}
-            {current ? (
-              <Text style={{ color: theme.colors.muted, fontSize: theme.type.meta, marginTop: 3 }}>
-                {time.running ? "Playing" : "Current"} ·{" "}
-                {time.overtimeSeconds > 0
-                  ? `+${formatDuration(time.overtimeSeconds)} over`
-                  : `${formatDuration(time.remainingSeconds)} remaining`}
-                {remote ? " · Running on another device" : ""}
-              </Text>
-            ) : null}
-          </Pressable>
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "flex-end",
-              width: compact && entry.taskId ? "100%" : undefined,
-            }}
-          >
-            {desktop ? (
-              <View style={{ width: actions.length * theme.touch }}>{shortcuts}</View>
-            ) : null}
-            {!desktop ? (
-              <IconButton
-                outsideFocus
-                name="ellipsis-horizontal"
-                tooltip="Playback actions"
-                accessibilityLabel={`Playback actions for ${title}`}
-                onPress={() => props.onFocusRow?.()}
-              />
-            ) : null}
-            {props.planButton ?? (
-              <PlanControl
-                title={title}
-                add={false}
-                running={time.running}
-                disabled={disabled || time.running || remote}
-                onPress={() => setRemoving(true)}
-              />
-            )}
-          </View>
+        <View style={mobileCard ? undefined : styles.row}>
+          {mobileCard ? (
+            <>
+              <View style={styles.mobileTop}>
+                {cover}
+                {details}
+                {controls}
+              </View>
+              <View style={styles.mobileBottom}>
+                {handle}
+                <View style={styles.mobileStatus}>{status}</View>
+              </View>
+            </>
+          ) : (
+            <>
+              {handle}
+              {status}
+              {cover}
+              {details}
+              {controls}
+            </>
+          )}
         </View>
         {!desktop ? shortcuts : null}
       </Pressable>
@@ -350,6 +386,11 @@ const styles = StyleSheet.create({
     marginVertical: 1,
   },
   row: { flexDirection: "row", alignItems: "center", flexWrap: "wrap" },
+  mobileCard: { paddingHorizontal: 8, paddingVertical: 6 },
+  mobileTop: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  mobileCopy: { minWidth: 0, paddingVertical: 0 },
+  mobileBottom: { flexDirection: "row", alignItems: "center", gap: 4 },
+  mobileStatus: { marginLeft: "auto", minWidth: 48, alignItems: "center" },
   handle: { width: 44, minHeight: 48, alignItems: "center", justifyContent: "center" },
   copy: { flex: 1, minWidth: 120, minHeight: 48, justifyContent: "center", paddingVertical: 6 },
   actions: {

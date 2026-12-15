@@ -115,6 +115,11 @@ unassigned. The atomic conversion retains old values in the event journal.
 Verification is recorded in the private-alpha plan; web preview evidence does
 not establish native gesture or dictation acceptance.
 
+While chat is waiting, a compact speech bubble shows an emoji and three animated dots.
+The emoji changes when Yatma receives a tool event. When an assistant adds a task to Today,
+the saved change card links to the task and includes Undo. From Tasks, the scheduling shortcut
+confirms the change in place after saving.
+
 ## Copy and files from chat
 
 Local implementation delivered; native share-sheet, clipboard, and connected-model
@@ -451,6 +456,10 @@ Open Projects, choose a project, then use Overview for properties, bookmarks and
 Open an existing page, edit a nonblank title and Markdown, save and reopen. Cancel discards a draft. Correct validation errors or retry a failed write while the draft remains open. Pin a page to include it in context. Restore records a new change from an earlier version. Ask about this opens a draft referencing that page. If it is missing, check the project and sync state before editing.
 
 ## Review and Gmail
+
+After a connected Gmail check, Morning review shows a count of new matching updates for each
+project. Open an update to read the matching messages in project Context and follow the original
+email link. The check itself leaves tasks and the day plan alone.
 
 In Conversation, open Needs review. Reading, dismissing, deferring and choosing Today have different effects. Give a reason and, for Later or Waiting, an optional revisit date. Choose Today explicitly to schedule the linked task or create one from the item. Check Today and the receipt, then use Undo to reverse the decision. If the item changed, review the latest version before choosing again. Stored items are available offline.
 

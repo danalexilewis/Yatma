@@ -74,15 +74,23 @@ export function GmailControls({
           </Text>
         </>
       ) : null}
+      {projectMessages && recent.length > 0 ? (
+        <Text role="status" accessibilityLiveRegion="polite" style={{ color: colors.ink }}>
+          ✉️ {recent.length} new {recent.length === 1 ? "email update" : "email updates"}
+        </Text>
+      ) : null}
       {updates.slice(0, 3).map(({ project, messages }) => (
         <Link
           key={project.id}
-          href={`/project/${project.id}/context`}
+          href={{
+            pathname: "/project/[id]/context",
+            params: { id: project.id, email: messages[0]!.id },
+          }}
           numberOfLines={2}
           style={{ color: colors.pine, lineHeight: 22, paddingVertical: 6 }}
         >
+          ✉️ {messages.length} new {messages.length === 1 ? "update" : "updates"} on{" "}
           {project.title} · {messages[0]!.title}
-          {messages.length > 1 ? " (+" + (messages.length - 1) + ")" : ""}
         </Link>
       ))}
       {fromPeople.slice(0, 3).map((message) => {

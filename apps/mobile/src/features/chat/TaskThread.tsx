@@ -1,3 +1,4 @@
+import { ChatProgress } from "./ChatProgress";
 import { CloudWelcome } from "../auth/CloudWelcome";
 import { ConversationToday } from "./ConversationToday";
 import { TaskReview, ReviewReceipt } from "./TaskReviewPanel";
@@ -26,6 +27,7 @@ import { radius, stroke } from "../../ui/geometry";
 export function TaskThread(props: {
   readonly activity: ReturnType<typeof useConversationActivity>;
   readonly activeTurn?: ActiveThreadTurn;
+  readonly activeTool?: string | null;
   readonly busy?: boolean;
   readonly followRequest: number;
   readonly focusMessage?: {
@@ -410,10 +412,8 @@ export function TaskThread(props: {
         }}
         ListFooterComponent={
           <View style={[styles.column, { paddingHorizontal: theme.space.screenX }]}>
-            {props.busy && !props.activeTurn?.text ? (
-              <Text style={{ color: theme.colors.muted, paddingVertical: 12 }}>
-                {assistantName} is thinking…
-              </Text>
+            {props.busy && (!props.activeTurn?.text || props.activeTool) ? (
+              <ChatProgress tool={props.activeTool} />
             ) : null}
             {active ? (
               <View

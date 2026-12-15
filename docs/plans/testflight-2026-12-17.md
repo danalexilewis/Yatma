@@ -12,7 +12,7 @@ tags: [yatma, release, ios, testflight]
 
 **Hold the upload.** The native fixes now compile in Release for iOS Simulator. Confirm iOS 17 or later on tester devices, freeze a clean candidate and establish Apple signing access. See the [implementation and test evidence](ios-ux-review.md#implementation-ledger). Aim for one internal tester to install the exact signed build, edit a synthetic task offline, reopen it after a cold start and finish a Focus session. Expand only to the intended internal group after that passes. All dates use Pacific/Auckland.
 
-Assume a local, signed-out trial with no provider keys. This follows the [current storage model](../../README.md#local-storage) and [local workspace plan](local-tasks-durable-agents.md). Skip the older [store guide](../development/app-store-release.md)'s hosted setup and sync steps. No web, Worker, Android, OTA update, public link, external beta or App Store review in this run. If testers aren't eligible App Store Connect users, revisit distribution first.
+Assume a local, signed-out trial with no provider keys. This follows the [current storage model](../../README.md#local-storage) and [local workspace plan](local-tasks-durable-agents.md). Skip the older [store guide](../development/app-store-release.md)'s hosted setup and sync steps. No web app, Worker, Android, OTA update, public link, external beta or App Store review in this run. If testers aren't eligible App Store Connect users, revisit distribution first.
 
 ## Baseline evidence on Wednesday 16 December
 
@@ -29,6 +29,25 @@ Assume a local, signed-out trial with no provider keys. This follows the [curren
 **Result.** After both changes, an incremental unsigned Release build for generic iOS succeeded on Xcode 27.2. Verified the arm64 executable, main.jsbundle and EXUpdates.bundle/app.manifest inside Yatma.app. Its plist reported com.yatma.app, 0.2.0 (local build 1), minimum iOS 17.0. All 692 tests passed again. A clean signed build and real device launch remain open.
 
 The shared checkout now includes both changes. Production prebuild and Pods completed in an isolated copy. An arm64 Release simulator build launched on iPhone 17e, iOS 26.5. Its plist confirms the iOS 17.0 minimum and contains no home screen shortcuts. The unsupported Dictate entries were removed. Recheck the signed build on a phone.
+
+## Wednesday 16 December · Deploy the handbook
+
+The [Fumadocs handbook](../../apps/handbook/README.md) ships independently of the iOS build. The TestFlight upload hold stays in place. The handbook host and URL are still to be recorded.
+
+- [ ] **H1 · Build and check.** Use a clean revision containing the handbook and lockfile. From the repository root with Node 24, pnpm 11.10.0 and Python 3, run the following commands. Stop the handbook rollout if any fail. Inspect the storyboard and confirm the getting-started steps match the local, signed-out trial.
+
+```sh
+git rev-parse HEAD
+pnpm install --frozen-lockfile
+pnpm exec playwright install chromium
+pnpm --filter @yatma/handbook typecheck
+pnpm --filter @yatma/handbook build
+pnpm exec playwright test --config apps/handbook/playwright.config.ts
+pnpm storyboard --config apps/handbook/playwright.config.ts
+```
+
+- [ ] **H2 · Publish the static site.** Confirm the handbook hostname and intended audience. Record the previous deployment for rollback. Publish only the contents of `apps/handbook/out/` at the root of a dedicated HTTPS site with directory indexes. Keep `_next/` and `search.json` alongside `index.html`. The build uses root-relative paths. A shared `/docs/` subdirectory requires a base-path change and a rebuild. No Worker, app credentials or AI keys are needed.
+- [ ] **H3 · Verify before sharing.** On a phone, open the published homepage, follow **Walk through your first task** and reload `/getting-started/` directly. Search for **OpenRouter**, open **AI and your own key**, follow **See the request path** and check both diagrams on `/architecture/`. Verify that the GitHub development and collaboration links work for the intended audience. Record the URL, revision and result below. Include the verified getting-started link in the internal tester notes. If checks fail, restore the previous static deployment or withdraw the first release and withhold the link until rechecked.
 
 ## Wednesday preparation
 
@@ -81,6 +100,7 @@ npx eas-cli@28.3.1 submit --platform ios --profile production --id "${IOS_BUILD_
 ```
 
 - [ ] **T6 · Device acceptance and distribution** (T5). Install from TestFlight on a physical iPhone. Use an empty local Files folder, synthetic data and a single writer. Cancel Files, then retry with large text. Check that an occupied test folder stays unchanged. Choose a new empty folder, add a task directly to Today, edit offline, reorder, force-quit and reopen. If access expires, [reconnect the same folder](../../apps/mobile/src/db/phoneFolder.ts). Confirm exactly one saved task, then run Focus, choose Keep open, finish without logging time and check completion after reopening. Repeat with a second task and a known duration. Confirm no microphone or image picker appears offline. Check notification denial, opt-in, one alert and cancellation. From More, open Projects, a project and Overview. Use the chevrons to return to Projects, then More. Open Focus from More, dismiss the soundscape chooser, then close Focus and confirm More returns. Check Close stays reachable at large text sizes in Capture, task details, Review and the file reader. Open Settings, Account and long-press the icon. Verify iPad separately before including tablet testers. Record failures and retries against the same build. On pass add only the agreed internal group and confirm one install.
+  - [ ] **Local reminders on the signed build.** In **Settings → Notifications**, deny permission first and verify that the Focus timer still runs. Grant access in iOS Settings and return to Yatma. Enable Focus timers, Morning review and Waiting for one at a time. Use synthetic work and check delivery with the phone locked. Reschedule one reminder and cancel another, then check that neither old alert fires. Record the iOS version and outcomes.
 
 **What to Test** — Use a fresh folder and sample tasks. Try editing offline, planning Today and starting Focus. Close and reopen Yatma. Tell us if tasks disappear, repeat or become inaccessible. Include device, iOS version, build number and steps. Leave personal content out of screenshots. Cloud sync, voice transcription and connected accounts are outside this test.
 
@@ -97,6 +117,7 @@ If installation, cold launch or persistence fails, halt expansion. Expire an uns
 
 | Release record | Result |
 | --- | --- |
+| Handbook URL, SHA, deployment ID, rollback target and live checks | Pending H1–H3 |
 | Owner, final SHA, minimum iOS, version | Pending |
 | Apple team, app ID, group, automatic distribution checked | Pending |
 | EAS ID, build number, processing and compliance | Pending |
