@@ -122,16 +122,6 @@ export function WorkspaceFocus({ pathname }: { pathname: string }) {
           border-radius: ${radius.round}px;
           outline-offset: ${stroke.selected}px;
         }
-        [data-focus="underline"]:focus-visible {
-          border-radius: 0;
-          outline-color: transparent;
-          box-shadow: inset 0 -${stroke.focus}px ${ring};
-        }
-
-        @media (forced-colors: active) {
-          [data-focus="underline"]:focus-visible { outline-color: Highlight; }
-        }
-
         /* Put the ring around the mark or text, leaving the full touch target available. */
         [data-focus="label"] { width: fit-content; max-width: 100%; }
         :focus-visible > :is([data-focus="mark"], [data-focus="label"]) {

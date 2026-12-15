@@ -156,7 +156,7 @@ export function ModelSettingsPanel() {
 		(localOnly || (connected && settings?.canSaveKey === true));
 	const inputStyle = {
 		color: theme.colors.ink,
-		borderColor: theme.colors.line,
+		borderColor: theme.colors.inputBorder,
 		borderWidth: stroke.outline,
 		borderRadius: radius.control,
 		minHeight: 48,

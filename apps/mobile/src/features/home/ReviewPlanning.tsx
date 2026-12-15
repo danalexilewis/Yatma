@@ -45,7 +45,7 @@ function MinutesInput(props: {
         flexDirection: "row",
         alignItems: "center",
         borderRadius: radius.control,
-        borderColor: invalid ? colors.danger : focused ? colors.pine : colors.line,
+        borderColor: invalid ? colors.danger : focused ? colors.pine : colors.inputBorder,
         borderWidth: stroke.outline,
         backgroundColor: colors.canvas,
       }}

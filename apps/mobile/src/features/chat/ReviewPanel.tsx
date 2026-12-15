@@ -412,7 +412,7 @@ function ReviewItemCard(props: {
                 placeholderTextColor={theme.colors.muted}
                 value={query}
                 onChangeText={setQuery}
-                style={[styles.input, { color: theme.colors.ink, borderColor: theme.colors.line }]}
+                style={[styles.input, { color: theme.colors.ink, borderColor: theme.colors.inputBorder }]}
               />
               {matches.slice(0, limit).map((match) => (
                 <Pressable
@@ -455,7 +455,7 @@ function ReviewItemCard(props: {
         placeholderTextColor={theme.colors.muted}
         editable={!saving}
         multiline
-        style={[styles.input, { color: theme.colors.ink, borderColor: theme.colors.line }]}
+        style={[styles.input, { color: theme.colors.ink, borderColor: theme.colors.inputBorder }]}
       />
       <View style={[styles.actions, { gap: 8, paddingTop: 4 }]}>
         <Pressable
@@ -521,7 +521,7 @@ function ReviewItemCard(props: {
             placeholderTextColor={theme.colors.muted}
             editable={!saving}
             maxLength={10}
-            style={[styles.input, { color: theme.colors.ink, borderColor: theme.colors.line }]}
+            style={[styles.input, { color: theme.colors.ink, borderColor: theme.colors.inputBorder }]}
           />
           <View
             style={[styles.actions, { paddingHorizontal: theme.space.screenX, marginBottom: 16 }]}

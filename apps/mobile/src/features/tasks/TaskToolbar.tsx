@@ -1,3 +1,4 @@
+import { inputFrame } from "../../ui/inputStyle";
 import { Ionicons } from "@expo/vector-icons";
 import type { Project, ProjectId, TaskCatalogFilter } from "@yatma/core";
 import { useState } from "react";
@@ -135,7 +136,7 @@ export function TaskToolbar(props: {
   const search = (
     <View
       {...focus.frame}
-      style={[styles.search, { backgroundColor: theme.colors.wash }, compact && { flex: 1 }]}
+      style={[styles.search, inputFrame(theme.colors), compact && { flex: 1 }]}
     >
       <Ionicons name="search-outline" size={16} color={theme.colors.muted} />
       <TextInput

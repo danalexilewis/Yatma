@@ -61,7 +61,7 @@ export function DateEditor(props: {
             styles.input,
             {
               color: theme.colors.ink,
-              borderColor: theme.colors.line,
+              borderColor: theme.colors.inputBorder,
               backgroundColor: theme.colors.surface,
             },
           ]}

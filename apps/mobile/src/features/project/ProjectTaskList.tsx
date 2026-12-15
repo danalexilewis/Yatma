@@ -1,3 +1,4 @@
+import { textField } from "../../ui/inputStyle";
 import type { ProjectId, Task } from "@yatma/core";
 import { addCalendarDays, localCalendarDate } from "@yatma/core";
 import { Link } from "expo-router";
@@ -96,7 +97,7 @@ export function ProjectTaskList(props: {
           {filter === "all" ? "No outstanding tasks. Add one below." : "No tasks match this view."}
         </Text>
       )}
-      <View style={[styles.add, { borderColor: theme.colors.line }]}>
+      <View style={styles.add}>
         <TextInput
           accessibilityLabel="New project task"
           value={draft}
@@ -105,7 +106,7 @@ export function ProjectTaskList(props: {
           placeholderTextColor={theme.colors.muted}
           maxLength={200}
           onSubmitEditing={() => void addTask()}
-          style={{ flex: 1, color: theme.colors.ink, minHeight: 44, fontSize: 15 }}
+          style={{ ...textField(theme.colors), flex: 1, fontSize: 15 }}
         />
         <IconButton
           name="add-circle-outline"
@@ -194,7 +195,6 @@ const styles = StyleSheet.create({
   add: {
     flexDirection: "row",
     alignItems: "center",
-    borderBottomWidth: stroke.divider,
     marginTop: 24,
     marginBottom: 12,
   },

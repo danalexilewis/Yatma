@@ -68,7 +68,7 @@ export function ContactField({ label, ...input }: TextInputProps & { label: stri
           color: colors.ink,
           fontSize: 16,
           borderRadius: radius.control,
-          borderColor: colors.line,
+          borderColor: colors.inputBorder,
           borderWidth: stroke.outline,
           backgroundColor: colors.surface,
         }}

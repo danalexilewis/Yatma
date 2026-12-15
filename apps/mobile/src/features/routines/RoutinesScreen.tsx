@@ -120,7 +120,7 @@ export function RoutinesScreen() {
             onChangeText={setRoutineTitle}
             placeholder="Routine name"
             placeholderTextColor={theme.colors.muted}
-            style={[styles.input, { color: theme.colors.ink, borderColor: theme.colors.line }]}
+            style={[styles.input, { color: theme.colors.ink, borderColor: theme.colors.inputBorder }]}
           />
           <Action
             label="Save routine"

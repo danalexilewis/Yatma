@@ -345,7 +345,7 @@ export function TodayScreen() {
                     placeholderTextColor={theme.colors.muted}
                     style={[
                       styles.input,
-                      { color: theme.colors.ink, borderColor: theme.colors.line },
+                      { color: theme.colors.ink, borderColor: theme.colors.inputBorder },
                     ]}
                   />
                   <TextInput
@@ -355,7 +355,7 @@ export function TodayScreen() {
                     keyboardType="decimal-pad"
                     style={[
                       styles.input,
-                      { color: theme.colors.ink, borderColor: theme.colors.line },
+                      { color: theme.colors.ink, borderColor: theme.colors.inputBorder },
                     ]}
                   />
                   <Action
@@ -540,7 +540,7 @@ function IntervalRow(props: { readonly interval: WorkInterval }) {
             keyboardType="decimal-pad"
             style={[
               styles.input,
-              { color: theme.colors.ink, borderColor: theme.colors.line, flex: 1 },
+              { color: theme.colors.ink, borderColor: theme.colors.inputBorder, flex: 1 },
             ]}
           />
           <Action

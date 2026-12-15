@@ -68,7 +68,7 @@ export function TaskTodosEditor(props: {
           minWidth: 0,
           minHeight: 44,
           borderWidth: stroke.outline,
-          borderColor: theme.colors.line,
+          borderColor: theme.colors.inputBorder,
           borderRadius: radius.control,
           paddingHorizontal: 12,
           backgroundColor: theme.colors.surface,

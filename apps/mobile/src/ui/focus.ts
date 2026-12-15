@@ -10,7 +10,6 @@ export const focus = {
   frame: hint("frame"),
   mark: hint("mark"),
   label: hint("label"),
-  underline: hint("underline"),
   inset: hint("inset"),
   chrome: hint("chrome"),
   primary: hint("primary"),

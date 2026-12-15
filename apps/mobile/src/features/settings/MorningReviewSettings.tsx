@@ -78,7 +78,7 @@ export function MorningReviewSettings() {
         onChangeText={(time) => setDraft({ ...value, time })}
         style={{
           color: colors.ink,
-          borderColor: colors.line,
+          borderColor: colors.inputBorder,
           borderWidth: stroke.outline,
           borderRadius: radius.control,
           paddingHorizontal: 10,

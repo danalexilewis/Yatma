@@ -1,3 +1,4 @@
+import { textField } from "../../ui/inputStyle";
 import {
   localCalendarDate,
   selectTaskCatalog,
@@ -9,7 +10,6 @@ import {
 import { type ComponentRef, useRef, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, TextInput, useWindowDimensions } from "react-native";
 
-import { focus } from "../../ui/focus";
 import { useAppStore } from "../../state/atoms";
 import { useTheme } from "../../theme/theme";
 import { EmptyState, IconButton, Screen, ScreenHeader } from "../../ui";
@@ -189,7 +189,6 @@ export function TasksScreen(props: {
           creating ? (
             <TaskDraftRow compact={compact}>
               <TextInput
-                {...focus.underline}
                 ref={editor}
                 autoFocus
                 submitBehavior="submit"
@@ -202,10 +201,7 @@ export function TasksScreen(props: {
                 placeholderTextColor={theme.colors.muted}
                 style={{
                   ...(compact ? { width: "100%" as const } : { flex: 1 }),
-                  minWidth: 0,
-                  minHeight: 44,
-                  paddingHorizontal: 0,
-                  color: theme.colors.ink,
+                  ...textField(theme.colors),
                   fontSize: theme.type.row,
                   fontWeight: "500",
                 }}

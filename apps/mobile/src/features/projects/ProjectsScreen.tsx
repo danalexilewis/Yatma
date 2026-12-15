@@ -1,14 +1,14 @@
+import { textField } from "../../ui/inputStyle";
 import { localCalendarDate, projectHealth } from "@yatma/core";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import * as Haptics from "expo-haptics";
 
-import { focus } from "../../ui/focus";
 import { useAppStore, useFoldedState } from "../../state/atoms";
 import { useTheme } from "../../theme/theme";
 import { EmptyState, IconButton, Row, Screen, ScreenHeader } from "../../ui";
-import { radius, stroke } from "../../ui/geometry";
+import { radius } from "../../ui/geometry";
 
 /** Project list → project sections, with local create. */
 export function ProjectsScreen() {
@@ -93,20 +93,19 @@ export function ProjectsScreen() {
           style={[
             styles.createRow,
             {
-              borderBottomColor: theme.colors.line,
               paddingHorizontal: theme.space.screenX,
             },
           ]}
         >
           <TextInput
-            {...focus.underline}
             value={title}
             onChangeText={setTitle}
+            accessibilityLabel="Project title"
             placeholder="Project title"
             placeholderTextColor={theme.colors.muted}
             style={{
+              ...textField(theme.colors),
               flex: 1,
-              color: theme.colors.ink,
               fontSize: theme.type.row,
               minHeight: theme.touch,
             }}
@@ -147,7 +146,6 @@ export function ProjectsScreen() {
                 {editing ? (
                   <View style={styles.editRow}>
                     <TextInput
-                      {...focus.underline}
                       value={title}
                       onChangeText={setTitle}
                       onSubmitEditing={() => {
@@ -160,7 +158,8 @@ export function ProjectsScreen() {
                         setEditingId(null);
                       }}
                       autoFocus
-                      style={{ flex: 1, color: theme.colors.ink, minHeight: theme.touch }}
+                      accessibilityLabel="Edit project title"
+                      style={{ ...textField(theme.colors), flex: 1, minHeight: theme.touch }}
                     />
                     <Pressable
                       onPress={() => {
@@ -226,7 +225,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    borderBottomWidth: stroke.divider,
     paddingBottom: 8,
   },
   filters: {
@@ -240,7 +238,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     paddingHorizontal: 20,
-    borderBottomWidth: stroke.divider,
   },
   actions: { flexDirection: "row", gap: 12 },
   createBtn: {

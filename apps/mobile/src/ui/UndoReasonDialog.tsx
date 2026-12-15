@@ -53,7 +53,7 @@ export function UndoReasonDialog(props: UndoReasonDialogProps) {
             placeholder="e.g. This wasn’t what I meant"
             placeholderTextColor={theme.colors.muted}
             editable={!saving}
-            style={[styles.input, { color: theme.colors.ink, borderColor: theme.colors.line }]}
+            style={[styles.input, { color: theme.colors.ink, borderColor: theme.colors.inputBorder }]}
           />
           <View style={styles.actions}>
             <Pressable accessibilityRole="button" onPress={cancel} disabled={saving} style={styles.button}>

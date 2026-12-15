@@ -374,7 +374,7 @@ export function useTodayReview() {
               alignItems: "center",
               padding: 8,
               borderWidth: stroke.outline,
-              borderColor: colors.line,
+              borderColor: colors.inputBorder,
               backgroundColor: colors.surface,
               borderRadius: radius.card,
             }}

@@ -116,7 +116,7 @@ export function ReviewMoveDialog(
               textAlignVertical: "top",
               borderWidth: stroke.outline,
               borderRadius: radius.control,
-              borderColor: colors.line,
+              borderColor: colors.inputBorder,
               backgroundColor: colors.canvas,
             }}
           />

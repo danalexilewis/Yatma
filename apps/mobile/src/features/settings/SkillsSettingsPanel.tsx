@@ -1,3 +1,4 @@
+import { textField } from "../../ui/inputStyle";
 import { DescriptionInput } from "../../ui/DescriptionInput";
 import {
   CREATE_SKILL_DESCRIPTION,
@@ -278,7 +279,6 @@ function CountedField(props: {
       </View>
       <Input
         accessibilityLabel={props.label}
-        {...focus.underline}
         value={props.value}
         onChangeText={props.onChangeText}
         maxLength={props.max}
@@ -288,9 +288,9 @@ function CountedField(props: {
         autoCapitalize={props.autoCapitalize ?? "sentences"}
         autoCorrect={false}
         style={{
-          color: theme.colors.ink,
+          ...textField(theme.colors),
           fontSize: theme.type.row,
-          minHeight: props.multiline ? 88 : 36,
+          minHeight: props.multiline ? 88 : 44,
           textAlignVertical: props.multiline ? "top" : "center",
         }}
       />

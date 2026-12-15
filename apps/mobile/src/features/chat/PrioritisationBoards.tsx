@@ -1,3 +1,4 @@
+import { textField } from "../../ui/inputStyle";
 import {
   applyCardDecision,
   cardProgressOf,
@@ -470,7 +471,7 @@ export function RankBoard(props: {
           <TextInput
             accessibilityLabel="Position"
             inputMode="numeric"
-            style={{ color: theme.colors.ink, minHeight: 48, flex: 1 }}
+            style={{ ...textField(theme.colors), minHeight: 48, flex: 1, minWidth: 64 }}
             value={destination}
             onChangeText={setDestination}
           />

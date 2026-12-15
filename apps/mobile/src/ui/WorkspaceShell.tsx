@@ -1,3 +1,5 @@
+import { focus } from "./focus";
+import { inputFrame } from "./inputStyle";
 import { Ionicons } from "@expo/vector-icons";
 import { useGlobalSearchParams, usePathname, useRouter, type Href } from "expo-router";
 import {
@@ -22,7 +24,6 @@ import {
 } from "react-native";
 import { useSafeAreaInsets, SafeAreaInsetsContext } from "react-native-safe-area-context";
 
-import { focus } from "./focus";
 import { ModalBackdrop } from "./ModalBackdrop";
 import { requestCaptureOpen } from "../features/capture/captureIntent";
 import { useTaskNavigation } from "../features/task/useTaskNavigation";
@@ -248,19 +249,19 @@ export function WorkspaceShell(props: { readonly children: ReactNode }) {
               }}
             >
               <View
+                {...focus.frame}
                 style={{
-                  padding: 16,
-                  gap: 12,
+                  ...inputFrame(theme.colors),
+                  margin: 12,
+                  paddingHorizontal: 12,
+                  gap: 8,
                   flexDirection: "row",
                   alignItems: "center",
-                  borderBottomWidth: stroke.divider,
-                  borderBottomColor: theme.colors.line,
                 }}
               >
                 <Ionicons name="search-outline" size={22} color={theme.colors.pine} />
                 <TextInput
                   ref={search}
-                  {...focus.underline}
                   nativeID="workspace-search"
                   {...(keyboard
                     ? {
@@ -282,7 +283,7 @@ export function WorkspaceShell(props: { readonly children: ReactNode }) {
                     setQuery(text);
                     setHighlighted(0);
                   }}
-                  style={{ flex: 1, color: theme.colors.ink, fontSize: 17, minHeight: 40 }}
+                  style={{ flex: 1, color: theme.colors.ink, fontSize: 17, minHeight: 44, minWidth: 0 }}
                 />
                 <IconButton
                   name="close-outline"

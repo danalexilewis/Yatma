@@ -281,7 +281,7 @@ export function ProjectOverviewScreen() {
                 {
                   color: theme.colors.ink,
                   backgroundColor: theme.colors.surface,
-                  borderColor: theme.colors.line,
+                  borderColor: theme.colors.inputBorder,
                 },
               ]}
             />
@@ -296,7 +296,7 @@ export function ProjectOverviewScreen() {
                 maxLength={3}
                 style={[
                   styles.input,
-                  { width: 86, color: theme.colors.ink, borderColor: theme.colors.line },
+                  { width: 86, color: theme.colors.ink, borderColor: theme.colors.inputBorder },
                 ]}
               />
               <Text style={{ flex: 1, color: prefixError ? theme.colors.danger : theme.colors.muted }}>
@@ -315,7 +315,7 @@ export function ProjectOverviewScreen() {
                 {
                   color: theme.colors.ink,
                   backgroundColor: theme.colors.surface,
-                  borderColor: theme.colors.line,
+                  borderColor: theme.colors.inputBorder,
                 },
               ]}
             />
@@ -336,7 +336,7 @@ export function ProjectOverviewScreen() {
                 {
                   color: theme.colors.ink,
                   backgroundColor: theme.colors.surface,
-                  borderColor: theme.colors.line,
+                  borderColor: theme.colors.inputBorder,
                 },
               ]}
             />
@@ -476,7 +476,7 @@ export function ProjectOverviewScreen() {
                 {
                   color: theme.colors.ink,
                   backgroundColor: theme.colors.surface,
-                  borderColor: theme.colors.line,
+                  borderColor: theme.colors.inputBorder,
                 },
               ]}
             />
@@ -495,7 +495,7 @@ export function ProjectOverviewScreen() {
                 {
                   color: theme.colors.ink,
                   backgroundColor: theme.colors.surface,
-                  borderColor: theme.colors.line,
+                  borderColor: theme.colors.inputBorder,
                 },
               ]}
             />

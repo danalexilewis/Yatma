@@ -95,7 +95,7 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
   const inputStyle = {
     color: theme.colors.ink,
     backgroundColor: theme.colors.surface,
-    borderColor: theme.colors.line,
+    borderColor: theme.colors.inputBorder,
     borderWidth: stroke.outline,
     borderRadius: radius.control,
     paddingHorizontal: 12,

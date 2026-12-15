@@ -399,3 +399,41 @@ test("opening Today from Conversation returns focus to the task after dismissal"
   await page.keyboard.press("Escape");
   await expect(row).toBeFocused();
 });
+
+test(
+  "empty skill fields have visible frames before focus in both themes",
+  { tag: "@storyboard" },
+  async ({ page }, info) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto("/settings?section=skills");
+    await storyboard(page, "Recognise editable fields", async (click) => {
+      await click(
+        page.getByText("New skill", { exact: true }),
+        "Add a skill",
+        "All three editors have visible edges",
+        page.getByPlaceholder("What it does and when to use it"),
+      );
+    });
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      const fields = page.getByRole("textbox");
+      await expect(fields).toHaveCount(3);
+      for (const field of await fields.all()) {
+        for (const side of ["top", "right", "bottom", "left"]) {
+          await expect(field).toHaveCSS(`border-${side}-style`, "solid");
+          await expect(field).toHaveCSS(`border-${side}-width`, "1px");
+        }
+        await expect(field).toHaveCSS("border-radius", "10px");
+        await expect(field).toHaveCSS(
+          "border-top-color",
+          colorScheme === "light" ? "rgb(129, 136, 148)" : "rgb(130, 139, 153)",
+        );
+      }
+      await page.screenshot({
+        path: info.outputPath(colorScheme + "-fields.png"),
+        animations: "disabled",
+      });
+    }
+  },
+);
