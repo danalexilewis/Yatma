@@ -255,7 +255,7 @@ Original bundled forest, rainy-window and coast scenes accompany continuous
 forest/rain/ocean soundscapes. A sliding scene chooser controls scene, gain and
 mute independently of work state. Focus entry uses a restrained slide/fade and
 honors reduced motion. Workspace navigation uses five bottom tabs through 768 logical pixels.
-On narrow screens, Conversation is labelled **Chat**. **More** opens Projects, Routines,
+On narrow screens, Conversation is labelled **Chat**. **More** opens Projects, Contacts, Routines,
 Focus mode and Settings. Wider
 windows use a hamburger menu with an overlay drawer until 1,000 pixels, where
 the drawer docks and can collapse to icons. When the height reaches 1.7 times
@@ -292,6 +292,27 @@ link in the title or notes, Gravatar from an email, the project's image, or a
 generated tile. Existing matrix
 URLs still redirect to Today. Historical quadrant/order data remains readable. The
 unlinked triage screen is not the Eisenhower method.
+
+## Contacts and expectations
+
+Open **Contacts** (under **More** on a phone) or choose **Overview → Add contact**
+in a project. A person can stand alone or belong to several projects. Link an
+existing contact to keep one history. On the profile, choose a project to see
+its notes and expectations, or **All** to include personal entries and other
+projects. Choose **Unassigned** when a note applies to the person generally.
+
+Use **Add expectation** for something someone else owes you, such as a fence
+quote from Sam. A due date is optional. **Contacts → Waiting for** lists open
+expectations in due-date order, with undated items last. Home highlights those
+due today or overdue outside archived projects. They take no time in Today and
+don't affect task progress. Choose **Mark received** when the quote arrives.
+You can reopen it or edit the date if plans change.
+
+With Gmail connected, saved addresses match incoming mail automatically.
+A reply could be about something else, so it leaves expectations open.
+Use **Add sender to contacts** on project mail to start with the address
+and project filled in. The person's **All** view shows matching cached mail
+across the workspace. A project view shows only mail matching its own rules.
 
 ## Local-first and sync
 

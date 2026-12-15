@@ -30,6 +30,8 @@ export * from "./rpc.ts";
 export * from "./tools.ts";
 
 export * from "./review.ts";
+export * from "./projectMail.ts";
+export * from "./contacts.ts";
 export * from "./connectionSchemas.ts";
 export * from "./taskCatalog.ts";
 

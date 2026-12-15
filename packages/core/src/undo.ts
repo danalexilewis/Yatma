@@ -1,4 +1,6 @@
 // Copyright (c) T3 Tools / MIT — adapted for Yatma
+import type { Contact } from "./contacts.ts";
+import type { ContactId } from "./ids.ts";
 import { compareEvents } from "./fold.ts";
 import type { Event, PageUpdatedEvent, ProjectUpdatedEvent, TaskUpdatedEvent } from "./events.ts";
 import type { ChatId, PageId, ProjectId, SkillId, TaskId } from "./ids.ts";
@@ -30,6 +32,7 @@ import type {
 import type { ReviewItem, ReviewUpdatedFields } from "./review.ts";
 
 export type Entities = {
+  readonly contacts?: ReadonlyMap<ContactId, Contact>;
   readonly reviewItems?: ReadonlyMap<string, ReviewItem>;
   readonly days?: ReadonlyMap<string, Day>;
   readonly dayEntries?: ReadonlyMap<string, DayEntry>;
@@ -221,7 +224,7 @@ export function latestWritesFromEvents(events: readonly Event[]): LatestWrites {
         write(
           "project",
           event.projectId,
-          ["title", "color", "description", "taskPrefix", "targetDate", "bookmarks", "imageUrl", "archived"],
+          ["title", "color", "description", "taskPrefix", "targetDate", "bookmarks", "emailRules", "imageUrl", "archived"],
           event.id,
         );
         break;
@@ -289,7 +292,7 @@ function readProjectField(project: Project, field: keyof ProjectUpdatedFields): 
   if (field === "archived") return project.archivedAt !== null;
   if (field === "description") return project.description ?? "";
   if (field === "targetDate") return project.targetDate ?? null;
-  if (field === "bookmarks") return project.bookmarks ?? [];
+  if (field === "bookmarks" || field === "emailRules") return project[field] ?? [];
   if (field === "imageUrl") return project.imageUrl ?? null;
   return project[field as keyof Project];
 }

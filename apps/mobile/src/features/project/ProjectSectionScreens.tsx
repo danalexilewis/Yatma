@@ -2,6 +2,8 @@ import { buildContext, contextText, ProjectId, selectDayEntries } from "@yatma/c
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { useGmail } from "../gmail/context";
+import { ProjectMail } from "./ProjectMail";
 import { TasksScreen } from "../tasks/TasksScreen";
 import { useStackPlayer } from "../player/PlayerProvider";
 import { useFoldedState } from "../../state/atoms";
@@ -58,6 +60,7 @@ export function ProjectContextScreen() {
   const router = useRouter();
   const theme = useTheme();
   const player = useStackPlayer();
+  const gmail = useGmail();
   const { id, folded, project } = useProject();
   const briefs = selectPages(folded, id).filter((page) => page.kind === "brief");
   const pinned = selectPages(folded, id).filter((page) => page.pinned);
@@ -76,6 +79,8 @@ export function ProjectContextScreen() {
     pages: folded.pages,
     chats: folded.chats,
     skills: folded.skills,
+    reviewItems: folded.reviewItems,
+    mail: gmail?.mailbox?.messages,
     projectId: project.id,
     chatId: null,
     tokenBudget: 6_000,
@@ -84,6 +89,7 @@ export function ProjectContextScreen() {
 
   return (
     <Screen edges={[]} scroll contentStyle={{ paddingHorizontal: theme.space.screenX }}>
+      <ProjectMail key={project.id} project={project} />
       <Text style={[styles.section, { color: theme.colors.muted }]}>Brief</Text>
       {briefs.map((page) => (
         <Row

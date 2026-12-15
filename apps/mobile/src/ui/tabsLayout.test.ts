@@ -25,7 +25,7 @@ function screenBlock(name: string) {
 it("registers projects, routines, and settings without hiding them from the tab navigator", () => {
   expect(source).toContain("tabBarButton: () => null");
   expect(source).toContain('tabBarItemStyle: { display: "none" }');
-  for (const name of ["projects", "routines", "settings", "triage"]) {
+  for (const name of ["projects", "contacts", "routines", "settings", "triage"]) {
     const block = screenBlock(name);
     expect(block).toContain("secondaryTab");
     expect(block).not.toMatch(/href:\s*null/);

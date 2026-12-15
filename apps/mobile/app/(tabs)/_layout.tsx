@@ -116,6 +116,10 @@ export default function TabsLayout() {
           ),
         }}
       />
+      <Tabs.Screen
+        name="contacts"
+        options={{ title: "Contacts", ...secondaryTab }}
+      />
       <Tabs.Screen name="triage" options={secondaryTab} />
       <Tabs.Screen
         name="projects"

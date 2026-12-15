@@ -1,5 +1,6 @@
 // Copyright (c) T3 Tools / MIT — adapted for Yatma
 import type { ChatId, ProjectId } from "./ids.ts";
+import { projectMailContext, type ProjectMessage } from "./projectMail.ts";
 import { messageDeliverableContext } from "./deliverables.ts";
 import type { Chat, Page, Project, Skill, Task } from "./schemas.ts";
 import { hasReply } from "./morningSuggestions.ts";
@@ -21,6 +22,7 @@ export type BuildContextInput = {
   readonly tasks: ReadonlyMap<TaskIdLike, Task>;
   readonly pages: ReadonlyMap<PageIdLike, Page>;
   readonly chats: ReadonlyMap<ChatId, Chat>;
+  readonly mail?: readonly ProjectMessage[];
   readonly reviewItems?: ReadonlyMap<string, ReviewItem>;
   readonly skills?: ReadonlyMap<Skill["id"], Skill>;
   /** Null scopes the context to global chat; otherwise to one project. */
@@ -76,6 +78,7 @@ export type BuiltContext = {
   readonly planningSummary: string | null;
   readonly meBrief: string | null;
   readonly projectBrief: string | null;
+  readonly projectMail: string | null;
   readonly projectLines: readonly {
     readonly id: ProjectId;
     readonly title: string;
@@ -113,6 +116,7 @@ function fitContextBudget(context: BuiltContext, requestedBudget: number): Built
   let planningSummary = cap(context.planningSummary);
   let meBrief = cap(context.meBrief);
   let projectBrief = cap(context.projectBrief);
+  let projectMail = cap(context.projectMail);
   let projectLines = context.projectLines.map((line) => ({
     ...line,
     briefLine: cap(line.briefLine) ?? "",
@@ -144,6 +148,7 @@ function fitContextBudget(context: BuiltContext, requestedBudget: number): Built
       planningSummary,
       meBrief,
       projectBrief,
+      projectMail,
       projectLines,
       tasks,
       pages,
@@ -185,6 +190,10 @@ function fitContextBudget(context: BuiltContext, requestedBudget: number): Built
     pages = pages.filter((_, itemIndex) => itemIndex !== index);
     trimmedPages += 1;
   }
+  if (overBudget() > 0 && projectMail)
+    shrink(projectMail, (next) => {
+      projectMail = next || null;
+    });
   while (overBudget() > 0 && tasks.length > 0)
     removeLast(
       tasks,
@@ -381,6 +390,7 @@ function serializeContext(parts: {
   readonly planningSummary: string | null;
   readonly meBrief: string | null;
   readonly projectBrief: string | null;
+  readonly projectMail: string | null;
   readonly projectLines: BuiltContext["projectLines"];
   readonly tasks: readonly ContextTaskLine[];
   readonly pages: readonly ContextPageLine[];
@@ -422,6 +432,7 @@ function serializeContext(parts: {
           .join("\n"),
     );
   }
+  if (parts.projectMail) chunks.push(parts.projectMail);
   if (parts.tasks.length > 0) {
     chunks.push(
       "Tasks:\n" +
@@ -476,6 +487,7 @@ function workspaceParts(built: BuiltContext) {
     planningSummary: built.planningSummary,
     meBrief: built.meBrief,
     projectBrief: built.projectBrief,
+    projectMail: built.projectMail,
     projectLines: built.projectLines,
     tasks: built.tasks,
     pages: built.pages,
@@ -567,6 +579,7 @@ export function buildContext(input: BuildContextInput): BuiltContext {
         today: input.today,
         meBrief,
         projectBrief: null,
+        projectMail: null,
         projectLines,
         tasks,
         pages: [],
@@ -583,6 +596,7 @@ export function buildContext(input: BuildContextInput): BuiltContext {
     );
   }
 
+  const project = input.projects.get(input.projectId);
   const projectBriefPage = findBrief(input.pages, input.projectId);
   const projectBrief =
     [projectProperties(input.projects.get(input.projectId)), projectBriefPage?.body]
@@ -635,6 +649,7 @@ export function buildContext(input: BuildContextInput): BuiltContext {
       today: input.today,
       meBrief: null,
       projectBrief,
+      projectMail: project ? projectMailContext(project, input.mail) : null,
       projectLines: [],
       tasks,
       pages,

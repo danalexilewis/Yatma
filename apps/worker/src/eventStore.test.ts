@@ -1,6 +1,6 @@
 // Copyright (c) T3 Tools / MIT — adapted for Yatma
 import { describe, expect, it } from "@effect/vitest";
-import { DeviceId, EventId, TaskId, type Event } from "@yatma/core";
+import { ContactId, DeviceId, EventId, TaskId, type Event } from "@yatma/core";
 import * as Effect from "effect/Effect";
 import * as SqlClient from "effect/sql/SqlClient";
 
@@ -42,6 +42,41 @@ const withStore = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   );
 
 describe("eventStore", () => {
+  it.effect(
+    "syncs contacts without indexing them as searchable backlog and clears removed projections",
+    () =>
+      withStore(
+        Effect.gen(function* () {
+          const at = "2026-12-15T00:00:00.000Z";
+          const contactId = ContactId.make("ct_12345678");
+          const base = {
+            v: 1 as const,
+            by: DEVICE,
+            at,
+            type: "contact.changed" as const,
+            contactId,
+          };
+          const create: Event = {
+            ...base,
+            id: EventId.make(ulid("CT1")),
+            change: { kind: "create", name: "Rosalind", emails: ["ros@example.com"] },
+          };
+          expect((yield* EventStore.pushEvents([create], at)).ok).toBe(true);
+          expect((yield* EventStore.getEntity(contactId))?.state).toMatchObject({
+            name: "Rosalind",
+          });
+          expect(yield* EventStore.searchFts("Rosalind")).toEqual([]);
+          const remove: Event = {
+            ...base,
+            id: EventId.make(ulid("CT2")),
+            change: { kind: "remove" },
+          };
+          expect((yield* EventStore.pushEvents([remove], at)).ok).toBe(true);
+          expect(yield* EventStore.getEntity(contactId)).toBeNull();
+        }),
+      ),
+  );
+
   it.effect(
     "projects daily entities, intervals, templates, and preferences in one retry-safe commit",
     () =>

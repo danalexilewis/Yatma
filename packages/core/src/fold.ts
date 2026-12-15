@@ -18,7 +18,8 @@ import type {
   TaskUpdatedEvent,
 } from "./events.ts";
 import { Event as EventSchema } from "./events.ts";
-import type { ChatId, PageId, ProjectId, SkillId, TaskId } from "./ids.ts";
+import { applyContactChange, type Contact } from "./contacts.ts";
+import type { ContactId, ChatId, PageId, ProjectId, SkillId, TaskId } from "./ids.ts";
 import type { Chat, Page, Project, Skill, Task } from "./schemas.ts";
 
 import { applyStackEvent, copyStackMaps, reconcileTerminalIntervals } from "./stackFold.ts";
@@ -176,6 +177,7 @@ function applyProjectUpdated(projects: Map<ProjectId, Project>, event: ProjectUp
       : existing.taskPrefix,
     targetDate: set.targetDate !== undefined ? set.targetDate : (existing.targetDate ?? null),
     bookmarks: set.bookmarks ?? existing.bookmarks ?? [],
+    ...(set.emailRules ? { emailRules: set.emailRules } : {}),
     archivedAt:
       set.archived === true
         ? (existing.archivedAt ?? event.at)
@@ -305,6 +307,7 @@ export type FoldedEntities = {
   readonly tasks: ReadonlyMap<TaskId, Task>;
   readonly pages: ReadonlyMap<PageId, Page>;
   readonly chats: ReadonlyMap<ChatId, Chat>;
+  readonly contacts: ReadonlyMap<ContactId, Contact>;
   readonly skills: ReadonlyMap<SkillId, Skill>;
   readonly events: readonly Event[];
   readonly skippedLines: number;
@@ -318,6 +321,7 @@ function emptyFolded(skippedLines = 0): FoldedEntities {
     tasks: new Map(),
     pages: new Map(),
     chats: new Map(),
+    contacts: new Map(),
     skills: new Map(),
     events: [],
     skippedLines,
@@ -331,6 +335,7 @@ export function foldEvents(events: readonly Event[]): FoldedEntities {
   const tasks = new Map<TaskId, Task>();
   const pages = new Map<PageId, Page>();
   const chats = new Map<ChatId, Chat>();
+  const contacts = new Map<ContactId, Contact>();
   const skills = new Map<SkillId, Skill>();
   const stack = copyStackMaps();
   const reviewItems = new Map<string, ReviewItem>();
@@ -360,6 +365,9 @@ export function foldEvents(events: readonly Event[]): FoldedEntities {
         break;
       case "page.updated":
         applyPageUpdated(pages, event);
+        break;
+      case "contact.changed":
+        applyContactChange(contacts, event);
         break;
       case "skill.saved":
         applySkillSaved(skills, event);
@@ -393,6 +401,7 @@ export function foldEvents(events: readonly Event[]): FoldedEntities {
     tasks,
     pages,
     chats,
+    contacts,
     skills,
     events: ordered,
     skippedLines: 0,

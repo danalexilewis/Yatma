@@ -419,6 +419,7 @@ export function planProjectUpdate(
     taskPrefix?: string;
     targetDate?: string | null;
     bookmarks?: Project["bookmarks"];
+    emailRules?: Project["emailRules"];
     imageUrl?: string | null;
     archived?: boolean;
   } = {};
@@ -438,6 +439,11 @@ export function planProjectUpdate(
     JSON.stringify(input.bookmarks) !== JSON.stringify(current.bookmarks ?? [])
   )
     set.bookmarks = input.bookmarks;
+  if (
+    input.emailRules !== undefined &&
+    JSON.stringify(input.emailRules) !== JSON.stringify(current.emailRules ?? [])
+  )
+    set.emailRules = input.emailRules;
   if (input.archived === true && current.archivedAt === null) set.archived = true;
   if (input.archived === false && current.archivedAt !== null) set.archived = false;
 
@@ -452,6 +458,7 @@ export function planProjectUpdate(
     taskPrefix: set.taskPrefix ?? current.taskPrefix,
     targetDate: set.targetDate !== undefined ? set.targetDate : (current.targetDate ?? null),
     bookmarks: set.bookmarks ?? current.bookmarks ?? [],
+    ...(set.emailRules ? { emailRules: set.emailRules } : {}),
     archivedAt:
       set.archived === true
         ? (current.archivedAt ?? new Date(0).toISOString())

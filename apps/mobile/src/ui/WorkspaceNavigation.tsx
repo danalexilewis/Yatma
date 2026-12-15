@@ -44,6 +44,12 @@ export const destinations = [
   },
   { title: "Projects", subtitle: "All your projects", href: "/projects", icon: "folder-outline" },
   {
+    title: "Contacts",
+    subtitle: "People, notes and what you’re waiting for",
+    href: "/contacts",
+    icon: "people-outline",
+  },
+  {
     title: "Settings",
     subtitle: "Workspace preferences",
     href: "/settings",
@@ -308,6 +314,7 @@ export function WorkspaceNavigation(props: NavigationProps) {
               collapsed={collapsed}
               active={
                 props.pathname === item.href ||
+                (item.href === "/contacts" && props.pathname.startsWith("/contact/")) ||
                 (item.href === "/projects" && props.pathname.startsWith("/project/"))
               }
             />

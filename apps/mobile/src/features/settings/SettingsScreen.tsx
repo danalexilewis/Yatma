@@ -25,6 +25,7 @@ import { Screen } from "../../ui";
 import { Link } from "expo-router";
 import { useAppStore } from "../../state/atoms";
 import { AppearanceSettings } from "./AppearanceSettings";
+import { GmailControls } from "../gmail/GmailControls";
 import { MorningReviewSettings } from "./MorningReviewSettings";
 import { ModelSettingsPanel } from "./ModelSettingsPanel";
 import { SkillsSettingsPanel } from "./SkillsSettingsPanel";
@@ -170,6 +171,9 @@ function SettingsBody(props: {
       scroll
       contentStyle={{ paddingHorizontal: theme.space.screenX, paddingTop: 8, paddingBottom: 40 }}
     >
+      <Section title="Gmail">
+        <GmailControls settings />
+      </Section>
       <Section title="Theme">
         <AppearanceSettings />
       </Section>

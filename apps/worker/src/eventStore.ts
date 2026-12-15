@@ -26,6 +26,7 @@ export type EntityKind =
   | "stackTemplate"
   | "stackPreferences"
   | "review"
+  | "contact"
   | "skill";
 
 export type StoredEvent = Event & { readonly seq: number };
@@ -101,6 +102,8 @@ export function entityIdOf(event: Event): string {
       return event.item.id;
     case "review.updated":
       return event.itemId;
+    case "contact.changed":
+      return event.contactId;
     case "skill.saved":
     case "skill.removed":
       return event.skillId;
@@ -120,6 +123,7 @@ export function kindOf(event: Event): EntityKind {
     kind === "stackTemplate" ||
     kind === "stackPreferences" ||
     kind === "review" ||
+    kind === "contact" ||
     kind === "skill"
   ) {
     return kind;
@@ -445,7 +449,7 @@ export const loadFolded = Effect.gen(function* () {
 const refoldProjections = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   const folded = yield* loadFolded;
-  yield* sql`DELETE FROM entities WHERE kind = ${"skill"}`;
+  yield* sql`DELETE FROM entities WHERE kind IN (${"skill"}, ${"contact"})`;
   const maps = [
     ["project", folded.projects],
     ["task", folded.tasks],
@@ -457,6 +461,7 @@ const refoldProjections = Effect.gen(function* () {
     ["stackTemplate", folded.stackTemplates],
     ["stackPreferences", folded.stackPreferences],
     ["review", folded.reviewItems],
+    ["contact", folded.contacts],
     ["skill", folded.skills],
   ] as const;
 
@@ -476,6 +481,7 @@ const refoldProjections = Effect.gen(function* () {
         kind === "stackTemplate" ||
         kind === "stackPreferences" ||
         kind === "review" ||
+        kind === "contact" ||
         kind === "skill"
       )
         continue;

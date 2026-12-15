@@ -473,14 +473,36 @@ Worker `read_review` pages evidence (10 default, maximum20; source snippets800 c
 and `decide_review` records explicit decisions and atomic Today selection, including
 creating/linking an external suggestion only on selection.
 
-`@yatma/contracts/review` declares mounted GET/POST `/api/review/schedule`;
-`@yatma/contracts/gmail` declares mounted status/begin/complete/import/disconnect
-operations. Mobile typed clients, HTTP hosts and internal UserSpace RPC share schema
-DTOs from `connectionSchemas.ts`. Host authentication selects the account; provider
-receipt events are rejected at client event ingress. The Gmail adapter uses read-only
-OAuth, bounded INBOX imports, server-only credentials and source identity by email
-plus message ID. Optional schedule callbacks share Alchemy's scheduler with curation.
-Account lifecycle checks and operation locks fence publication/import/deletion.
+The hosted review schedule and Gmail importer contracts describe retired workspace
+routes. The current Worker responds with HTTP 410 on those routes.
+
+### Contacts and expectations
+
+Reader capability **10** adds `contact.changed` to the v1 journal. Upgrade the
+Worker and its reader gate before enabling connected writers. Older events
+need no migration. A contact ID identifies one person across project links.
+`contact.change` commands address individual links and entries so independent
+notes survive replay. Each entry has a nullable project ID. An expectation
+has a nullable calendar due date, and receiving it records the event time.
+No task, day entry or review event is implied.
+
+The mobile workspace renders read-only `contacts/ct_*.md` projections outside
+the user-linked project and task folders. Contacts appear in synced event
+history and exports. The Worker projects them separately from backlog search.
+Deleting a contact removes the current projection and retains journal history.
+Sender matches use exact normalized addresses against the local Gmail cache.
+A contact link does not add a project mail rule or inject notes into prompts.
+
+### Project email
+
+`Project.emailRules` is an optional list of normalized address, sender domain and
+subject rules. It participates in project update, undo and Markdown round trips.
+The app connects to Google's remote Gmail MCP service with delegated read access.
+It stores the connection and excerpts in local workspace metadata under
+`gmail.projectMail`. It verifies the connection, checkpoint and active rules before
+committing a check. No review or task events are emitted. `buildContext` accepts
+the optional local messages and includes at most five matching excerpts only
+when scoped to an active project. The general chat prompt excludes this cache.
 
 See the [execution ledger](../plans/conversation-prioritisation.md#execution-ledger)
 and [Gmail configuration](../development/gmail.md). Automated/scripted tests and
