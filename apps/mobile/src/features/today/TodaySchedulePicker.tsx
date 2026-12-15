@@ -6,6 +6,7 @@ import { useStackPlayer } from "../player/PlayerProvider";
 import { useAppStore } from "../../state/atoms";
 import { useTheme } from "../../theme/theme";
 import { IconButton } from "../../ui";
+import { stroke } from "../../ui/geometry";
 
 /** Schedule or unschedule open tasks without leaving Today. */
 export function TodaySchedulePicker() {
@@ -92,7 +93,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: stroke.divider,
     minHeight: 44,
   },
 });

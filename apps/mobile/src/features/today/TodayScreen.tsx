@@ -21,6 +21,7 @@ import { TodaySchedulePicker } from "./TodaySchedulePicker";
 import { useTheme } from "../../theme/theme";
 import { Screen, ScreenHeader } from "../../ui";
 import { formatDuration } from "../player/time";
+import { radius, stroke } from "../../ui/geometry";
 
 /** Long date for the Today header, parsed as a calendar day rather than UTC midnight. */
 function formatPlanDate(isoDate: string): string {
@@ -143,7 +144,7 @@ export function TodayScreen() {
                 style={{
                   minHeight: 40,
                   paddingHorizontal: 16,
-                  borderRadius: 999,
+                  borderRadius: radius.control,
                   flexDirection: "row",
                   alignItems: "center",
                   justifyContent: "center",
@@ -326,7 +327,7 @@ function TomorrowPreview(props: { readonly date: string; readonly entries: reado
     <View
       style={[
         styles.section,
-        { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.colors.line },
+        { borderBottomWidth: stroke.divider, borderColor: theme.colors.line },
       ]}
     >
       <Text
@@ -403,7 +404,7 @@ function IntervalRow(props: { readonly interval: WorkInterval }) {
       style={{
         gap: 6,
         paddingVertical: 12,
-        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopWidth: stroke.divider,
         borderColor: theme.colors.line,
       }}
     >
@@ -465,14 +466,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     justifyContent: "center",
     alignItems: "center",
-    borderRadius: 10,
+    borderRadius: radius.control,
   },
   section: { gap: 8, paddingVertical: 12 },
   backlogRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   input: {
     minHeight: 44,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 12,
+    borderWidth: stroke.outline,
+    borderRadius: radius.control,
     paddingHorizontal: 12,
     fontSize: 15,
     backgroundColor: "transparent",

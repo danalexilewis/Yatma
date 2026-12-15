@@ -11,6 +11,7 @@ import {
   type PressableStateCallbackType,
 } from "react-native";
 import { useTheme } from "../theme/theme";
+import { radius, stroke } from "./geometry";
 
 type Option = { label: string; selected?: boolean; onPress: () => void };
 // React Native Web supplies hover state; native Pressable only supplies pressed.
@@ -59,7 +60,7 @@ export function ChoiceMenu(props: {
           styles.button,
           props.field && {
             minHeight: 44,
-            borderWidth: 1,
+            borderWidth: stroke.outline,
             borderColor: theme.colors.line,
             backgroundColor: theme.colors.surface,
           },
@@ -170,7 +171,7 @@ const styles = StyleSheet.create({
   button: {
     minHeight: 36,
     paddingHorizontal: 10,
-    borderRadius: 10,
+    borderRadius: radius.control,
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
@@ -178,8 +179,8 @@ const styles = StyleSheet.create({
   },
   menu: {
     position: "absolute",
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 16,
+    borderWidth: stroke.outline,
+    borderRadius: radius.overlay,
     padding: 6,
     boxShadow: "0 8px 32px #0003",
   },
@@ -189,7 +190,7 @@ const styles = StyleSheet.create({
     minHeight: 40,
     paddingHorizontal: 10,
     paddingVertical: 8,
-    borderRadius: 10,
+    borderRadius: radius.control,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,

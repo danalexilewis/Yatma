@@ -14,6 +14,7 @@ import {
 
 import { useTheme } from "../../theme/theme";
 import { IconButton } from "../../ui";
+import { radius, stroke } from "../../ui/geometry";
 
 export function TaskToolbar(props: {
   query: string;
@@ -302,12 +303,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 12,
     gap: 4,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: stroke.divider,
   },
   button: {
     minHeight: 34,
     paddingHorizontal: 12,
-    borderRadius: 999,
+    borderRadius: radius.round,
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
@@ -317,7 +318,7 @@ const styles = StyleSheet.create({
   search: {
     width: 180,
     height: 34,
-    borderRadius: 10,
+    borderRadius: radius.control,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,

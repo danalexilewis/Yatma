@@ -8,6 +8,7 @@ import { TaskStatusCircle } from "../task/TaskStatusCircle";
 import { useFoldedState } from "../../state/atoms";
 import { useTheme } from "../../theme/theme";
 import { IconButton } from "../../ui";
+import { radius, stroke } from "../../ui/geometry";
 
 /** Catalog rows keep bulk select and completion as independent controls. */
 export function TaskCatalogRow(props: {
@@ -108,15 +109,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: stroke.divider,
     paddingHorizontal: 8,
   },
   check: { width: 36, minHeight: 44, alignItems: "center", justifyContent: "center" },
   mark: {
     width: 18,
     height: 18,
-    borderRadius: 9,
-    borderWidth: 1.5,
+    borderRadius: radius.round,
+    borderWidth: stroke.indicator,
     alignItems: "center",
     justifyContent: "center",
   },

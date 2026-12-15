@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useTheme } from "../theme/theme";
 import { IconButton } from "./IconButton";
+import { radius, stroke } from "./geometry";
 
 type ComposerProps = {
   readonly value: string;
@@ -191,8 +192,8 @@ const styles = StyleSheet.create({
   pill: {
     flexDirection: "row",
     alignItems: "flex-end",
-    borderRadius: 24,
-    borderWidth: 1,
+    borderRadius: radius.card,
+    borderWidth: stroke.outline,
     paddingLeft: 4,
     paddingRight: 6,
     paddingVertical: 4,
@@ -212,7 +213,7 @@ const styles = StyleSheet.create({
   send: {
     width: 36,
     height: 36,
-    borderRadius: 18,
+    borderRadius: radius.round,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 2,

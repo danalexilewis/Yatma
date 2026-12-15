@@ -1,10 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
-import { StyleSheet, useWindowDimensions } from "react-native";
+import { useWindowDimensions } from "react-native";
 
 import { workspaceScene } from "../../src/ui/WorkspaceFocus";
 import { useTheme } from "../../src/theme/theme";
 import { workspaceLayout } from "../../src/ui/workspaceLayout";
+import { stroke } from "../../src/ui/geometry";
 
 function TabIcon(props: {
   readonly name: keyof typeof Ionicons.glyphMap;
@@ -24,13 +25,14 @@ export default function TabsLayout() {
       screenLayout={workspaceScene}
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: theme.colors.pine,
-        tabBarInactiveTintColor: theme.colors.muted,
+        tabBarActiveTintColor: theme.colors.chromeInk,
+        tabBarInactiveTintColor: theme.colors.chromeMuted,
+        tabBarActiveBackgroundColor: theme.colors.chromeActive,
         tabBarStyle: {
           display: tabs ? "flex" : "none",
           backgroundColor: theme.colors.chrome,
-          borderTopColor: theme.colors.line,
-          borderTopWidth: StyleSheet.hairlineWidth,
+          borderTopColor: theme.colors.chromeLine,
+          borderTopWidth: stroke.divider,
         },
         tabBarLabelStyle: {
           fontSize: 11,
@@ -111,7 +113,7 @@ export default function TabsLayout() {
           title: "Settings",
           headerShown: true,
           headerShadowVisible: false,
-          headerStyle: { backgroundColor: theme.colors.chrome },
+          headerStyle: { backgroundColor: theme.colors.canvas },
           headerTintColor: theme.colors.ink,
           headerTitleStyle: { color: theme.colors.ink, fontWeight: "600" },
           tabBarButton: () => null,

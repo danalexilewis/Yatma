@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useTheme } from "../theme/theme";
+import { radius } from "./geometry";
 
 type Segment = {
   readonly key: string;
@@ -62,7 +63,7 @@ export function SegmentedControl(props: SegmentedControlProps) {
 const styles = StyleSheet.create({
   track: {
     flexDirection: "row",
-    borderRadius: 12,
+    borderRadius: radius.card,
     padding: 3,
     gap: 2,
   },
@@ -70,7 +71,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 9,
+    borderRadius: radius.control,
     paddingHorizontal: 4,
   },
 });

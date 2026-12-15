@@ -10,6 +10,7 @@ import { selectProject } from "../../state/selectors";
 import { useTheme } from "../../theme/theme";
 import { DateEditor, IconButton, Row, Screen } from "../../ui";
 import type { ProjectTaskFilter } from "./ProjectTaskList";
+import { radius, stroke } from "../../ui/geometry";
 
 const PROJECT_COLORS = ["#1F6B4A", "#2A5DB0", "#A16207", "#9854A0", "#C2413A", "#5C6B66"];
 
@@ -182,7 +183,7 @@ export function ProjectOverviewScreen() {
                 height: 5,
                 width: `${Math.round(health.progress * 100)}%`,
                 backgroundColor: theme.colors.pine,
-                borderRadius: 3,
+                borderRadius: radius.round,
               }}
             />
           </View>
@@ -528,8 +529,8 @@ export function ProjectOverviewScreen() {
 
 const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 48, maxWidth: 760, width: "100%", alignSelf: "center" },
-  health: { padding: 18, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth },
-  progressTrack: { height: 5, borderRadius: 3, marginTop: 18, overflow: "hidden" },
+  health: { padding: 18, borderRadius: radius.card, borderWidth: stroke.outline },
+  progressTrack: { height: 5, borderRadius: radius.round, marginTop: 18, overflow: "hidden" },
   metrics: { flexDirection: "row", marginTop: 16 },
   metric: { flex: 1, paddingVertical: 8, minHeight: 60 },
   review: {
@@ -546,20 +547,20 @@ const styles = StyleSheet.create({
     marginTop: 24,
   },
   sectionTitle: { fontSize: 19, fontWeight: "700" },
-  input: { borderWidth: 1, borderRadius: 10, minHeight: 44, padding: 12, fontSize: 15 },
+  input: { borderWidth: stroke.outline, borderRadius: radius.control, minHeight: 44, padding: 12, fontSize: 15 },
   colors: { flexDirection: "row", gap: 4 },
   colorTarget: {
     width: 44,
     height: 44,
-    borderWidth: 2,
-    borderRadius: 22,
+    borderWidth: stroke.selected,
+    borderRadius: radius.round,
     alignItems: "center",
     justifyContent: "center",
   },
-  color: { width: 26, height: 26, borderRadius: 13 },
+  color: { width: 26, height: 26, borderRadius: radius.round },
   primary: {
     minHeight: 44,
-    borderRadius: 12,
+    borderRadius: radius.control,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 14,

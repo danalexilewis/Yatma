@@ -53,7 +53,7 @@ test("navigation enters the selected screen and skips inactive tabs", async ({ p
   await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeFocused();
   await nav.getByRole("link", { name: "Settings" }).focus();
   await page.keyboard.press("Tab");
-  await expect(page.getByLabel("Pine theme")).toBeFocused();
+  await expect(page.getByLabel("Pine accent")).toBeFocused();
   await nav.getByRole("link", { name: "Conversation" }).click();
   await expect(page.getByLabel("Message Yatma")).toBeFocused();
 });
@@ -78,12 +78,38 @@ test("settings groups are one Tab stop each", async ({ page }) => {
   await page.goto("/settings");
   await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(page.getByLabel("Pine theme")).toBeFocused();
+  await expect(page.getByLabel("Pine accent")).toBeFocused();
   await page.keyboard.press("ArrowRight");
-  await expect(page.getByLabel("Ocean theme")).toBeFocused();
-  await expect(page.getByLabel("Ocean theme")).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByLabel("Ocean accent")).toBeFocused();
+  await expect(page.getByRole("radio", { name: "Ocean accent", checked: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("radio", { name: "Match accent", checked: true })).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("radio", { name: "Neutral surfaces", checked: true })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("radio", { name: /appearance$/, checked: true })).toBeFocused();
+});
+
+test("settings apply matching and independent palettes to workspace chrome", async ({ page }) => {
+  await page.goto("/settings");
+  const sidebar = page.getByRole("navigation", { name: "Workspace navigation" });
+  await page.getByRole("radio", { name: "Light appearance" }).click();
+  const originalChrome = await sidebar.evaluate(
+    (element) => getComputedStyle(element).backgroundColor,
+  );
+  await page.getByRole("radio", { name: "Ocean accent" }).click();
+  await expect(sidebar).not.toHaveCSS("background-color", originalChrome);
+
+  await page.getByRole("radio", { name: "Rose surfaces" }).click();
+  const roseChrome = await sidebar.evaluate((element) => getComputedStyle(element).backgroundColor);
+  await page.getByRole("radio", { name: "Teal accent" }).click();
+  await expect(sidebar).toHaveCSS("background-color", roseChrome);
+
+  await page.reload();
+  await expect(page.getByRole("radio", { name: "Teal accent", checked: true })).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Rose surfaces", checked: true })).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Light appearance", checked: true })).toBeVisible();
+  await expect(sidebar).toHaveCSS("background-color", roseChrome);
 });
 
 test("opening task details through Quick switch returns to the original field", async ({

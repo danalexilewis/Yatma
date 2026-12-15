@@ -18,7 +18,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { TaskMetadata } from "../task/TaskMetadata";
 import { useTaskNavigation } from "../task/useTaskNavigation";
-import { createTheme, useTheme } from "../../theme/theme";
+import { createTheme, useTheme, withAlpha } from "../../theme/theme";
 import { IconButton } from "../../ui";
 import { useDesktopLayout } from "../../ui/useDesktopLayout";
 import { useReducedMotion } from "../../ui/useReducedMotion";
@@ -27,6 +27,7 @@ import { EntryDetailsDialog } from "./EntryDetailsDialog";
 import { useStackPlayer } from "./PlayerProvider";
 import { SceneBackdrop, SceneControls } from "./Scenes";
 import { formatDuration } from "./time";
+import { radius, stroke } from "../../ui/geometry";
 
 /** Desktop pairs the stack with ambience; mobile reveals the stack below a full-screen scene. */
 export function FocusScreen() {
@@ -49,7 +50,8 @@ export function FocusScreen() {
   const sceneClose = useRef<ComponentRef<typeof View>>(null);
   const sceneTrigger = useRef<ComponentRef<typeof View>>(null);
   const mobileStack = useRef<ComponentRef<typeof ScrollView>>(null);
-  const controlColors = desktop ? theme.colors : createTheme("dark", theme.accent).colors;
+  const sceneColors = createTheme("dark", theme.accent, theme.surface).colors;
+  const controlColors = desktop ? theme.colors : sceneColors;
   const sceneHeight = Math.min(height, viewportHeight);
   const compactControls = !desktop && sceneHeight < 600;
   const entry = player.selected?.status === "pending" ? player.selected : player.entries[0];
@@ -192,7 +194,7 @@ export function FocusScreen() {
           <View
             style={{
               height: 5,
-              borderRadius: 3,
+              borderRadius: radius.round,
               backgroundColor: controlColors.line,
               overflow: "hidden",
             }}
@@ -246,7 +248,7 @@ export function FocusScreen() {
               style={{
                 width: desktop ? 64 : 56,
                 height: desktop ? 64 : 56,
-                borderRadius: 32,
+                borderRadius: radius.round,
                 alignItems: "center",
                 justifyContent: "center",
                 backgroundColor: controlColors.pine,
@@ -354,7 +356,7 @@ export function FocusScreen() {
       style={{
         paddingHorizontal: 24,
         paddingVertical: 10,
-        borderTopWidth: 1,
+        borderTopWidth: stroke.divider,
         borderTopColor: theme.colors.line,
         flexDirection: "row",
         justifyContent: "space-between",
@@ -383,7 +385,7 @@ export function FocusScreen() {
   const dayForecast = (
     <View
       style={{
-        borderTopWidth: 1,
+        borderTopWidth: stroke.divider,
         borderTopColor: theme.colors.line,
         paddingHorizontal: 22,
         paddingVertical: 14,
@@ -416,7 +418,7 @@ export function FocusScreen() {
               minWidth: 320,
               minHeight: 0,
               backgroundColor: theme.colors.canvas,
-              borderRightWidth: 1,
+              borderRightWidth: stroke.divider,
               borderRightColor: theme.colors.line,
               opacity: focusReveal,
               transform: [
@@ -498,26 +500,26 @@ export function FocusScreen() {
                 position: "absolute",
                 bottom: 24 + insets.bottom,
                 right: 24,
-                backgroundColor: "rgba(14,30,25,0.78)",
+                backgroundColor: withAlpha(sceneColors.chrome, 0.95),
                 paddingHorizontal: 18,
                 paddingVertical: 14,
-                borderRadius: 14,
+                borderRadius: radius.control,
                 flexDirection: "row",
                 alignItems: "center",
                 gap: 16,
               }}
             >
-              <Ionicons name="headset-outline" size={21} color="#E8F0EB" />
+              <Ionicons name="headset-outline" size={21} color={sceneColors.chromeInk} />
               <View style={{ gap: 4 }}>
-                <Text style={{ color: "#FFFFFF", fontWeight: "600", fontSize: 14 }}>
+                <Text style={{ color: sceneColors.chromeInk, fontWeight: "600", fontSize: 14 }}>
                   {player.preferences.scene.charAt(0).toUpperCase() +
                     player.preferences.scene.slice(1)}
                 </Text>
-                <Text style={{ color: "#C5D5CC", fontSize: 11 }}>
+                <Text style={{ color: sceneColors.chromeMuted, fontSize: 11 }}>
                   {player.preferences.muted ? "Muted · choose a soundscape" : "Continuous ambience"}
                 </Text>
               </View>
-              <Ionicons name="options-outline" size={19} color="#E8F0EB" />
+              <Ionicons name="options-outline" size={19} color={sceneColors.chromeInk} />
             </Pressable>
           </View>
         </View>
@@ -534,7 +536,7 @@ export function FocusScreen() {
               style={{
                 height: sceneHeight,
                 justifyContent: "space-between",
-                backgroundColor: "#14221E",
+                backgroundColor: sceneColors.canvas,
               }}
             >
               <SceneBackdrop scene={player.preferences.scene} />
@@ -549,8 +551,8 @@ export function FocusScreen() {
                   marginRight: 16 + insets.right,
                   marginBottom: insets.bottom + 12,
                   paddingTop: 12,
-                  borderRadius: 24,
-                  backgroundColor: "rgba(14,26,21,0.88)",
+                  borderRadius: radius.card,
+                  backgroundColor: withAlpha(sceneColors.surface, 0.95),
                   opacity: focusReveal,
                   transform: [
                     {
@@ -572,17 +574,17 @@ export function FocusScreen() {
                   style={{
                     minHeight: 44,
                     paddingHorizontal: 24,
-                    borderTopWidth: 1,
-                    borderTopColor: "rgba(231,238,234,0.14)",
+                    borderTopWidth: stroke.divider,
+                    borderTopColor: sceneColors.line,
                     flexDirection: "row",
                     alignItems: "center",
                     justifyContent: "space-between",
                   }}
                 >
-                  <Text style={{ color: "#B9CBC2", fontSize: 12 }}>
+                  <Text style={{ color: sceneColors.muted, fontSize: 12 }}>
                     {remaining.length} up next · Scroll to your stack
                   </Text>
-                  <Ionicons name="chevron-down-outline" size={16} color="#B9CBC2" />
+                  <Ionicons name="chevron-down-outline" size={16} color={sceneColors.muted} />
                 </Pressable>
               </Animated.View>
             </View>
@@ -623,12 +625,12 @@ export function FocusScreen() {
                 flexDirection: "row",
                 gap: 8,
                 alignItems: "center",
-                backgroundColor: "rgba(14,30,25,0.74)",
-                borderRadius: 22,
+                backgroundColor: withAlpha(sceneColors.chrome, 0.95),
+                borderRadius: radius.control,
               }}
             >
-              <Ionicons name="chevron-down-outline" size={18} color="#F0F5F2" />
-              <Text style={{ color: "#F0F5F2", fontWeight: "600" }}>Today</Text>
+              <Ionicons name="chevron-down-outline" size={18} color={sceneColors.chromeInk} />
+              <Text style={{ color: sceneColors.chromeInk, fontWeight: "600" }}>Today</Text>
             </Pressable>
             <Pressable
               ref={sceneTrigger}
@@ -641,12 +643,12 @@ export function FocusScreen() {
                 flexDirection: "row",
                 gap: 8,
                 alignItems: "center",
-                backgroundColor: "rgba(14,30,25,0.74)",
-                borderRadius: 22,
+                backgroundColor: withAlpha(sceneColors.chrome, 0.95),
+                borderRadius: radius.control,
               }}
             >
-              <Ionicons name="headset-outline" size={18} color="#F0F5F2" />
-              <Text style={{ color: "#F0F5F2", fontWeight: "500" }}>
+              <Ionicons name="headset-outline" size={18} color={sceneColors.chromeInk} />
+              <Text style={{ color: sceneColors.chromeInk, fontWeight: "500" }}>
                 {player.preferences.scene.charAt(0).toUpperCase() +
                   player.preferences.scene.slice(1)}
               </Text>
@@ -727,9 +729,9 @@ function FocusQueueRow(props: { readonly entry: DayEntry; readonly onOpen: () =>
   return (
     <View
       style={{
-        borderRadius: 12,
+        borderRadius: radius.card,
         backgroundColor: theme.colors.surface,
-        borderWidth: 1,
+        borderWidth: stroke.outline,
         borderColor: theme.colors.line,
         padding: 12,
         marginBottom: 10,

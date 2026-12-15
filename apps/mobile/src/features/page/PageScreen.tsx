@@ -7,6 +7,7 @@ import { useAppStore, useFoldedState } from "../../state/atoms";
 import { selectPage } from "../../state/selectors";
 import { useTheme } from "../../theme/theme";
 import { Row, Screen } from "../../ui";
+import { radius, stroke } from "../../ui/geometry";
 
 type PageVersion = {
   readonly eventId: string;
@@ -186,7 +187,7 @@ export function PageScreen() {
       {history.length === 0 ? (
         <Text style={{ color: theme.colors.muted, fontSize: theme.type.meta }}>No prior versions.</Text>
       ) : history.map((version, index) => (
-        <View key={version.eventId} style={[styles.version, { borderBottomColor: theme.colors.line, borderBottomWidth: index === history.length - 1 ? 0 : StyleSheet.hairlineWidth }]}>
+        <View key={version.eventId} style={[styles.version, { borderBottomColor: theme.colors.line, borderBottomWidth: index === history.length - 1 ? 0 : stroke.divider }]}>
           <Row title={version.title} subtitle={new Date(version.at).toLocaleString()} style={{ marginHorizontal: -theme.space.screenX }} />
           <Text style={{ color: theme.colors.muted, fontSize: theme.type.meta, marginBottom: 8 }} numberOfLines={3}>{version.body}</Text>
           <Action label="Restore" onPress={() => void onRestore(version)} />
@@ -285,13 +286,13 @@ function InlineMarkdown(props: { readonly text: string }) {
 
 const styles = StyleSheet.create({
   centered: { flex: 1, alignItems: "center", justifyContent: "center" },
-  titleInput: { fontSize: 24, fontWeight: "700", marginTop: 8, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth },
-  bodyInput: { fontSize: 16, lineHeight: 24, marginTop: 16, minHeight: 220, padding: 10, borderWidth: StyleSheet.hairlineWidth, borderRadius: 10 },
+  titleInput: { fontSize: 24, fontWeight: "700", marginTop: 8, paddingVertical: 8, borderBottomWidth: stroke.divider },
+  bodyInput: { fontSize: 16, lineHeight: 24, marginTop: 16, minHeight: 220, padding: 10, borderWidth: stroke.outline, borderRadius: radius.control },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 14 },
-  action: { alignSelf: "flex-start", borderRadius: 999, paddingHorizontal: 14, paddingVertical: 9 },
+  action: { alignSelf: "flex-start", borderRadius: radius.control, paddingHorizontal: 14, paddingVertical: 9 },
   markdown: { marginTop: 16, gap: 12 },
   listItem: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
-  quote: { borderLeftWidth: 3, paddingLeft: 12 },
-  ask: { alignSelf: "flex-start", borderRadius: 999, paddingHorizontal: 16, paddingVertical: 12 },
+  quote: { borderLeftWidth: stroke.emphasis, paddingLeft: 12 },
+  ask: { alignSelf: "flex-start", borderRadius: radius.control, paddingHorizontal: 16, paddingVertical: 12 },
   version: { paddingBottom: 12, marginBottom: 4 },
 });

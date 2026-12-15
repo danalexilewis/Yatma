@@ -7,6 +7,7 @@ import * as Haptics from "expo-haptics";
 import { useAppStore, useFoldedState } from "../../state/atoms";
 import { useTheme } from "../../theme/theme";
 import { EmptyState, IconButton, Row, Screen, ScreenHeader } from "../../ui";
+import { radius, stroke } from "../../ui/geometry";
 
 /** Project list → project sections, with local create. */
 export function ProjectsScreen() {
@@ -72,7 +73,7 @@ export function ProjectsScreen() {
           style={{
             minHeight: 32,
             paddingHorizontal: 12,
-            borderRadius: 999,
+            borderRadius: radius.control,
             backgroundColor: theme.colors.wash,
             justifyContent: "center",
           }}
@@ -214,7 +215,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: stroke.divider,
     paddingBottom: 8,
   },
   filters: {
@@ -228,16 +229,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     paddingHorizontal: 20,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: stroke.divider,
   },
   actions: { flexDirection: "row", gap: 12 },
   createBtn: {
-    borderRadius: 999,
+    borderRadius: radius.control,
     paddingHorizontal: 14,
     paddingVertical: 10,
     minHeight: 40,
     justifyContent: "center",
   },
   list: { flex: 1 },
-  dot: { width: 10, height: 10, borderRadius: 5 },
+  dot: { width: 10, height: 10, borderRadius: radius.round },
 });

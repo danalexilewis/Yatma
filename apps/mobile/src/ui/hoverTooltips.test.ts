@@ -1,6 +1,9 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { installHoverTooltips } from "./installHoverTooltips";
+
+vi.mock("react-native", () => ({ StyleSheet: { hairlineWidth: 1 } }));
+
 let cleanup: () => void;
 beforeEach(() => {
   vi.useFakeTimers();

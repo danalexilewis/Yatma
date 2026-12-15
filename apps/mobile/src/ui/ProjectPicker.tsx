@@ -2,6 +2,7 @@ import type { Project, ProjectId } from "@yatma/core";
 import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
 
 import { useTheme } from "../theme/theme";
+import { radius, stroke } from "./geometry";
 
 /** Single project assignment shared by capture and task editing. */
 export function ProjectPicker(props: {
@@ -57,8 +58,8 @@ const styles = StyleSheet.create({
   option: {
     minHeight: 44,
     justifyContent: "center",
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 10,
+    borderWidth: stroke.outline,
+    borderRadius: radius.control,
     paddingHorizontal: 12,
   },
 });

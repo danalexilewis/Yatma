@@ -12,6 +12,7 @@ import { useTaskNavigation } from '../task/useTaskNavigation';
 import { useFoldedState } from '../../state/atoms';
 import { selectPage } from '../../state/selectors';
 import { useTheme } from '../../theme/theme';
+import { radius, stroke } from "../../ui/geometry";
 
 export type RefKind = EntityRef['kind'];
 export type ParsedRef = {
@@ -472,7 +473,7 @@ export function MessageWithRefs(props: {
 
 const styles = StyleSheet.create({
 	chip: {
-		borderRadius: 10,
+		borderRadius: radius.round,
 		paddingHorizontal: 7,
 		paddingVertical: 4,
 		alignSelf: 'flex-start'
@@ -501,7 +502,7 @@ const styles = StyleSheet.create({
 		minWidth: 0
 	},
 	listCopy: { flex: 1, minWidth: 0, maxWidth: '100%' },
-	quote: { borderLeftWidth: 3, paddingLeft: 12, width: '100%' },
+	quote: { borderLeftWidth: stroke.emphasis, paddingLeft: 12, width: '100%' },
 	taskContainer: { width: '100%', paddingVertical: 4 },
 	taskRow: {
 		flexDirection: 'row',
