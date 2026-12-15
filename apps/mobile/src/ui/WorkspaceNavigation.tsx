@@ -13,22 +13,16 @@ import { radius, stroke } from "./geometry";
 
 export const destinations = [
   {
-    title: "Home",
-    subtitle: "Morning review and daily plan",
-    href: "/",
-    icon: "leaf-outline",
+    title: "Today",
+    subtitle: "Plan and play your day",
+    href: "/today",
+    icon: "play-circle-outline",
   },
   {
     title: "Conversation",
     subtitle: "Your permanent thread",
     href: "/chat",
     icon: "chatbubble-ellipses-outline",
-  },
-  {
-    title: "Today",
-    subtitle: "Plan and play your day",
-    href: "/today",
-    icon: "play-circle-outline",
   },
   {
     title: "Tasks",
@@ -117,7 +111,7 @@ function NavigationItem(props: {
   );
 }
 
-/** The Yatma mark returns to the workspace Home from every navigation layout. */
+/** The Yatma mark returns to the Today view from every navigation layout. */
 function HomeLink(props: {
   readonly active: boolean;
   readonly showTitle?: boolean;
@@ -125,11 +119,10 @@ function HomeLink(props: {
 }) {
   const { colors } = useTheme();
   return (
-    <Link href="/" asChild>
+    <Link href="/today" asChild>
       <Pressable
         accessibilityRole="link"
         accessibilityLabel="Home"
-        aria-current={props.active ? "page" : undefined}
         onPress={() => {
           props.onSelect?.();
           if (props.active) requestAnimationFrame(focusWorkspace);
@@ -274,7 +267,7 @@ export function WorkspaceNavigation(props: NavigationProps) {
     >
       {!popover ? (
         <View style={[styles.brand, collapsed && styles.collapsedBrand]}>
-          <HomeLink active={props.pathname === "/"} showTitle={!collapsed} onSelect={close} />
+          <HomeLink active={props.pathname === "/today"} showTitle={!collapsed} onSelect={close} />
           <IconButton
             name={
               !docked
@@ -305,7 +298,7 @@ export function WorkspaceNavigation(props: NavigationProps) {
       >
         {docked ? <View style={{ marginBottom: 16 }}>{actions}</View> : null}
         {destinations
-          .filter((item) => item.href !== "/settings" && (popover || item.href !== "/"))
+          .filter((item) => item.href !== "/settings")
           .map((item) => (
             <NavigationItem
               key={item.href}
@@ -382,7 +375,7 @@ export function WorkspaceNavigation(props: NavigationProps) {
         >
           <Ionicons name="menu-outline" size={24} color={colors.chromeInk} />
         </Pressable>
-        <HomeLink active={props.pathname === "/"} />
+        <HomeLink active={props.pathname === "/today"} />
       </View>
       {actions}
       <Modal

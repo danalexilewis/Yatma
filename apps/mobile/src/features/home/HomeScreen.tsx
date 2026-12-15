@@ -47,7 +47,7 @@ function HomeDay() {
   const cancel = useRef(dictation.cancelRecording);
   cancel.current = dictation.cancelRecording;
   useEffect(() => {
-    if (pathname !== "/") void cancel.current().catch(() => {});
+    if (pathname !== "/review") void cancel.current().catch(() => {});
   }, [pathname]);
 
   const tasks = selectTodayTasks(player.state.folded, player.date, player.dayId);
@@ -59,7 +59,7 @@ function HomeDay() {
     side: clock.futureSide,
     compact,
     reviewKey: review.reviewKey,
-    disabled: busy || pathname !== "/",
+    disabled: busy || pathname !== "/review",
     menu: (task, mode = "move") => setMenu({ task, mode }),
     drop(task, target) {
       if (target.section === "future") setMenu({ task, mode: "future" });

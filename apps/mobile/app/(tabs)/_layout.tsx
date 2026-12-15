@@ -59,12 +59,12 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen
-        name="index"
+        name="today"
         options={{
-          title: "Home",
-          tabBarAccessibilityLabel: "Home",
+          title: "Today",
+          tabBarAccessibilityLabel: "Today",
           tabBarIcon: ({ color, size }) => (
-            <TabIcon name="leaf-outline" size={size} color={String(color)} />
+            <TabIcon name="play-circle-outline" size={size} color={String(color)} />
           ),
         }}
       />
@@ -79,16 +79,8 @@ export default function TabsLayout() {
           ),
         }}
       />
-      <Tabs.Screen
-        name="today"
-        options={{
-          title: "Today",
-          tabBarAccessibilityLabel: "Today",
-          tabBarIcon: ({ color, size }) => (
-            <TabIcon name="play-circle-outline" size={size} color={String(color)} />
-          ),
-        }}
-      />
+      <Tabs.Screen name="index" options={secondaryTab} />
+      <Tabs.Screen name="review" options={{ title: "Morning review", ...secondaryTab }} />
       <Tabs.Screen
         name="tasks"
         options={{

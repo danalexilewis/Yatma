@@ -1,4 +1,5 @@
-import { ADMIN_TEMPLATE, type StackTemplate } from "@yatma/core";
+import { availableTemplates } from "./availableTemplates";
+import type { StackTemplate } from "@yatma/core";
 import { randomUUID } from "expo-crypto";
 import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -25,12 +26,7 @@ export function RoutinesScreen() {
       current = false;
     };
   }, [state.ready, player.daily, player.date, player.timezone]);
-  const templates = [
-    ADMIN_TEMPLATE,
-    ...[...state.folded.stackTemplates.values()].filter(
-      (template) => template.id !== "admin" && !template.archived,
-    ),
-  ];
+  const templates = availableTemplates(state.folded.stackTemplates.values());
   async function saveRoutine() {
     if (!routineTitle.trim() || entries.length === 0) {
       setError("Name the routine and add at least one item.");

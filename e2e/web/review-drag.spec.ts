@@ -16,7 +16,7 @@ async function start(page: Page, ...tasks: string[]) {
   await page.clock.setFixedTime(new Date(2026, 11, 14, 9));
   await page.goto("/tasks");
   for (const title of tasks) await scheduleToday(page, title);
-  await page.goto("/");
+  await page.goto("/review");
   await button(page, "Review today's tasks").click();
 }
 
@@ -160,7 +160,7 @@ test("edge drops are cancellable and the preferred side survives a reload", asyn
   await page.getByRole("radio", { name: "Left" }).click();
   await button(page, "Save morning review settings").click();
   await expect(page.getByText("Morning review settings saved.")).toBeVisible();
-  await page.goto("/");
+  await page.goto("/review");
   await button(page, "Review today's tasks").click();
   await dragToEdge(page, welcome, "right");
   await page.mouse.up();
@@ -174,7 +174,7 @@ test("edge drops are cancellable and the preferred side survives a reload", asyn
   await expect(page.getByLabel("Open task: " + welcome)).toContainText("Scheduled 2026-12-21");
 });
 
-test("Home accepts a drop into an empty Suggested section and a keyboard move to a custom date", async ({
+test("Morning review accepts a drop into an empty Suggested section and a keyboard move to a custom date", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });

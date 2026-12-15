@@ -45,7 +45,7 @@ test("desktop shortcuts follow hover and keyboard focus without moving rows", as
   await expect(schedule).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(title).toContainText("Scheduled");
-  await page.goto("/");
+  await page.goto("/review");
   const planned = page.getByRole("button", { name: "Welcome to Yatma", exact: true });
   await expect(planned).toBeVisible();
   const remove = page.getByLabel("Remove Welcome to Yatma from today");
@@ -118,7 +118,7 @@ test.describe("touch rows", () => {
     await expect(entry).toBeAttached();
 
     await page.clock.setFixedTime(new Date(2026, 11, 15, 9));
-    await page.goto("/");
+    await page.goto("/review");
     await button("Review today's tasks").tap();
     const carried = button("Review Welcome to Yatma");
     await swipe(page, carried, "left");

@@ -19,7 +19,10 @@ import { TodayList } from "./TodayList";
 import { TodayEntryRow } from "./TodayEntryRow";
 import { TodaySchedulePicker } from "./TodaySchedulePicker";
 import { useTheme } from "../../theme/theme";
-import { Screen, ScreenHeader } from "../../ui";
+import { availableTemplates } from "../routines/availableTemplates";
+import { DueExpectations } from "../contacts/ContactsScreen";
+import { GmailControls } from "../gmail/GmailControls";
+import { Screen } from "../../ui";
 import { formatDuration } from "../player/time";
 import { radius, stroke } from "../../ui/geometry";
 
@@ -46,6 +49,7 @@ export function TodayScreen() {
   const { state, date, timezone, dayId, daily, runtime, runtimeState, entries } = player;
   const [focusedEntryId, setFocusedEntryId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [showTemplates, setShowTemplates] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
   const [choosingTasks, setChoosingTasks] = useState(false);
@@ -136,32 +140,42 @@ export function TodayScreen() {
   }
   return (
     <Screen>
-      <View style={styles.column}>
-        <ScreenHeader
-          title="Today"
-          subtitle={formatPlanDate(date)}
-          trailing={
-            <Link href="/focus" asChild>
-              <Pressable
-                accessibilityRole="link"
-                accessibilityLabel="Open focus mode"
-                style={{
-                  minHeight: 40,
-                  paddingHorizontal: 16,
-                  borderRadius: radius.control,
-                  flexDirection: "row",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 8,
-                  backgroundColor: theme.colors.pine,
-                }}
-              >
-                <Ionicons name="expand-outline" size={18} color={theme.colors.onPine} />
-                <Text style={{ color: theme.colors.onPine, fontWeight: "700" }}>Focus</Text>
-              </Pressable>
-            </Link>
-          }
-        />
+      <View style={[styles.column, styles.header, { paddingHorizontal: theme.space.screenX }]}>
+        <View style={{ flex: 1, gap: 6 }}>
+          <Text style={{ color: theme.colors.muted, fontSize: 15 }}>{formatPlanDate(date)}</Text>
+          <Text
+            role="heading"
+            aria-level={1}
+            {...{ dataSet: { workspaceTitle: "true" } }}
+            style={{
+              color: theme.colors.ink,
+              fontSize: 36,
+              fontWeight: "600",
+              letterSpacing: -0.7,
+            }}
+          >
+            Today
+          </Text>
+        </View>
+        <Link href="/focus" asChild>
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel="Open focus mode"
+            style={{
+              minHeight: 40,
+              paddingHorizontal: 16,
+              borderRadius: radius.control,
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 8,
+              backgroundColor: theme.colors.pine,
+            }}
+          >
+            <Ionicons name="expand-outline" size={18} color={theme.colors.onPine} />
+            <Text style={{ color: theme.colors.onPine, fontWeight: "700" }}>Focus</Text>
+          </Pressable>
+        </Link>
       </View>
       <TodayList
         data={assembling ? [] : [...entries]}
@@ -197,11 +211,25 @@ export function TodayScreen() {
                 {player.clockWarning}
               </Text>
             ) : null}
+            <DueExpectations today={date} />
+            <GmailControls morning />
             <View style={styles.actions}>
               <Action
                 label="Choose tasks"
                 expanded={choosingTasks}
                 onPress={() => setChoosingTasks(!choosingTasks)}
+              />
+              <Action label="Morning review" onPress={() => router.push("/review")} />
+              <Action
+                label="Templates"
+                expanded={showTemplates}
+                selected={showTemplates}
+                onPress={() => setShowTemplates(!showTemplates)}
+              />
+              <Action
+                label="Insert break"
+                onPress={() => void addActivity("break")}
+                disabled={assembling || runtimeState.pending}
               />
               <Pressable
                 accessibilityRole="button"
@@ -214,6 +242,38 @@ export function TodayScreen() {
                 </Text>
               </Pressable>
             </View>
+            {showTemplates ? (
+              <View style={styles.section}>
+                <Text style={[styles.heading, { color: theme.colors.ink }]}>
+                  Add a template to Today
+                </Text>
+                <Text style={{ color: theme.colors.muted }}>
+                  Only missing items are added. Your opening routine stays the same.
+                </Text>
+                <View style={styles.actions}>
+                  {availableTemplates(state.folded.stackTemplates.values()).map((template) => (
+                    <Action
+                      key={template.id}
+                      label={`Add ${template.title}`}
+                      disabled={assembling || runtimeState.pending}
+                      onPress={async () => {
+                        const added = await runtime.execute([
+                          {
+                            type: "day.assemble",
+                            dayId,
+                            templateId: template.id,
+                            includeBacklog: false,
+                            append: true,
+                          },
+                        ]);
+                        if (added) setShowTemplates(false);
+                      }}
+                    />
+                  ))}
+                  <Action label="Manage routines" onPress={() => router.push("/routines")} />
+                </View>
+              </View>
+            ) : null}
             {choosingTasks ? <TodaySchedulePicker /> : null}
             {showOptions ? (
               <View style={styles.actions}>
@@ -222,12 +282,6 @@ export function TodayScreen() {
                   onPress={() => void refresh()}
                   disabled={runtimeState.pending}
                 />
-                <Action
-                  label="Insert break"
-                  onPress={() => void addActivity("break")}
-                  disabled={runtimeState.pending}
-                />
-                <Action label="Routines" onPress={() => router.push("/routines")} />
                 <Text style={{ color: theme.colors.muted, marginBottom: 8 }}>
                   Drag the handle to reorder, or focus it and use the arrow keys. Times use{" "}
                   {timezone}.
@@ -239,77 +293,88 @@ export function TodayScreen() {
             </Text>
           </View>
         }
-        ListFooterComponent={assembling ? (
-          <ActivityIndicator accessibilityLabel="Preparing today's stack" color={theme.colors.pine} />
-        ) : (
-          <View style={[styles.column, { paddingHorizontal: theme.space.screenX }]}>
-            {tomorrowEntries.length ? (
-              <TomorrowPreview key={tomorrowDate} date={tomorrowDate} entries={tomorrowEntries} />
-            ) : null}
-            <View style={styles.section}>
-              <Text style={[styles.heading, { color: theme.colors.ink }]}>Add an activity</Text>
-              <TextInput
-                accessibilityLabel="Activity title"
-                value={activityTitle}
-                onChangeText={setActivityTitle}
-                placeholder="Activity title"
-                placeholderTextColor={theme.colors.muted}
-                style={[styles.input, { color: theme.colors.ink, borderColor: theme.colors.line }]}
-              />
-              <TextInput
-                accessibilityLabel="Activity duration in minutes"
-                value={activityMinutes}
-                onChangeText={setActivityMinutes}
-                keyboardType="decimal-pad"
-                style={[styles.input, { color: theme.colors.ink, borderColor: theme.colors.line }]}
-              />
-              <Action
-                label="Add activity"
-                onPress={() => void addActivity("activity")}
-                disabled={runtimeState.pending}
-              />
-            </View>
-            <Action
-              label={showHistory ? "Hide time & day history" : "Time & day history"}
-              onPress={() => setShowHistory(!showHistory)}
+        ListFooterComponent={
+          assembling ? (
+            <ActivityIndicator
+              accessibilityLabel="Preparing today's stack"
+              color={theme.colors.pine}
             />
-            {showHistory ? (
+          ) : (
+            <View style={[styles.column, { paddingHorizontal: theme.space.screenX }]}>
+              {tomorrowEntries.length ? (
+                <TomorrowPreview key={tomorrowDate} date={tomorrowDate} entries={tomorrowEntries} />
+              ) : null}
               <View style={styles.section}>
-                {history.map((entry) => (
-                  <View key={entry.id} style={{ paddingVertical: 8 }}>
-                    <Text style={{ color: theme.colors.ink }}>
-                      {entry.taskId
-                        ? (state.folded.tasks.get(entry.taskId)?.title ?? entry.title)
-                        : entry.title}{" "}
-                      · {entry.status}
-                    </Text>
-                    <Text style={{ color: theme.colors.muted }}>
-                      {deriveEntryTime(entry, intervals, player.now).actualSeconds >= 1
-                        ? `${formatDuration(deriveEntryTime(entry, intervals, player.now).actualSeconds)} worked · `
-                        : ""}
-                      {entry.allocationMinutes} min planned
-                    </Text>
-                    {entry.taskId ? (
-                      <Link href={`/task/${entry.taskId}`} style={{ color: theme.colors.pine }}>
-                        Open task
-                      </Link>
-                    ) : null}
-                  </View>
-                ))}
-                {intervals
-                  .filter((interval) => interval.dayId === dayId)
-                  .map((interval) => (
-                    <IntervalRow key={interval.id} interval={interval} />
-                  ))}
-                {!history.length && !intervals.some((interval) => interval.dayId === dayId) ? (
-                  <Text style={{ color: theme.colors.muted }}>
-                    No time or completed entries yet.
-                  </Text>
-                ) : null}
+                <Text style={[styles.heading, { color: theme.colors.ink }]}>Add an activity</Text>
+                <TextInput
+                  accessibilityLabel="Activity title"
+                  value={activityTitle}
+                  onChangeText={setActivityTitle}
+                  placeholder="Activity title"
+                  placeholderTextColor={theme.colors.muted}
+                  style={[
+                    styles.input,
+                    { color: theme.colors.ink, borderColor: theme.colors.line },
+                  ]}
+                />
+                <TextInput
+                  accessibilityLabel="Activity duration in minutes"
+                  value={activityMinutes}
+                  onChangeText={setActivityMinutes}
+                  keyboardType="decimal-pad"
+                  style={[
+                    styles.input,
+                    { color: theme.colors.ink, borderColor: theme.colors.line },
+                  ]}
+                />
+                <Action
+                  label="Add activity"
+                  onPress={() => void addActivity("activity")}
+                  disabled={runtimeState.pending}
+                />
               </View>
-            ) : null}
-          </View>
-        )}
+              <Action
+                label={showHistory ? "Hide time & day history" : "Time & day history"}
+                onPress={() => setShowHistory(!showHistory)}
+              />
+              {showHistory ? (
+                <View style={styles.section}>
+                  {history.map((entry) => (
+                    <View key={entry.id} style={{ paddingVertical: 8 }}>
+                      <Text style={{ color: theme.colors.ink }}>
+                        {entry.taskId
+                          ? (state.folded.tasks.get(entry.taskId)?.title ?? entry.title)
+                          : entry.title}{" "}
+                        · {entry.status}
+                      </Text>
+                      <Text style={{ color: theme.colors.muted }}>
+                        {deriveEntryTime(entry, intervals, player.now).actualSeconds >= 1
+                          ? `${formatDuration(deriveEntryTime(entry, intervals, player.now).actualSeconds)} worked · `
+                          : ""}
+                        {entry.allocationMinutes} min planned
+                      </Text>
+                      {entry.taskId ? (
+                        <Link href={`/task/${entry.taskId}`} style={{ color: theme.colors.pine }}>
+                          Open task
+                        </Link>
+                      ) : null}
+                    </View>
+                  ))}
+                  {intervals
+                    .filter((interval) => interval.dayId === dayId)
+                    .map((interval) => (
+                      <IntervalRow key={interval.id} interval={interval} />
+                    ))}
+                  {!history.length && !intervals.some((interval) => interval.dayId === dayId) ? (
+                    <Text style={{ color: theme.colors.muted }}>
+                      No time or completed entries yet.
+                    </Text>
+                  ) : null}
+                </View>
+              ) : null}
+            </View>
+          )
+        }
       />
     </Screen>
   );
@@ -463,8 +528,15 @@ function IntervalRow(props: { readonly interval: WorkInterval }) {
   );
 }
 const styles = StyleSheet.create({
-  column: { width: "100%", maxWidth: 760, alignSelf: "center" },
-  heading: { fontSize: 15, fontWeight: "600", marginTop: 8, marginBottom: 4 },
+  column: { width: "100%", maxWidth: 816, alignSelf: "center" },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingTop: 20,
+    paddingBottom: 12,
+  },
+  heading: { fontSize: 19, fontWeight: "600", marginTop: 8, marginBottom: 4 },
   actions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 4, marginTop: 8 },
   button: {
     minHeight: 44,

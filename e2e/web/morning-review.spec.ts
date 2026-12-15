@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { scheduleToday } from "./task-rows";
 
-test("Home previews a review change and remembers completion after reload", async ({ page }) => {
+test("Morning review previews a review change and remembers completion after reload", async ({ page }) => {
   await page.clock.setFixedTime(new Date(2026, 11, 15, 10));
   await page.setViewportSize({ width: 1280, height: 880 });
   await page.goto("/tasks");
@@ -9,8 +9,9 @@ test("Home previews a review change and remembers completion after reload", asyn
   await page.getByLabel("New task title").fill("Supplier quote");
   await page.getByLabel("Create task", { exact: true }).click();
   await scheduleToday(page, "Supplier quote");
-  await page.getByRole("link", { name: /Home/ }).first().click();
-  await expect(page).toHaveURL(/\/$/);
+  await page.getByRole("link", { name: "Home" }).first().click();
+  await page.getByRole("button", { name: "Morning review" }).click();
+  await expect(page).toHaveURL(/\/review$/);
   await expect(page.getByRole("heading", { name: "Good morning" })).toBeVisible();
   await page.getByRole("button", { name: "Review today's tasks" }).click();
   await page.getByLabel("Review transcript").fill("Leave supplier quote for later.");
@@ -32,11 +33,11 @@ for (const [width, colorScheme] of [
   [390, "dark"],
   [744, "light"],
 ] as const) {
-  test(`Home offers the morning review at the cutoff at ${width}px`, async ({ page }) => {
+  test(`Review prompts at the cutoff at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
     await page.clock.setFixedTime(new Date(2026, 11, 15, 7, 59));
-    await page.goto("/");
+    await page.goto("/review");
     await expect(page.getByRole("button", { name: "Review plan" })).toBeVisible();
     await page.clock.setFixedTime(new Date(2026, 11, 15, 8));
     await expect(page.getByRole("heading", { name: "Good morning" })).toBeVisible();
@@ -94,7 +95,7 @@ test("a morning review resolves yesterday and fills today from saved priorities"
 
   await test.step("Start Tuesday with suggestions and set aside two hours for tasks", async () => {
     await page.clock.setFixedTime(new Date(2026, 11, 15, 8, 15));
-    await page.goto("/");
+    await page.goto("/review");
     await expect(page.getByRole("heading", { name: "Good morning" })).toBeVisible();
     await button("Review today's tasks").click();
     await expect(page.getByRole("heading", { name: "Inbox" })).toHaveCount(0);
@@ -208,7 +209,7 @@ test("a timed task still needs an explicit report during training on a phone", a
   await page.clock.setFixedTime(new Date(2026, 11, 15, 9));
   await page.goto("/tasks");
   await scheduleToday(page, "Welcome to Yatma");
-  await page.goto("/");
+  await page.goto("/review");
   await page.getByRole("button", { name: "Review today's tasks" }).click();
   await page.getByLabel("Edit planned minutes for Welcome to Yatma").click();
   await page.getByLabel("planned minutes for Welcome to Yatma", { exact: true }).fill("15");
@@ -230,7 +231,7 @@ test("a timed task still needs an explicit report during training on a phone", a
   await actual.fill("18");
   await page.getByRole("button", { name: "Save and complete" }).click();
   await expect(page.getByLabel("Open details: Welcome to Yatma")).toHaveCount(0);
-  await page.goto("/");
+  await page.goto("/review");
   await page.getByRole("button", { name: "Review today's tasks" }).click();
   await expect(page.getByText(/planned 15 min and reported 18 min/)).toBeVisible();
 });
@@ -255,7 +256,7 @@ test("waiting for a reply leaves today free and suggests one follow-up after a w
   await expect(page.getByText(/Waiting for reply · Follow up 2026-12-21/).last()).toBeVisible();
 
   await page.clock.setFixedTime(new Date(2026, 11, 20, 9));
-  await page.goto("/");
+  await page.goto("/review");
   await button("Review today's tasks").click();
   await expect(page.getByText("No tasks planned for today.")).toBeVisible();
   await expect(button("Review " + title)).toHaveCount(0);

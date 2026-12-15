@@ -143,7 +143,7 @@ it("shows the default time and only saves the morning review toggle on confirmat
   )!;
   expect(time.value).toBe("08:00");
   const toggle = container.querySelector<HTMLInputElement>(
-    'input[aria-label="Show morning review on Home"]',
+    'input[aria-label="Show morning review prompt"]',
   )!;
   await act(async () => toggle.click());
   expect(harness.workspacePreference).toHaveBeenCalledTimes(1);

@@ -201,7 +201,7 @@ test("Link to task attaches imported mail to existing work without scheduling it
   await expect(page.getByText("No tasks planned for today")).toBeVisible();
   await page.goto("/tasks");
   await scheduleToday(page, "Welcome to Yatma");
-  await page.goto("/");
+  await page.goto("/review");
   const planned = page.getByRole("button", { name: /Welcome to Yatma.*New email/ });
   await expect(planned).toHaveCount(1);
   await expect(page.getByLabel("Review Welcome to Yatma", { exact: true })).toHaveCount(0);
@@ -223,7 +223,7 @@ test("two overnight replies replace a follow-up with one suggestion for the link
   await page.getByRole("button", { name: /^Welcome to Yatma/ }).click();
   await expect(page.getByText("Decision saved.")).toBeVisible();
   await page.getByLabel("Close review", { exact: true }).click();
-  await page.goto("/");
+  await page.goto("/review");
   const row = page.getByLabel("Review Welcome to Yatma", { exact: true });
   await expect(row).toContainText("New email");
   await row.click();
@@ -235,7 +235,7 @@ test("two overnight replies replace a follow-up with one suggestion for the link
 
   await page.clock.setFixedTime(new Date(2026, 11, 15, 9));
   await seedConversation(page, "replies");
-  await page.goto("/");
+  await page.goto("/review");
   await expect(row).toHaveCount(1);
   await expect(row).toContainText("2 new replies");
   await page.screenshot({ path: test.info().outputPath("replies.png"), animations: "disabled" });
