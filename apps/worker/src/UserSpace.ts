@@ -14,6 +14,7 @@ import * as Cloudflare from "alchemy/Cloudflare";
 import type { RuntimeContext } from "alchemy/RuntimeContext";
 import {
   ClockSkew,
+  DEFAULT_CHAT_MODEL,
   InternalError,
   InvalidRequest,
   NotFound,
@@ -51,7 +52,7 @@ export const UserSpaceLive = UserSpace.make(
     const state = yield* Cloudflare.DurableObjectState;
     const images = yield* Cloudflare.R2.ReadWriteBucket(ImageBucket);
     const model = yield* Config.String("OPENROUTER_MODEL").pipe(
-      Config.withDefault("openai/gpt-4o-mini"),
+      Config.withDefault(DEFAULT_CHAT_MODEL),
     );
     const personal = (yield* Alchemy.Stack).stage === "personal";
     const openRouterKey = personal ? null : Option.getOrNull(

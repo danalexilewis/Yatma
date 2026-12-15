@@ -1,5 +1,6 @@
 import { legacyWorkspaceRequest } from "./http/legacyWorkspace.ts";
 // Copyright (c) T3 Tools / MIT — adapted for Yatma
+import { DEFAULT_CHAT_MODEL } from "@yatma/core";
 import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
 import * as Config from "effect/Config";
@@ -36,7 +37,7 @@ export const ApiLive = Api.make(
       yield* Config.option(Config.Redacted("OPENROUTER_API_KEY")),
     );
     const openRouterModel = yield* Config.String("OPENROUTER_MODEL").pipe(
-      Config.withDefault("openai/gpt-4o-mini"),
+      Config.withDefault(DEFAULT_CHAT_MODEL),
     );
     const encryptionKey = optionalRedacted(
       yield* Config.option(Config.Redacted("AI_SETTINGS_ENCRYPTION_KEY")),

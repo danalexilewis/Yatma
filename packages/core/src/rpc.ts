@@ -14,6 +14,7 @@ import * as Rpc from "effect/rpc/Rpc";
 import * as RpcGroup from "effect/rpc/RpcGroup";
 
 import { ChatId, DeviceId, EventId, ProjectId } from "./ids.ts";
+import { OpenRouterModel } from "./openRouterModels.ts";
 import { Event } from "./events.ts";
 import { CalendarDate, Title } from "./schemas.ts";
 import { StackTimezone } from "./stackSchemas.ts";
@@ -83,7 +84,7 @@ export type ModelSettings = typeof ModelSettings.Type;
 /** A replacement key is sent only to the authenticated settings endpoint. */
 export const SaveModelSettings = Schema.Struct({
   apiKey: Schema.String.check(Schema.isPattern(/^\S{16,512}$/)),
-  model: Schema.String.check(Schema.isPattern(/^[a-zA-Z0-9._-]+\/[a-zA-Z0-9._:/-]{1,180}$/)),
+  model: OpenRouterModel,
 });
 export type SaveModelSettings = typeof SaveModelSettings.Type;
 

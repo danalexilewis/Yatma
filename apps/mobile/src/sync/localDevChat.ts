@@ -7,9 +7,8 @@ import type {
   Event,
   FoldedEntities,
 } from "@yatma/core";
-import { assistantMessageId, BatchId } from "@yatma/core";
+import { assistantMessageId, BatchId, DEFAULT_CHAT_MODEL, openRouterRouting } from "@yatma/core";
 
-import { DEFAULT_CHAT_MODEL, CHAT_MODEL_CHOICES } from "../features/settings/chatModels";
 import { readLocalOpenRouterCredentials } from "../features/settings/localModelSettings";
 import { localDevSystemPrompt } from "./localDevTools";
 import { createWorkspaceMcp, type LocalDevWorkspace, type LocalDevWrite } from "./workspaceMcp";
@@ -226,8 +225,7 @@ async function requestModel(
   tools: readonly unknown[],
   signal?: AbortSignal,
 ): Promise<ModelMessage> {
-  if (!CHAT_MODEL_CHOICES.some((choice) => choice.id === model))
-    throw new Error("Choose a supported model in Settings → AI chat.");
+  const routing = openRouterRouting(model);
   let response: Response;
   try {
     response = await fetch(endpoint, {
@@ -235,7 +233,7 @@ async function requestModel(
       ...(signal ? { signal } : {}),
       headers,
       body: JSON.stringify({
-        model,
+        ...routing,
         messages,
         tools,
       }),

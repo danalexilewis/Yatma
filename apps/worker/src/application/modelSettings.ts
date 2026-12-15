@@ -1,4 +1,9 @@
-import { InternalError, type ModelSettings, type SaveModelSettings } from "@yatma/core";
+import {
+  InternalError,
+  isOpenRouterModel,
+  type ModelSettings,
+  type SaveModelSettings,
+} from "@yatma/core";
 import * as Effect from "effect/Effect";
 import * as SqlClient from "effect/sql/SqlClient";
 
@@ -56,6 +61,8 @@ export function makeModelSettings(options: {
   });
   const save = (input: SaveModelSettings) =>
     Effect.gen(function* () {
+      if (!isOpenRouterModel(input.model))
+        return yield* Effect.fail(new InternalError({ message: "unsupported_model" }));
       const encrypted = yield* Effect.tryPromise({
         try: async () => {
           const key = await encryptionKey(options.encryptionSecret);
@@ -82,8 +89,12 @@ export function makeModelSettings(options: {
   });
   const resolve = Effect.gen(function* () {
     const row = yield* read;
-    if (!row)
-      return { model: options.defaultModel, openRouterKey: options.serverKey?.trim() || null };
+    const model = row?.model ?? options.defaultModel;
+    if (!isOpenRouterModel(model))
+      return yield* Effect.fail(
+        new InternalError({ message: "Choose a supported model in Settings → AI chat." }),
+      );
+    if (!row) return { model, openRouterKey: options.serverKey?.trim() || null };
     const openRouterKey = yield* Effect.tryPromise({
       try: async () => {
         const [iv, ciphertext] = row.encrypted_key.split(".");
@@ -97,7 +108,7 @@ export function makeModelSettings(options: {
       },
       catch: () => new InternalError({ message: "model_settings_unavailable" }),
     });
-    return { model: row.model, openRouterKey };
+    return { model, openRouterKey };
   });
   return { get, save, remove, resolve };
 }

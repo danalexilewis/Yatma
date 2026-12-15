@@ -1,10 +1,13 @@
-import type { ModelSettings, SaveModelSettings } from "@yatma/core";
+import {
+  DEFAULT_CHAT_MODEL,
+  isOpenRouterModel,
+  type ModelSettings,
+  type SaveModelSettings,
+} from "@yatma/core";
 
 import { getSyncMeta, setSyncMeta } from "../../db/database";
-import { DEFAULT_CHAT_MODEL } from "./chatModels";
 
 const META_PREFIX = "local.modelSettings:";
-const DEFAULT_MODEL = DEFAULT_CHAT_MODEL;
 
 type StoredKey = {
   readonly apiKey: string;
@@ -23,10 +26,7 @@ async function readStored(accountId: string | null): Promise<StoredKey | null> {
     if (typeof parsed.apiKey !== "string" || parsed.apiKey.trim().length < 16) return null;
     return {
       apiKey: parsed.apiKey,
-      model:
-        typeof parsed.model === "string" && parsed.model.includes("/")
-          ? parsed.model
-          : DEFAULT_MODEL,
+      model: typeof parsed.model === "string" ? parsed.model : DEFAULT_CHAT_MODEL,
     };
   } catch {
     return null;
@@ -36,13 +36,13 @@ async function readStored(accountId: string | null): Promise<StoredKey | null> {
 function status(stored: StoredKey | null): ModelSettings {
   return {
     provider: "openrouter",
-    model: stored?.model ?? DEFAULT_MODEL,
+    model: stored?.model ?? DEFAULT_CHAT_MODEL,
     source: stored ? "personal" : "missing",
     canSaveKey: true,
   };
 }
 
-/** Raw on-device key for unsigned local development only. */
+/** Read an on-device key. Local chat calls this only for the unsigned workspace. */
 export async function readLocalOpenRouterCredentials(
   accountId: string | null,
 ): Promise<StoredKey | null> {
@@ -52,16 +52,17 @@ export async function readLocalOpenRouterCredentials(
   return null;
 }
 
-/** Unsigned local development stores the OpenRouter key on-device, never in the event log. */
+/** The unsigned workspace stores the OpenRouter key on-device, outside the event log. */
 export async function getLocalModelSettings(accountId: string | null): Promise<ModelSettings> {
   return status(await readStored(accountId));
 }
 
-/** Persist a development OpenRouter key for this local workspace. */
+/** Persist a personal OpenRouter key for this local workspace. */
 export async function saveLocalModelSettings(
   accountId: string | null,
   input: SaveModelSettings,
 ): Promise<ModelSettings> {
+  if (!isOpenRouterModel(input.model)) throw new Error("Unsupported OpenRouter model.");
   await setSyncMeta(
     storageKey(accountId),
     JSON.stringify({ apiKey: input.apiKey, model: input.model } satisfies StoredKey),

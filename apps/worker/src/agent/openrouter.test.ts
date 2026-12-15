@@ -7,6 +7,29 @@ import * as Stream from "effect/Stream";
 import * as OpenRouter from "./openrouter.ts";
 
 describe("OpenRouter streaming", () => {
+  it.effect("checks the model before fetch for streaming and curator requests", () =>
+    Effect.gen(function* () {
+      const originalFetch = globalThis.fetch;
+      const bodies: unknown[] = [];
+      globalThis.fetch = async (_url, init) => {
+        bodies.push(JSON.parse(String(init?.body)));
+        return Response.json({ choices: [{ message: { content: "Done" } }] });
+      };
+      try {
+        const config = { apiKey: Redacted.make("test-key"), model: "openrouter/auto" };
+        yield* Effect.flip(Stream.runCollect(OpenRouter.streamChat(config, [])));
+        yield* Effect.flip(OpenRouter.completeCurator(config, []));
+        expect(bodies).toHaveLength(0);
+        yield* OpenRouter.completeCurator({ ...config, model: "upstage/solar-mini-4-5" }, []);
+        expect(bodies).toEqual([expect.objectContaining({
+          model: "upstage/solar-mini-4-5", provider: { max_price: { prompt: 0.01, completion: 0.04 } },
+        })]);
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
+    }),
+  );
+
   it.effect("parses streamed text, tool-call deltas, and usage", () => {
     const originalFetch = globalThis.fetch;
     let requestBody: Record<string, unknown> | null = null;
@@ -29,12 +52,14 @@ describe("OpenRouter streaming", () => {
     }) as typeof fetch;
 
     return Stream.runCollect(OpenRouter.streamChat({
-      apiKey: Redacted.make("test-key"), model: "test-model",
+      apiKey: Redacted.make("test-key"), model: "openai/gpt-4o-mini",
     }, [{ role: "user", content: "hello" }], {
       tools: [{ type: "function", function: { name: "search", description: "Search", parameters: {} } }],
     })).pipe(
       Effect.tap((frames) => Effect.sync(() => {
-        expect(requestBody?.stream).toBe(true);
+        expect(requestBody).toMatchObject({
+          stream: true, model: "openai/gpt-4o-mini", provider: { max_price: { prompt: 0.15, completion: 0.6 } },
+        });
         expect(frames.filter((frame) => frame.type === "text").map((frame) => frame.type === "text" ? frame.text : "").join("")).toBe("Hello world");
         const call = frames.find((frame) => frame.type === "tool_call");
         expect(call?.type === "tool_call" ? call.call.function.name : null).toBe("search");
