@@ -355,7 +355,7 @@ No qualifying end-to-end assertion.
 
 ### PLAYER-004
 
-Manage allowance reminders · [reminders.ts](../apps/mobile/src/application/reminders.ts) · [Guide](product.md#settings-and-accounts)
+Manage allowance reminders · [reminders.ts](../apps/mobile/src/application/reminders.ts) · [Guide](product.md#phone-notifications)
 
 F1 · [keeps committed playback successful when reminders are unavailable](../apps/mobile/src/application/stackPlayer.test.ts) · [cleans up a late old-account native schedule before installing the successor reminder](../apps/mobile/src/application/stackPlayer.test.ts)
 

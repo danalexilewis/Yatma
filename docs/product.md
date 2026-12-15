@@ -307,6 +307,28 @@ generated tile. Existing matrix
 URLs still redirect to Today. Historical quadrant/order data remains readable. The
 unlinked triage screen is not the Eisenhower method.
 
+## Phone notifications
+
+Open **More → Settings → Notifications** on iOS or Android. Switch on just
+the reminders you want. The first switch asks for phone permission. Each
+choice saves immediately for this workspace on this device. If notifications
+are blocked, open phone settings to allow them, then check the switches again.
+
+- **Morning review** opens Today at your local review time. Finish early to
+  skip that day’s alert. **Change morning review time** takes you to the time
+  field. The prompt inside Today has its own switch.
+- **Focus timers** opens Focus when a work period or break runs out. Pausing or
+  finishing cancels the reminder. Extending moves it. You stay in control of
+  when to stop, even if an alert arrives late.
+- **Waiting for** opens outstanding contact expectations. A reminder due at
+  the same time as morning review shares one notification that opens Today.
+
+Reminders run locally and work offline. They leave task titles, names and notes
+off the lock screen. Yatma refreshes the next two weeks of reviews and up to
+32 upcoming contact times when you open the app or change the plan. Reopen the
+app after travel to update the schedule for the device’s new time zone.
+Web stays in-app. These switches do not subscribe you to server messages.
+
 ## Contacts and expectations
 
 Open **Contacts** (under **More** on a phone) or choose **Overview → Add contact**
@@ -322,11 +344,10 @@ due today or overdue outside archived projects. They take no time in Today and
 don't affect task progress. Choose **Mark received** when the quote arrives.
 You can reopen it or edit the date if plans change.
 
-On a phone, turn on **Settings → Morning review → Remind me about expectations**,
-save, and allow notifications. Choose a local reminder time on a dated
-expectation or leave it blank to use the morning review time. Simultaneous
-alerts are grouped. The notification keeps names and details private. Home
-and **Waiting for** still work with alerts off.
+For a [phone reminder](#phone-notifications), turn on **Waiting for** in
+Notifications. Choose a local reminder time on a dated expectation or leave
+it blank to use the morning review time. Simultaneous alerts are grouped.
+Today and **Waiting for** still work with alerts off.
 
 With Gmail connected, saved addresses match incoming mail automatically.
 A reply could be about something else, so it leaves expectations open.
@@ -436,7 +457,7 @@ set a budget on the [OpenRouter key](https://openrouter.ai/settings/keys).
 
 In Conversation, start dictation and allow microphone access. Review the transcript before sending unless Auto-send after dictate is enabled. A denied request leaves typing available. Check the resulting task before retrying an interrupted command. A connected model turn can change several items. After a reload, Conversation shows the latest saved agent change and its reasons. Use Undo with a reason. One Undo covers the tool writes in that turn. Check the message for fields kept because of a later edit. Older development writes recorded as manual actions do not produce a recovered agent card. After a disconnect, look for the existing reply before submitting again.
 
-In Routines, set an opening for future days or append it to Today. Append the same opening twice and check for one set of entries. Changing the template leaves historical days intact. Configure automatic breaks there too. Enable time reminders requires native notification permission. Web or denial leaves timing usable. A reminder never completes work. Pause, resume and change scenes independently in Focus. Check actual time in Today after leaving Focus.
+In Routines, set an opening for future days or append it to Today. Append the same opening twice and check for one set of entries. Changing the template leaves historical days intact. Configure automatic breaks there too. On phones, **Manage notifications** opens [timer reminders](#phone-notifications). Timing works without permission and on web. A reminder never completes work. Pause, resume and change scenes independently in Focus. Check actual time in Today after leaving Focus.
 
 ## Export and deletion
 

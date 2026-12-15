@@ -93,6 +93,16 @@ Record date, commit or source fingerprint, build identifier, OS and device, comm
 
 Start with the [Maestro guide](../../e2e/native/README.md). Repeat the task journey on iOS and Android. On each physical platform check gestures, Back or sheet dismissal, keyboard focus and reduced motion in both states. Record elapsed time for play, pause, lock, resume, overtime, extension, breaks, and completion from chat. Compare actual intervals after relaunch. Test notification denial, grant, cancellation on pause and switching accounts. Check for no automatic completion. Interrupt ambience with a short dictated task, verify transcript and one send, then repeat with permission denied, an empty recording and the binding unavailable. Check audio resumes only for the current account. Discard recordings.
 
+For [phone notifications](../product.md#phone-notifications) use a fresh test workspace.
+Check that opening Settings leaves all three switches off without prompting.
+Enable only Focus timers and start a one-minute activity. Background the app.
+Check the lock screen for a generic alert, open it and confirm Focus still
+shows the running activity. Deny access in phone settings, return to Yatma and
+check the recovery link. Restore access and check the warning disappears.
+Test an early review, a standalone expectation and matching review and
+expectation times. Expect no review alert, one alert opening Waiting for,
+and one combined alert opening Today respectively. Repeat after relaunch.
+
 For a stored reply, paste into a second field, compare exact Unicode and newlines, then deny access and retry. Check a long .md and .txt file in the reader and in a receiving app, including the final line. Verify a later revision leaves the old snapshot intact. Repeat in a browser with real downloaded files. Check legacy messages and verify an image request creates no page. A mocked file writer or a JSONL download cannot establish these results.
 
 ## Connected checks

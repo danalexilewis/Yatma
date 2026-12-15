@@ -23,6 +23,7 @@ const groups = [
     items: [
       { id: "appearance", label: "Appearance" },
       { id: "morning-review", label: "Morning review" },
+      ...(Platform.OS === "web" ? [] : [{ id: "notifications", label: "Notifications" }] as const),
       { id: "prioritisation", label: "Prioritisation" },
     ],
   },

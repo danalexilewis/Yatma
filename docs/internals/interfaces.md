@@ -654,10 +654,19 @@ batch writer both limit agent contact changes.
 `apply_changes` takes a reason and 1–30 ordered operations. The [planner](../../packages/core/src/workspaceTools.ts)
 resolves references such as `$garden` from earlier operations in the same call
 under the local writer lock. An invalid operation rejects the whole call.
-Task placement and scheduling use the existing task and day rules. On phones,
-[optional alerts](../../apps/mobile/src/application/expectationReminders.ts)
-refresh on changes and foreground. The nearest 32 distinct future times are
-queued. A received, undone or archived reminder drops out of the queue.
+Task placement and scheduling use the existing task and day rules.
+
+On phones the [calendar scheduler](../../apps/mobile/src/application/calendarReminders.ts)
+refreshes on changes and foreground. It queues up to 32 distinct future contact
+times and 14 local dates of morning reviews, skipping completed reviews. A
+shared due time produces one alert. Receiving an expectation, undoing it or
+archiving its project removes it from the queue. The [player](../../apps/mobile/src/application/reminders.ts)
+separately owns the current device's work or break timer.
+
+Each category has a separate workspace preference on this device. Only turning
+on a switch can request OS permission. [Notification taps](../../apps/mobile/src/application/notificationAccess.ts)
+route by known identifiers to Focus, Today or Waiting for. Messages omit names,
+task titles and notes. Scheduling requires neither a push token nor a Worker.
 
 [Dispatcher tests](../../apps/mobile/src/sync/workspaceMcp.test.ts) cover validation,
 visibility and Undo. A [scripted browser journey](../../e2e/web/workspace-agent.spec.ts)

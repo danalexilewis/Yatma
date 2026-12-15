@@ -1,7 +1,7 @@
+import { Link } from "expo-router";
 import { useState } from "react";
 import { Platform, Pressable, Switch, Text, TextInput, View } from "react-native";
 
-import { requestExpectationAlerts } from "../../application/expectationReminders";
 import {
   useMorningReviewPreference,
   type MorningSchedule,
@@ -24,14 +24,6 @@ export function MorningReviewSettings() {
     setSaving(true);
     setFeedback(null);
     try {
-      if (
-        value.expectationAlerts &&
-        !preference.value?.expectationAlerts &&
-        !(await requestExpectationAlerts())
-      ) {
-        setFeedback("Allow notifications for Yatma in your phone settings to enable reminders.");
-        return;
-      }
       await preference.save(value);
       setDraft(null);
       setFeedback("Morning review settings saved.");
@@ -95,21 +87,12 @@ export function MorningReviewSettings() {
         }}
       />
       {Platform.OS !== "web" && (
-        <>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-            <Switch
-              accessibilityLabel="Remind me about expectations"
-              disabled={saving}
-              value={value.expectationAlerts}
-              onValueChange={(expectationAlerts) => setDraft({ ...value, expectationAlerts })}
-            />
-            <Text style={{ color: colors.ink, flexShrink: 1 }}>Remind me about expectations</Text>
-          </View>
-          <Text style={{ color: colors.muted }}>
-            Get a phone alert at the time set on each expectation, or at the morning review time
-            above. Names and details stay private.
-          </Text>
-        </>
+        <Link
+          href="/settings?section=notifications"
+          style={{ color: colors.pine, paddingVertical: 14, fontWeight: "600" }}
+        >
+          Manage phone notifications
+        </Link>
       )}
       <Text style={{ color: colors.muted }}>Drag a task to this side to choose a future date</Text>
       <View style={{ maxWidth: 200 }}>

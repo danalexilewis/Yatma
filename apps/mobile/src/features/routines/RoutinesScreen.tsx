@@ -1,18 +1,19 @@
 import { availableTemplates } from "./availableTemplates";
 import type { StackTemplate } from "@yatma/core";
 import { randomUUID } from "expo-crypto";
+import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useStackPlayer } from "../player/PlayerProvider";
 import { Action, MinutesField } from "../today/TodayControls";
 import { useTheme } from "../../theme/theme";
-import { requestPlayerReminders } from "../../application/reminders";
 import { Screen, ScreenHeader } from "../../ui";
 import { radius, stroke } from "../../ui/geometry";
 
 export function RoutinesScreen() {
   const player = useStackPlayer();
   const theme = useTheme();
+  const router = useRouter();
   const { state, entries, runtime, runtimeState, dayId } = player;
   const [routineTitle, setRoutineTitle] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -168,22 +169,13 @@ export function RoutinesScreen() {
             }
           />
           <Action
-            label="Enable time reminders"
+            label={Platform.OS === "web" ? "Enable time reminders" : "Manage notifications"}
             onPress={() => {
-              void requestPlayerReminders()
-                .then(async (enabled) => {
-                  if (!enabled)
-                    setError(
-                      "Time reminders are unavailable or permission was denied. Work controls still keep time.",
-                    );
-                  else {
-                    setError(null);
-                    await runtime.reconcile();
-                  }
-                })
-                .catch(() =>
-                  setError("Could not enable time reminders. Work controls still keep time."),
-                );
+              if (Platform.OS === "web") {
+                setError("Time reminders are unavailable on the web. Work controls still keep time.");
+                return;
+              }
+              router.navigate("/settings?section=notifications");
             }}
           />
           <Text style={{ color: theme.colors.muted }}>
