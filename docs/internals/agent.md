@@ -1,4 +1,19 @@
+---
+type: architecture
+id: internals-agent
+title: "Agent internals"
+status: historical
+summary: "Earlier hosted agent design for tools, context, usage, and curation. Start with Architecture for the current local boundary."
+tags:
+  - yatma
+  - agent-tools
+  - worker
+---
+
 # Agent internals
+
+For the current local runtime and storage boundaries, start with
+[Architecture](architecture.md) and the [local tasks cutover](../plans/local-tasks-durable-agents.md).
 
 Status: this document describes target behavior. Detached execution, actual
 progress streaming, whole-turn undo, shared provider/toolkit wiring, daily usage,

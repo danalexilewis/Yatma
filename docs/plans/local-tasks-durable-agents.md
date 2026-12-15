@@ -1,3 +1,15 @@
+---
+type: plan
+id: plans-local-tasks-durable-agents
+title: "Local tasks, optional durable agents and Git history"
+status: mixed
+summary: "Records the local task cutover and proposed bounded hosted jobs and Git history."
+tags:
+  - yatma
+  - storage
+  - hosted-agents
+---
+
 # Local tasks, optional durable agents and Git history
 
 Planned 2026-12-15 · Local cutover implemented · Durable hosts and Git pending

@@ -1,3 +1,15 @@
+---
+type: guide
+id: development-feature-verification
+title: "Feature verification"
+status: reference
+summary: "Run feature checks, interpret fixture and browser results, and record native and connected acceptance."
+tags:
+  - yatma
+  - testing
+  - feature-evidence
+---
+
 # Feature verification
 
 ## Local checks

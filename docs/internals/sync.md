@@ -1,4 +1,19 @@
+---
+type: architecture
+id: internals-sync
+title: "Sync internals"
+status: historical
+summary: "Earlier replication protocol invariants and recovery rules. See the local tasks cutover before applying them to current app behavior."
+tags:
+  - yatma
+  - sync
+  - worker
+---
+
 # Sync internals
+
+For the current local runtime and storage boundaries, start with
+[Architecture](architecture.md) and the [local tasks cutover](../plans/local-tasks-durable-agents.md).
 
 Status: these are target invariants. Live subscriptions, atomic remote merges,
 retry acknowledgement, and deletion completion still require the gates in the

@@ -1,3 +1,15 @@
+---
+type: work-item
+id: development-tasks-l1-local-persistence
+title: "L1 — Serialized local persistence"
+status: historical
+summary: "Original local persistence brief for serialized writes and crash recovery. See the Markdown cutover for current storage."
+tags:
+  - yatma
+  - persistence
+  - tasks
+---
+
 # L1 — Serialized local persistence
 
 Status: ready for failure reproduction and adapter design; planner consumers

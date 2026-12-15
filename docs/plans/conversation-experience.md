@@ -1,3 +1,15 @@
+---
+type: plan
+id: plans-conversation-experience
+title: "Conversation · from a prompt to a decision"
+status: mixed
+summary: "Design and delivery ledger for staged Conversation activities and explicit commitment."
+tags:
+  - yatma
+  - conversation
+  - activities
+---
+
 # Conversation · from a prompt to a decision
 
 Planned 2026-12-15 · Proposed work for [private alpha](private-alpha.md). Conversation only.

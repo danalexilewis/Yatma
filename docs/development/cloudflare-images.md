@@ -1,3 +1,15 @@
+---
+type: guide
+id: development-cloudflare-images
+title: "Personal Cloudflare setup"
+status: reference
+summary: "Configure personal Cloudflare image storage and inspect setup failures."
+tags:
+  - yatma
+  - cloudflare
+  - images
+---
+
 # Personal Cloudflare setup
 
 Yatma provides one App Store app, one web app and Clerk sign-in. Your tasks,

@@ -1,3 +1,15 @@
+---
+type: work-item
+id: development-tasks-d1-d2-domain
+title: "D1/D2 — Domain planning, event order, and undo"
+status: reference
+summary: "Domain work brief for planning edits, deterministic event order, and field-aware undo."
+tags:
+  - yatma
+  - domain
+  - undo
+---
+
 # D1/D2 — Domain planning, event order, and undo
 
 Status: ready for assignment; shared plan/draft types require coordinator review first.

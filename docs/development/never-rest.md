@@ -1,3 +1,15 @@
+---
+type: guide
+id: development-never-rest
+title: "never-rest in Yatma"
+status: current
+summary: "Define shared contracts and connect typed clients and hosts while keeping Effect inside the application boundary."
+tags:
+  - yatma
+  - contracts
+  - never-rest
+---
+
 # never-rest in Yatma
 
 Version: `@eddy-works/never-rest` 0.7.0, neverthrow 8.2.0, pinned in the pnpm catalog.

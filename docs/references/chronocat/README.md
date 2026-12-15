@@ -1,3 +1,15 @@
+---
+type: reference
+id: references-chronocat
+title: "Chronocat reference captures"
+status: reference
+summary: "Index of Chronocat reference captures for the daily stack and task player."
+tags:
+  - yatma
+  - chronocat
+  - player
+---
+
 # Chronocat reference captures
 
 Captured 2026-11-10 from [chronocat.app](https://chronocat.app/) through the T3

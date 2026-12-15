@@ -1,3 +1,15 @@
+---
+type: plan
+id: plans-conversation-visual-qa
+title: "Conversation follow-up · visible dragging and visual checks"
+status: proposed
+summary: "Follow-up for visible Eisenhower dragging, release behavior, and visual review across activities."
+tags:
+  - yatma
+  - conversation
+  - visual-qa
+---
+
 # Conversation follow-up · visible dragging and visual checks
 
 Planned 2026-12-15 · Proposed follow-up to [Conversation T04–T10](conversation-experience.md#execution-ledger).

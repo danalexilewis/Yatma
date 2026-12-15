@@ -78,17 +78,16 @@ Previous local SQLite files are left untouched and are never imported.
 The legacy Worker retains its stored data. New builds reject legacy task storage routes.
 
 No Worker deployment, Clerk configuration, or cloud database is required for local
-tasks and focus mode. Chat/model requests and signed-in sync need their configured
-backend services.
+tasks and focus mode. Connected model requests require provider configuration.
 
 Storage errors keep the workspace closed until its files recover successfully.
 
-The [storage and DX plan](docs/plans/storage-and-dx.md) records the startup fix,
-remaining acceptance, and the Turso sync evaluation.
+The [architecture map](docs/internals/architecture.md) covers current storage,
+agent recovery, and the proposed SQLite transcript compaction path.
 
 ## Product
 
-See [docs/product.md](docs/product.md). Conventions for agents: [AGENTS.md](AGENTS.md).
+Start with the [documentation index](docs/README.md) or the [product guide](docs/product.md). Repository conventions are in [AGENTS.md](AGENTS.md).
 
 The active [private-alpha delivery plan](docs/plans/private-alpha.md) records the
 remaining integration work and acceptance gates. Read the
@@ -96,9 +95,8 @@ remaining integration work and acceptance gates. Read the
 [never-rest guide](docs/development/never-rest.md), and
 [sub-agent setup](docs/development/sub-agents.md) before implementing a work item.
 
-The Worker serves health, sync push, and unary turn operations through shared
-never-rest contracts. Live sync and turn observation use WebSocket streams.
-The delivery plan tracks implementation and acceptance evidence separately.
+The [architecture map](docs/internals/architecture.md#runtime-and-ownership)
+tracks the local runtime and links to the earlier Worker replication design.
 
 The [next-build ledger](docs/plans/next-build.md#execution-ledger--2026-11-10)
 records the local Chat/Today/player implementation, browser checks and remaining

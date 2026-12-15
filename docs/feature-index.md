@@ -1,3 +1,15 @@
+---
+type: index
+id: feature-index
+title: "Yatma feature index"
+status: evidence
+summary: "Find each feature's entry points, focused tests, browser journeys, and outstanding release gates."
+tags:
+  - yatma
+  - features
+  - testing
+---
+
 # Yatma feature index
 
 Audited 2026-12-15 against the [working snapshot](#run-records). The original inventory had 24 IDs, one more than its reported count. Every original ID still resolves below. This revision separates outcomes and surface evidence. **No outcome is verified complete.** Start with the [open gates](#release-gates), then use the ID links to inspect source and tests.

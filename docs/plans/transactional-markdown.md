@@ -1,3 +1,15 @@
+---
+type: plan
+id: plans-transactional-markdown
+title: "Transactional Markdown workspaces"
+status: mixed
+summary: "Workspace transition to Markdown, recoverable file transactions, and device acceptance gaps."
+tags:
+  - yatma
+  - markdown
+  - storage
+---
+
 # Transactional Markdown workspaces
 
 Planned 2026-12-15 · Markdown is the default local store · Device acceptance pending

@@ -1,3 +1,15 @@
+---
+type: plan
+id: plans-morning-review
+title: "Home and morning review"
+status: mixed
+summary: "Home and morning planning review with typed and voice previews, local evidence, and device gates."
+tags:
+  - yatma
+  - home
+  - dictation
+---
+
 # Home and morning review
 
 Planning date 2026-12-15

@@ -1,3 +1,15 @@
+---
+type: plan
+id: plans-today-tasks-in-conversation
+title: "Today tasks and Yatma updates in Conversation"
+status: mixed
+summary: "Today list and task-specific updates in Conversation with browser and focused-test evidence."
+tags:
+  - yatma
+  - conversation
+  - today
+---
+
 # Today tasks and Yatma updates in Conversation
 
 Planning date 2026-12-15

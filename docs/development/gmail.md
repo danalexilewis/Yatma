@@ -1,3 +1,15 @@
+---
+type: guide
+id: development-gmail
+title: "Gmail project context"
+status: reference
+summary: "Configure Gmail project access and verify intake and task update linkage."
+tags:
+  - yatma
+  - gmail
+  - review
+---
+
 # Gmail project context
 
 Yatma connects one Google mailbox per local workspace. Open **Settings → Gmail → Sign in with Google**, then open **Projects → a project → Context**. You can also start sign-in from the project. This connection is independent of the Yatma account.

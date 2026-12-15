@@ -1,3 +1,15 @@
+---
+type: plan
+id: plans-private-alpha
+title: "Yatma private-alpha delivery plan"
+status: mixed
+summary: "Active delivery plan with milestone evidence and remaining integration gates. Consult newer storage decisions for local boundaries."
+tags:
+  - yatma
+  - delivery
+  - release
+---
+
 # Yatma private-alpha delivery plan
 
 The [Markdown workspace cutover](transactional-markdown.md) supersedes earlier local SQLite storage notes. Native device acceptance remains open.
