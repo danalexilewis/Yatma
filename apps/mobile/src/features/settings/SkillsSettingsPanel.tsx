@@ -16,6 +16,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { useAppStore } from "../../state/atoms";
 import { useTheme } from "../../theme/theme";
+import { stroke } from "../../ui/geometry";
 
 type Draft = {
   readonly skillId: string | null;
@@ -289,7 +290,7 @@ function CountedField(props: {
 const styles = StyleSheet.create({
   row: {
     paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: stroke.divider,
   },
   counterRow: {
     flexDirection: "row",

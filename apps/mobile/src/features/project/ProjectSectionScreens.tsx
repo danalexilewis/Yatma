@@ -8,6 +8,7 @@ import { useFoldedState } from "../../state/atoms";
 import { selectPages, selectProject } from "../../state/selectors";
 import { useTheme } from "../../theme/theme";
 import { EmptyState, Row, Screen } from "../../ui";
+import { radius } from "../../ui/geometry";
 
 function useProject() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -158,7 +159,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   meter: {
-    borderRadius: 12,
+    borderRadius: radius.round,
     paddingHorizontal: 12,
     paddingVertical: 12,
   },

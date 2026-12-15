@@ -1,3 +1,4 @@
+import { radius, stroke } from "../../ui/geometry";
 import {
   localCalendarDate,
   selectTaskCatalog,
@@ -243,8 +244,8 @@ const styles = StyleSheet.create({
   addTask: {
     marginTop: 8,
     borderStyle: "dashed",
-    borderWidth: 1,
-    borderRadius: 8,
+    borderWidth: stroke.outline,
+    borderRadius: radius.card,
     minHeight: 44,
     justifyContent: "center",
     paddingHorizontal: 12,

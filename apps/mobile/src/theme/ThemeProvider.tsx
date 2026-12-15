@@ -5,7 +5,6 @@ import {
   APPEARANCE_STORAGE_KEY,
   defaultAppearance,
   parseAppearance,
-  serializeAppearance,
   type AppearancePreference,
 } from "./appearance";
 import { loadAppearance, readCachedAppearance, saveAppearance } from "./appearanceStore";
@@ -22,10 +21,10 @@ export function ThemeProvider(props: { readonly children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    const snapshot = serializeAppearance(preferenceRef.current);
+    const snapshot = preferenceRef.current;
     void loadAppearance().then((stored) => {
       if (!active) return;
-      if (serializeAppearance(preferenceRef.current) !== snapshot) return;
+      if (preferenceRef.current !== snapshot) return;
       preferenceRef.current = stored;
       setPreferenceState(stored);
     });
@@ -53,7 +52,7 @@ export function ThemeProvider(props: { readonly children: ReactNode }) {
   }
 
   const scheme = preference.mode === "system" ? system : preference.mode;
-  const theme = createTheme(scheme, preference.accent);
+  const theme = createTheme(scheme, preference.accent, preference.surface);
 
   return (
     <ThemeContext.Provider value={{ theme, preference, setPreference }}>

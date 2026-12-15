@@ -6,6 +6,7 @@ import { AppState, Pressable, Text, View } from "react-native";
 import { audioSession } from "../../application/audioSession";
 import { configureAudioSession } from "../../application/audioMode";
 import { createAmbientPlayback } from "./ambientPlayback";
+import { radius } from "../../ui/geometry";
 
 const sources = {
   forest: require("../../../assets/ambience/forest.wav"),
@@ -79,7 +80,7 @@ export function AmbientMedia(props: { readonly preferences: StackPreferences }) 
           minHeight: 44,
           justifyContent: "center",
           paddingHorizontal: 12,
-          borderRadius: 10,
+          borderRadius: radius.control,
           backgroundColor: "#1F6B4A",
         }}
       >

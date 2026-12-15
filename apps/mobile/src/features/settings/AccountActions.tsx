@@ -3,6 +3,7 @@ import { Pressable, Text, View } from "react-native";
 
 import { shareEventsJsonl } from "../../export/jsonl";
 import { useTheme } from "../../theme/theme";
+import { radius } from "../../ui/geometry";
 
 /** Keep account actions mutually exclusive and require confirmation on every platform. */
 export function AccountActions(props: {
@@ -41,7 +42,7 @@ export function AccountActions(props: {
         style={{
           padding: 14,
           opacity: busy ? 0.6 : 1,
-          borderRadius: 12,
+          borderRadius: radius.control,
           backgroundColor: danger ? theme.colors.danger : theme.colors.pine,
         }}
       >

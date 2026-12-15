@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useTheme } from "../../theme/theme";
+import { radius, stroke } from "../../ui/geometry";
 
 /** A tap opens details; a long press belongs exclusively to the list's drag gesture. */
 export function PriorityTaskRow(props: {
@@ -124,6 +125,6 @@ export function PriorityTaskRow(props: {
 const styles = StyleSheet.create({
   row: { width: "100%", flexDirection: "row", alignItems: "center", minHeight: 60 },
   control: { width: 44, minHeight: 48, alignItems: "center", justifyContent: "center" },
-  circle: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5 },
+  circle: { width: 22, height: 22, borderRadius: radius.round, borderWidth: stroke.indicator },
   copy: { flex: 1, minWidth: 0, paddingVertical: 8, minHeight: 44, justifyContent: "center" },
 });

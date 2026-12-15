@@ -27,6 +27,7 @@ import { useAppStore } from "../../state/atoms";
 import { useTheme } from "../../theme/theme";
 import { Composer } from "../../ui";
 import { ListBox } from "../../ui/ListBox";
+import { radius, stroke } from "../../ui/geometry";
 
 type ThreadComposerProps = {
   readonly value: string;
@@ -466,8 +467,8 @@ const styles = StyleSheet.create({
   column: { width: "100%", maxWidth: 760, alignSelf: "center", zIndex: 1 },
   help: { fontSize: 12, lineHeight: 18, paddingHorizontal: 12, paddingVertical: 6 },
   suggestions: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 14,
+    borderWidth: stroke.outline,
+    borderRadius: radius.overlay,
     marginHorizontal: 16,
     marginBottom: 4,
     overflow: "hidden",

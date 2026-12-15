@@ -1,3 +1,4 @@
+import { radius, stroke } from "../../ui/geometry";
 import { Ionicons } from "@expo/vector-icons";
 import type { Project, ProjectId, TaskCatalogFilter } from "@yatma/core";
 import { useState } from "react";
@@ -273,13 +274,13 @@ const styles = StyleSheet.create({
     paddingLeft: 16,
     paddingRight: 12,
     gap: 4,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: stroke.divider,
   },
   select: { width: 32, minHeight: 44, alignItems: "center", justifyContent: "center" },
   search: {
     width: 180,
     height: 34,
-    borderRadius: 10,
+    borderRadius: radius.control,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,

@@ -1,3 +1,4 @@
+import { radius } from "../../ui/geometry";
 import type { Task } from "@yatma/core";
 import { useEffect, useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
@@ -59,7 +60,7 @@ export function TaskLinkSkeleton() {
 
 const styles = StyleSheet.create({
   link: { minHeight: 44, justifyContent: "center", marginRight: 8 },
-  badge: { width: 66, borderRadius: 5 },
+  badge: { width: 66, borderRadius: radius.detail },
   label: {
     fontSize: 11,
     fontWeight: "600",

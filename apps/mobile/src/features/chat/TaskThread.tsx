@@ -18,6 +18,7 @@ import { planThreadScroll, readThreadViewport } from './threadScroll';
 import { useThreadTimeline, type ActiveThreadTurn } from './useThreadTimeline';
 import { useAppStore } from '../../state/atoms';
 import { useTheme } from '../../theme/theme';
+import { radius, stroke } from "../../ui/geometry";
 
 /** One bounded virtual list. The latest page is pinned to the bottom; scrolling up loads history. */
 export function TaskThread(props: {
@@ -207,10 +208,10 @@ export function TaskThread(props: {
 							marginTop: first && index > 0 ? 14 : 0,
 							paddingTop: first ? 4 : 0,
 							paddingBottom: last ? 8 : 2,
-							borderTopLeftRadius: first ? 14 : 0,
-							borderTopRightRadius: first ? 14 : 0,
-							borderBottomLeftRadius: last ? 14 : 0,
-							borderBottomRightRadius: last ? 14 : 0,
+							borderTopLeftRadius: first ? radius.card : 0,
+							borderTopRightRadius: first ? radius.card : 0,
+							borderBottomLeftRadius: last ? radius.card : 0,
+							borderBottomRightRadius: last ? radius.card : 0,
 							backgroundColor: focused
 								? theme.colors.pineSoft
 								: user
@@ -254,9 +255,9 @@ export function TaskThread(props: {
 									style={{
 										minHeight: 44,
 										justifyContent: 'center',
-										borderWidth: StyleSheet.hairlineWidth,
+										borderWidth: stroke.outline,
 										borderColor: theme.colors.line,
-										borderRadius: 10,
+										borderRadius: radius.card,
 										paddingHorizontal: 12,
 										paddingVertical: 10,
 										backgroundColor: 'transparent',

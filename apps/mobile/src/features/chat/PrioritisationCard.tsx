@@ -34,6 +34,7 @@ import {
 	compactCardMinHeight,
 	prioritisationFillsPane
 } from './prioritisationLayout';
+import { radius, stroke } from "../../ui/geometry";
 
 /** In-thread judgement card. Open sessions write immediately; closed sessions preserve a visual snapshot. */
 export function PrioritisationCard(props: {
@@ -827,8 +828,8 @@ function TaskChip(props: {
 
 const styles = StyleSheet.create({
 	card: {
-		borderWidth: StyleSheet.hairlineWidth,
-		borderRadius: 14,
+		borderWidth: stroke.outline,
+		borderRadius: radius.card,
 		padding: 12,
 		gap: 4,
 		flexDirection: 'column'
@@ -879,15 +880,15 @@ const styles = StyleSheet.create({
 	},
 	action: {
 		minHeight: 44,
-		borderRadius: 10,
+		borderRadius: radius.control,
 		alignItems: 'center',
 		justifyContent: 'center',
-		borderWidth: StyleSheet.hairlineWidth,
+		borderWidth: stroke.outline,
 		marginTop: 8
 	},
 	lane: {
-		borderWidth: StyleSheet.hairlineWidth,
-		borderRadius: 10,
+		borderWidth: stroke.outline,
+		borderRadius: radius.card,
 		padding: 8,
 		gap: 6
 	},
@@ -907,8 +908,8 @@ const styles = StyleSheet.create({
 		maxWidth: '100%'
 	},
 	chip: {
-		borderWidth: StyleSheet.hairlineWidth,
-		borderRadius: 8,
+		borderWidth: stroke.outline,
+		borderRadius: radius.control,
 		paddingHorizontal: 10,
 		paddingVertical: 8,
 		minHeight: 40,
@@ -919,8 +920,8 @@ const styles = StyleSheet.create({
 		justifyContent: 'flex-start'
 	},
 	compare: {
-		borderWidth: StyleSheet.hairlineWidth,
-		borderRadius: 12,
+		borderWidth: stroke.outline,
+		borderRadius: radius.card,
 		padding: 10,
 		gap: 8
 	},
@@ -938,8 +939,8 @@ const styles = StyleSheet.create({
 	},
 	x2: {
 		minHeight: 36,
-		borderRadius: 8,
-		borderWidth: StyleSheet.hairlineWidth,
+		borderRadius: radius.control,
+		borderWidth: stroke.outline,
 		alignItems: 'center',
 		justifyContent: 'center'
 	}

@@ -15,6 +15,7 @@ import { useTheme } from "../../theme/theme";
 import { useReducedMotion } from "../../ui/useReducedMotion";
 import { useDesktopLayout } from "../../ui/useDesktopLayout";
 import { IconButton } from "../../ui";
+import { radius, stroke } from "../../ui/geometry";
 
 /** Compact daily rows keep one-tap actions together and task details in a dialog. */
 export function TodayEntryRow(props: {
@@ -87,7 +88,7 @@ export function TodayEntryRow(props: {
                 ? theme.colors.wash
                 : "transparent",
           borderColor: props.dragging ? theme.colors.pine : "transparent",
-          borderWidth: props.dragging ? StyleSheet.hairlineWidth : 0,
+          borderWidth: props.dragging ? stroke.outline : 0,
           opacity: props.dragging ? 0.9 : 1,
         },
       ]}
@@ -252,7 +253,7 @@ export function TodayEntryRow(props: {
 }
 
 const styles = StyleSheet.create({
-  entry: { borderRadius: 14, paddingHorizontal: 4, paddingVertical: 2, marginVertical: 1 },
+  entry: { borderRadius: radius.card, paddingHorizontal: 4, paddingVertical: 2, marginVertical: 1 },
   row: { flexDirection: "row", alignItems: "center", flexWrap: "wrap" },
   handle: { width: 44, minHeight: 48, alignItems: "center", justifyContent: "center" },
   copy: { flex: 1, minWidth: 120, minHeight: 48, justifyContent: "center", paddingVertical: 6 },

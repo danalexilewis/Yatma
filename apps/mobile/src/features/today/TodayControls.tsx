@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { useTheme } from "../../theme/theme";
+import { radius, stroke } from "../../ui/geometry";
 
 export function MinutesField(props: {
   readonly label: string;
@@ -102,12 +103,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     justifyContent: "center",
     alignItems: "center",
-    borderRadius: 10,
+    borderRadius: radius.control,
   },
   input: {
     minHeight: 44,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 8,
+    borderWidth: stroke.outline,
+    borderRadius: radius.control,
     paddingHorizontal: 10,
     fontSize: 15,
   },

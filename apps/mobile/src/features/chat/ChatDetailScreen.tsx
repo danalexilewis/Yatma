@@ -40,6 +40,7 @@ import { disconnectedChatMessage } from '../../sync/localDevAuth';
 import { useTheme } from '../../theme/theme';
 import { Screen, ScreenHeader } from '../../ui';
 import { UndoReasonDialog } from '../../ui/UndoReasonDialog';
+import { radius } from "../../ui/geometry";
 
 /** The permanent conversation keeps its original replies and live task references. */
 export function ChatDetailScreen() {
@@ -542,7 +543,7 @@ const styles = StyleSheet.create({
 		justifyContent: 'center',
 		alignItems: 'center',
 		paddingHorizontal: 18,
-		borderRadius: 24
+		borderRadius: radius.control
 	},
 	status: {
 		width: '100%',

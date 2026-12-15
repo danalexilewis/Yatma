@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useTheme } from "../../theme/theme";
+import { radius, stroke } from "../../ui/geometry";
 
 export type ChangeSummary = {
   readonly added: number;
@@ -73,8 +74,8 @@ export function ChangeCard(props: ChangeCardProps) {
 
 const styles = StyleSheet.create({
   wrap: {
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius.card,
+    borderWidth: stroke.outline,
     paddingHorizontal: 12,
     paddingVertical: 10,
   },

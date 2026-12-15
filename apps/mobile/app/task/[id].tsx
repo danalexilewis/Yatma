@@ -4,6 +4,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { TaskSheet } from "../../src/features/task/TaskSheet";
 import { useTaskNavigation } from "../../src/features/task/useTaskNavigation";
 import { useTheme } from "../../src/theme/theme";
+import { radius } from "../../src/ui/geometry";
 
 /** Explicit transparent detail overlay on web and native; the originating route stays mounted. */
 export default function TaskRoute() {
@@ -92,7 +93,7 @@ const styles = StyleSheet.create({
     maxWidth: 760,
     flex: 1,
     maxHeight: Platform.OS === "web" ? 860 : undefined,
-    borderRadius: 20,
+    borderRadius: radius.overlay,
     overflow: "hidden",
   },
   close: { minHeight: 44, minWidth: 60, alignItems: "center", justifyContent: "center" },

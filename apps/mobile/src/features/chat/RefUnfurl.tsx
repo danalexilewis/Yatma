@@ -1,3 +1,4 @@
+import { radius, stroke } from "../../ui/geometry";
 import { classifyRefPlacement, extractRefs, type EntityRef } from '@yatma/core';
 import { Link } from 'expo-router';
 import { type ReactNode } from 'react';
@@ -469,7 +470,7 @@ export function MessageWithRefs(props: {
 
 const styles = StyleSheet.create({
 	chip: {
-		borderRadius: 10,
+		borderRadius: radius.round,
 		paddingHorizontal: 7,
 		paddingVertical: 4,
 		alignSelf: 'flex-start'
@@ -498,15 +499,15 @@ const styles = StyleSheet.create({
 		minWidth: 0
 	},
 	listCopy: { flex: 1, minWidth: 0, maxWidth: '100%' },
-	quote: { borderLeftWidth: 3, paddingLeft: 12, width: '100%' },
+	quote: { borderLeftWidth: stroke.emphasis, paddingLeft: 12, width: '100%' },
 	taskContainer: {
 		width: '100%',
 		maxWidth: 480,
 		marginVertical: 4,
 		paddingVertical: 6,
 		paddingRight: 12,
-		borderWidth: 1,
-		borderRadius: 12
+		borderWidth: stroke.outline,
+		borderRadius: radius.card
 	},
 	taskRow: {
 		flexDirection: 'row',

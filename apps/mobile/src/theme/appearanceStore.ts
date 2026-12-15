@@ -10,6 +10,7 @@ import {
 } from "./appearance";
 
 let memory: AppearancePreference | null = null;
+let pendingNativeSave = Promise.resolve();
 
 function webStorage(): Storage | null {
   if (Platform.OS !== "web" || typeof localStorage === "undefined") return null;
@@ -18,25 +19,27 @@ function webStorage(): Storage | null {
 
 /** Synchronous theme, used so the first paint can match the last choice on web. */
 export function readCachedAppearance(): AppearancePreference | null {
-  if (memory) return memory;
-  const raw = webStorage()?.getItem(APPEARANCE_STORAGE_KEY);
-  if (!raw) return null;
-  memory = parseAppearance(raw);
-  return memory;
+  try {
+    const raw = webStorage()?.getItem(APPEARANCE_STORAGE_KEY);
+    return raw ? parseAppearance(raw) : memory;
+  } catch {
+    return memory;
+  }
 }
 
 /** Read the device theme. Web uses localStorage; native uses the keychain-backed store. */
 export async function loadAppearance(): Promise<AppearancePreference> {
   const cached = readCachedAppearance();
   if (cached && Platform.OS === "web") return cached;
+  const snapshot = memory;
   try {
     const raw =
       Platform.OS === "web"
         ? (webStorage()?.getItem(APPEARANCE_STORAGE_KEY) ?? null)
         : await SecureStore.getItemAsync(APPEARANCE_STORAGE_KEY);
     const preference = parseAppearance(raw);
-    memory = preference;
-    return preference;
+    if (memory === snapshot) memory = preference;
+    return memory ?? preference;
   } catch {
     return memory ?? defaultAppearance;
   }
@@ -51,5 +54,7 @@ export async function saveAppearance(preference: AppearancePreference): Promise<
     storage.setItem(APPEARANCE_STORAGE_KEY, raw);
     return;
   }
-  await SecureStore.setItemAsync(APPEARANCE_STORAGE_KEY, raw);
+  const write = pendingNativeSave.then(() => SecureStore.setItemAsync(APPEARANCE_STORAGE_KEY, raw));
+  pendingNativeSave = write.catch(() => {});
+  await write;
 }

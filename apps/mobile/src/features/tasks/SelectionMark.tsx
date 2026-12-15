@@ -1,3 +1,4 @@
+import { radius, stroke } from "../../ui/geometry";
 import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, View } from "react-native";
 
@@ -30,8 +31,8 @@ const styles = StyleSheet.create({
   mark: {
     width: 18,
     height: 18,
-    borderRadius: 3,
-    borderWidth: 1.5,
+    borderRadius: radius.detail,
+    borderWidth: stroke.indicator,
     alignItems: "center",
     justifyContent: "center",
   },

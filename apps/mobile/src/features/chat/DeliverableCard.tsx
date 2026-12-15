@@ -11,6 +11,7 @@ import { parseMessageParts } from "./messageParts";
 import { MessagePartView } from "./RefUnfurl";
 import { useTheme } from "../../theme/theme";
 import { IconButton } from "../../ui/IconButton";
+import { radius, stroke } from "../../ui/geometry";
 
 /** Copy or file card under an assistant reply, with a read-only file reader. */
 export function DeliverableCard(props: { readonly deliverable: ChatDeliverable }) {
@@ -191,8 +192,8 @@ function DeliverableReader(props: {
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius.card,
+    borderWidth: stroke.outline,
     paddingHorizontal: 12,
     paddingVertical: 10,
     marginTop: 6,
@@ -206,7 +207,7 @@ const styles = StyleSheet.create({
   },
   action: {
     alignSelf: "flex-start",
-    borderRadius: 999,
+    borderRadius: radius.control,
     paddingHorizontal: 14,
     justifyContent: "center",
   },

@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useTheme } from "../theme/theme";
+import { radius } from "./geometry";
 
 type EmptyStateProps = {
   readonly message: string;
@@ -55,7 +56,7 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   action: {
-    borderRadius: 999,
+    borderRadius: radius.control,
     paddingHorizontal: 18,
     paddingVertical: 10,
     alignItems: "center",

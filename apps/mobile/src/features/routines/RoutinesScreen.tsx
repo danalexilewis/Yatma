@@ -7,6 +7,7 @@ import { Action, MinutesField } from "../today/TodayControls";
 import { useTheme } from "../../theme/theme";
 import { requestPlayerReminders } from "../../application/reminders";
 import { Screen, ScreenHeader } from "../../ui";
+import { radius, stroke } from "../../ui/geometry";
 
 export function RoutinesScreen() {
   const player = useStackPlayer();
@@ -211,14 +212,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     justifyContent: "center",
     alignItems: "center",
-    borderRadius: 10,
+    borderRadius: radius.control,
   },
   section: { gap: 8, paddingVertical: 12 },
   backlogRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   input: {
     minHeight: 44,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 8,
+    borderWidth: stroke.outline,
+    borderRadius: radius.control,
     paddingHorizontal: 10,
     fontSize: 15,
   },

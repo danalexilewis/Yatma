@@ -5,6 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 import { useTheme } from "../../theme/theme";
 import { IconButton } from "../../ui";
+import { radius, stroke } from "../../ui/geometry";
 
 /** Text-only checklist; Enter commits before opening the next blank editor. */
 export function TaskTodosEditor(props: {
@@ -65,9 +66,9 @@ export function TaskTodosEditor(props: {
           flex: 1,
           minWidth: 0,
           minHeight: 44,
-          borderWidth: 1,
+          borderWidth: stroke.outline,
           borderColor: theme.colors.line,
-          borderRadius: 8,
+          borderRadius: radius.control,
           paddingHorizontal: 12,
           backgroundColor: theme.colors.surface,
           color: theme.colors.ink,

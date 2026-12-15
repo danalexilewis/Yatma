@@ -20,6 +20,7 @@ import { localPlanningDay } from "../../application/dailyStack";
 import { useAppStore } from "../../state/atoms";
 import { useTheme } from "../../theme/theme";
 import { useTaskNavigation } from "../task/useTaskNavigation";
+import { radius, stroke } from "../../ui/geometry";
 
 type Filter = "pending" | "later" | "waiting" | "today" | "dismissed";
 
@@ -118,7 +119,7 @@ export function ReviewPanel(props: {
                   styles.button,
                   {
                     backgroundColor: filter === value ? theme.colors.surface : "transparent",
-                    borderWidth: 1,
+                    borderWidth: stroke.outline,
                     borderColor: filter === value ? theme.colors.line : "transparent",
                   },
                 ]}
@@ -300,7 +301,7 @@ function ReviewItemCard(props: {
           style={[
             styles.button,
             {
-              borderWidth: 1,
+              borderWidth: stroke.outline,
               borderColor: theme.colors.line,
               flexDirection: "row",
               alignItems: "center",
@@ -392,7 +393,7 @@ function ReviewItemCard(props: {
           onPress={() => void decide("later")}
           style={[
             styles.button,
-            { borderWidth: 1, borderColor: theme.colors.line, opacity: saving ? 0.5 : 1 },
+            { borderWidth: stroke.outline, borderColor: theme.colors.line, opacity: saving ? 0.5 : 1 },
           ]}
         >
           <Text style={{ color: theme.colors.ink, fontSize: 13 }}>Later</Text>
@@ -402,7 +403,7 @@ function ReviewItemCard(props: {
         <View
           style={{
             gap: 8,
-            borderTopWidth: StyleSheet.hairlineWidth,
+            borderTopWidth: stroke.divider,
             borderColor: theme.colors.line,
             paddingTop: 12,
           }}
@@ -464,7 +465,7 @@ function ReviewItemCard(props: {
 }
 const styles = StyleSheet.create({
   actions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 4 },
-  button: { minHeight: 44, paddingHorizontal: 12, justifyContent: "center", borderRadius: 22 },
+  button: { minHeight: 44, paddingHorizontal: 12, justifyContent: "center", borderRadius: radius.control },
   modal: {
     flex: 1,
     padding: 20,
@@ -474,6 +475,6 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     gap: 12,
   },
-  card: { padding: 16, borderRadius: 16, borderWidth: 1, gap: 8 },
-  input: { minHeight: 44, padding: 10, borderWidth: 1, borderRadius: 8 },
+  card: { padding: 16, borderRadius: radius.card, borderWidth: stroke.outline, gap: 8 },
+  input: { minHeight: 44, padding: 10, borderWidth: stroke.outline, borderRadius: radius.control },
 });

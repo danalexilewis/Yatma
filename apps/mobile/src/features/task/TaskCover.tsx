@@ -13,6 +13,7 @@ import { Image, StyleSheet, Text, View } from "react-native";
 
 import { imageSession, isStoredImageUrl, readStoredImage } from "../../sync/imageClient";
 import { useSyncStatus } from "../../state/syncStatusAtom";
+import { radius } from "../../ui/geometry";
 
 /** Square cover: uploaded image, site/Open Graph icon, Gravatar, project image, or initials. */
 export function TaskCover(props: {
@@ -112,7 +113,7 @@ export function TaskCover(props: {
         onError={() => {
           if (uri) setFailedUris((previous) => [...previous, uri]);
         }}
-        style={{ width: size, height: size, borderRadius: Math.max(6, size / 6) }}
+        style={{ width: size, height: size, borderRadius: radius.tile }}
       />
     );
   }
@@ -128,7 +129,7 @@ export function TaskCover(props: {
         {
           width: size,
           height: size,
-          borderRadius: Math.max(6, size / 6),
+          borderRadius: radius.tile,
           backgroundColor,
         },
       ]}

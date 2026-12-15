@@ -1,3 +1,4 @@
+import { stroke } from "../../ui/geometry";
 import type { Task } from "@yatma/core";
 import type { ReactNode } from "react";
 import { SelectionMark } from "./SelectionMark";
@@ -112,7 +113,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: stroke.divider,
     paddingRight: 8,
   },
   check: { width: 32, minHeight: 44, alignItems: "center", justifyContent: "center" },
