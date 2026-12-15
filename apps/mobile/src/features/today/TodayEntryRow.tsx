@@ -128,6 +128,29 @@ export function TodayEntryRow(props: {
     });
   actions.push(later, tomorrow);
 
+  const shortcuts = actionsMounted ? (
+    <Animated.View
+      pointerEvents={actionsVisible ? "auto" : "none"}
+      aria-hidden={!actionsVisible}
+      accessibilityElementsHidden={!actionsVisible}
+      importantForAccessibility={actionsVisible ? "auto" : "no-hide-descendants"}
+      style={[styles.actions, { opacity: actionsOpacity }]}
+    >
+      {actions.map((action) => (
+        <IconButton
+          outsideFocus
+          key={action.label}
+          name={action.icon}
+          tooltip={action.label}
+          accessibilityLabel={action.accessibilityLabel}
+          disabled={action.disabled}
+          color={action === playback ? theme.colors.pine : undefined}
+          onPress={action.onPress}
+        />
+      ))}
+    </Animated.View>
+  ) : null;
+
   return (
     <SwipeRow
       swipeRight={current ? [playback, finish] : [playback]}
@@ -228,44 +251,12 @@ export function TodayEntryRow(props: {
               </Text>
             ) : null}
           </Pressable>
-          <View style={desktop ? { width: actions.length * theme.touch } : styles.actions}>
-            {actionsMounted ? (
-              <Animated.View
-                pointerEvents={actionsVisible ? "auto" : "none"}
-                aria-hidden={!actionsVisible}
-                accessibilityElementsHidden={!actionsVisible}
-                importantForAccessibility={actionsVisible ? "auto" : "no-hide-descendants"}
-                style={[
-                  styles.actions,
-                  { opacity: actionsOpacity },
-                  !desktop && !reducedMotion && {
-                    transform: [
-                      {
-                        translateX: actionsOpacity.interpolate({
-                          inputRange: [0, 1],
-                          outputRange: [8, 0],
-                        }),
-                      },
-                    ],
-                  },
-                ]}
-              >
-                {actions.map((action) => (
-                  <IconButton
-                    key={action.label}
-                    name={action.icon}
-                    tooltip={action.label}
-                    accessibilityLabel={action.accessibilityLabel}
-                    disabled={action.disabled}
-                    color={action === playback ? theme.colors.pine : undefined}
-                    onPress={action.onPress}
-                  />
-                ))}
-              </Animated.View>
-            ) : null}
-          </View>
+          {desktop ? (
+            <View style={{ width: actions.length * theme.touch }}>{shortcuts}</View>
+          ) : null}
           {!desktop ? (
             <IconButton
+              outsideFocus
               name="ellipsis-horizontal"
               tooltip="Playback actions"
               accessibilityLabel={`Playback actions for ${title}`}
@@ -282,6 +273,7 @@ export function TodayEntryRow(props: {
             />
           )}
         </View>
+        {!desktop ? shortcuts : null}
       </Pressable>
       {editing ? <EntryDetailsDialog entry={entry} onClose={() => setEditing(false)} /> : null}
       {removing ? (

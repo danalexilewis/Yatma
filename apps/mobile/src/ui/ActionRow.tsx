@@ -203,6 +203,7 @@ export function ActionRow(
               {visible
                 ? actions.map((action) => (
                     <IconButton
+                      outsideFocus
                       key={action.label}
                       name={action.icon}
                       tooltip={action.label}

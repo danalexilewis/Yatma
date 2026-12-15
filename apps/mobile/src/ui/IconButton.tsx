@@ -17,6 +17,7 @@ type IconName = keyof typeof Ionicons.glyphMap;
 type IconButtonProps = {
   readonly name: IconName;
   readonly nativeID?: string;
+  readonly outsideFocus?: boolean;
   readonly tooltip?: string;
   readonly onPress?: () => void;
   readonly onLongPress?: () => void;
@@ -44,7 +45,7 @@ export function IconButton(props: IconButtonProps) {
       accessibilityRole="button"
       accessibilityLabel={props.accessibilityLabel}
       {...(Platform.OS === "web"
-        ? { dataSet: { focus: "inset", tooltip: props.tooltip ?? props.accessibilityLabel } }
+        ? { dataSet: { focus: props.outsideFocus ? undefined : "inset", tooltip: props.tooltip ?? props.accessibilityLabel } }
         : {})}
       hitSlop={8}
       style={({ pressed }) => [
