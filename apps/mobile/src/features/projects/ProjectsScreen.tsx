@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import * as Haptics from "expo-haptics";
 
+import { focus } from "../../ui/focus";
 import { useAppStore, useFoldedState } from "../../state/atoms";
 import { useTheme } from "../../theme/theme";
 import { EmptyState, IconButton, Row, Screen, ScreenHeader } from "../../ui";
@@ -95,6 +96,7 @@ export function ProjectsScreen() {
           ]}
         >
           <TextInput
+            {...focus.underline}
             value={title}
             onChangeText={setTitle}
             placeholder="Project title"
@@ -138,6 +140,7 @@ export function ProjectsScreen() {
                 {editing ? (
                   <View style={styles.editRow}>
                     <TextInput
+                      {...focus.underline}
                       value={title}
                       onChangeText={setTitle}
                       onSubmitEditing={() => {

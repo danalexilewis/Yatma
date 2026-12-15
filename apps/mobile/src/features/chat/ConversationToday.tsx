@@ -3,6 +3,7 @@ import { Link } from "expo-router";
 import { Text, View } from "react-native";
 
 import { useTheme } from "../../theme/theme";
+import { focus } from "../../ui/focus";
 import { IconButton } from "../../ui/IconButton";
 import { useStackPlayer } from "../player/PlayerProvider";
 import { useTaskNavigation } from "../task/useTaskNavigation";
@@ -29,7 +30,7 @@ export function ConversationToday(props: { onHeight: (height: number) => void })
         accessibilityLabel="Open Today"
         style={{ color: theme.colors.pine, fontWeight: "600", paddingVertical: 12 }}
       >
-        Open Today →
+        <Text {...focus.label}>Open Today →</Text>
       </Link>
       {!tasks.length && (
         <Text style={{ color: theme.colors.muted }}>No tasks planned for today</Text>

@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { ModalBackdrop } from "../../ui/ModalBackdrop";
 import { useAppStore } from "../../state/atoms";
 import { selectActiveProjects } from "../../state/selectors";
 import { quadrantColor, useTheme } from "../../theme/theme";
@@ -156,12 +157,11 @@ export function TriageScreen() {
         }}
       >
         <View style={[styles.overlay, { backgroundColor: theme.colors.overlay }]}>
-          <Pressable
+          <ModalBackdrop
             accessibilityLabel="Cancel moving task"
             onPress={() => {
               if (!saving) setMovingId(null);
             }}
-            style={StyleSheet.absoluteFill}
           />
           <View
             accessibilityViewIsModal

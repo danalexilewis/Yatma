@@ -33,7 +33,7 @@ export function IconButton(props: IconButtonProps) {
       accessibilityRole="button"
       accessibilityLabel={props.accessibilityLabel}
       {...(Platform.OS === "web"
-        ? { dataSet: { tooltip: props.tooltip ?? props.accessibilityLabel } }
+        ? { dataSet: { focus: "inset", tooltip: props.tooltip ?? props.accessibilityLabel } }
         : {})}
       hitSlop={8}
       style={({ pressed }) => [

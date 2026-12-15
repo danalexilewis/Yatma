@@ -45,6 +45,15 @@ export function installHoverTooltips(document: Document): () => void {
     if (event instanceof PointerEvent && event.pointerType === "touch") return;
     if (!(event.target instanceof Element)) return;
     const control = event.target.closest(controlSelector);
+    // A click can focus the button and insert a checkmark under the pointer.
+    // Neither event is a fresh hover.
+    if (event.type === "focusin" && !control?.matches(":focus-visible")) return;
+    if (
+      event instanceof MouseEvent &&
+      event.relatedTarget instanceof Node &&
+      control?.contains(event.relatedTarget)
+    )
+      return;
     if (control === active) return;
     hide();
     if (!control || control.matches('input, textarea, select, [contenteditable="true"]')) return;
