@@ -72,9 +72,9 @@ export function TodayEntryRow(props: {
   );
 
   function openDetails() {
-    if (entry.taskId)
-      navigation.openTask(entry.taskId, undefined, props.hasUpdates ? "updates" : undefined);
-    else setEditing(true);
+    if (!entry.taskId) return setEditing(true);
+    if (props.hasUpdates) navigation.openTask(entry.taskId, undefined, "updates");
+    else navigation.openTask(entry.taskId);
   }
 
   const extraMinutes =
