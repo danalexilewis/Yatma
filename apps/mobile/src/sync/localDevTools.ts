@@ -13,6 +13,7 @@ import {
   createSkillInstruction,
   findSkillByName,
   generateShortId,
+  generateEventId,
   isCreateSkillTurn,
   isOpenTask,
   sortTasksByPosition,
@@ -311,6 +312,7 @@ async function runLocalSkillTool(
     commands: readonly BatchCommand[],
     context?: { readonly batchId?: BatchId },
   ) => Promise<{ readonly events: readonly Event[]; readonly folded: FoldedEntities } | void>,
+  batchId: BatchId,
   onApplied?: (change: LocalDevWrite) => void,
 ): Promise<{ readonly content: string; readonly workspace: LocalDevWorkspace }> {
   const skillName = typeof record.name === "string" ? record.name : "";
@@ -355,7 +357,6 @@ async function runLocalSkillTool(
     }
     commands = [{ type: "skill.remove", skillId: existing.id, reason: reason.trim() }];
   }
-  const batchId = BatchId.make(`local:${Date.now().toString(36)}`);
   try {
     const result = await executeLocalCommands(commands, { batchId });
     const events = result?.events ?? [];
@@ -384,6 +385,7 @@ export async function runLocalDevTool(
     context?: { readonly batchId?: BatchId },
   ) => Promise<{ readonly events: readonly Event[]; readonly folded: FoldedEntities } | void>,
   onApplied?: (change: LocalDevWrite) => void,
+  batchId = BatchId.make(`local:${generateEventId()}`),
 ): Promise<{ readonly content: string; readonly workspace: LocalDevWorkspace }> {
   const record = typeof args === "object" && args !== null ? (args as Record<string, unknown>) : {};
   if (name === "list_tasks") {
@@ -399,7 +401,7 @@ export async function runLocalDevTool(
     };
   }
   if (name === "save_skill" || name === "remove_skill") {
-    return runLocalSkillTool(name, record, workspace, executeLocalCommands, onApplied);
+    return runLocalSkillTool(name, record, workspace, executeLocalCommands, batchId, onApplied);
   }
   if (name !== "apply_changes") {
     return { content: JSON.stringify({ error: `unknown tool: ${name}` }), workspace };
@@ -409,7 +411,6 @@ export async function runLocalDevTool(
   if (!ops) return { content: JSON.stringify({ error: "reason and ops required" }), workspace };
   const planned = planLocalTaskChanges(reason, ops, workspace.tasks);
   if ("error" in planned) return { content: JSON.stringify(planned), workspace };
-  const batchId = BatchId.make(`local:${Date.now().toString(36)}`);
   try {
     const result = await executeLocalCommands(planned.commands, { batchId });
     const events = result?.events ?? [];

@@ -23,11 +23,10 @@ function screenBlock(name: string) {
 }
 
 it("registers projects, routines, and settings without hiding them from the tab navigator", () => {
-  for (const name of ["projects", "routines", "settings"]) {
+  for (const name of ["projects", "routines", "settings", "triage"]) {
     const block = screenBlock(name);
     expect(block).toContain("tabBarButton:");
     expect(block).not.toMatch(/href:\s*null/);
   }
-  expect(screenBlock("triage")).toMatch(/href:\s*null/);
   expect(screenBlock("chat")).toMatch(/href:\s*null/);
 });

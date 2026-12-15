@@ -2,7 +2,7 @@ import type { Event } from "@yatma/core";
 
 import type { ChangeSummary } from "./ChangeCard";
 
-/** Build a ChangeCard summary from a Changes stream batch. */
+/** Summarize the committed events and reasons for an agent batch. */
 export function summarizeChangeEvents(
   events: readonly Event[],
   fallbackRows: ReadonlyArray<{ readonly label: string }> = [],
@@ -32,6 +32,25 @@ export function summarizeChangeEvents(
       }
       continue;
     }
+    if (event.type === "project.updated") {
+      updated += 1;
+      rows.push({ label: `~ project ${event.projectId}` });
+      continue;
+    }
+    if (
+      event.type === "dayEntry.created" ||
+      event.type === "dayEntry.updated" ||
+      event.type === "stackPreferences.updated"
+    ) {
+      updated += 1;
+      rows.push({
+        label:
+          event.type === "dayEntry.created"
+            ? `Added to day: ${event.entry.title}`
+            : "Daily plan updated",
+      });
+      continue;
+    }
     if (event.type === "project.created") {
       added += 1;
       rows.push({ label: `+ project ${event.title}` });
@@ -40,10 +59,7 @@ export function summarizeChangeEvents(
     if (event.type === "page.created" || event.type === "page.updated") {
       updated += 1;
       rows.push({
-        label:
-          event.type === "page.created"
-            ? `page ${event.title}`
-            : `page ${event.pageId}`,
+        label: event.type === "page.created" ? `page ${event.title}` : `page ${event.pageId}`,
       });
       continue;
     }

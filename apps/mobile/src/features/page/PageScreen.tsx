@@ -1,7 +1,7 @@
 import { type Event } from "@yatma/core";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { useAppStore, useFoldedState } from "../../state/atoms";
 import { selectPage } from "../../state/selectors";
@@ -46,6 +46,7 @@ export function PageScreen() {
   const [editing, setEditing] = useState(false);
   const [draftTitle, setDraftTitle] = useState("");
   const [draftBody, setDraftBody] = useState("");
+  const [failure, setFailure] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   if (!page || !id) {
@@ -64,13 +65,15 @@ export function PageScreen() {
   function beginEditing() {
     setDraftTitle(activePage.title);
     setDraftBody(activePage.body);
+    setFailure(null);
     setEditing(true);
   }
 
   async function saveEdits() {
+    setFailure(null);
     const title = draftTitle.trim();
     if (!title) {
-      Alert.alert("Title required", "Enter a title before saving.");
+      setFailure("Enter a title before saving.");
       return;
     }
     const changedTitle = title !== activePage.title;
@@ -92,25 +95,27 @@ export function PageScreen() {
       }]);
       setEditing(false);
     } catch (error) {
-      Alert.alert("Could not save page", error instanceof Error ? error.message : "Try again.");
+      setFailure("Could not save page. " + (error instanceof Error ? error.message : "Try again."));
     } finally {
       setSaving(false);
     }
   }
 
   async function togglePinned() {
+    setFailure(null);
     try {
       await store.executeLocalCommands([{
         type: "page.update",
         input: { pageId: activePage.id, pinned: !activePage.pinned, reason: activePage.pinned ? "Unpinned page" : "Pinned page" },
       }]);
     } catch (error) {
-      Alert.alert("Could not update pin", error instanceof Error ? error.message : "Try again.");
+      setFailure("Could not update pin. " + (error instanceof Error ? error.message : "Try again."));
     }
   }
 
   async function onRestore(version: PageVersion) {
     if (version.body === activePage.body && version.title === activePage.title) return;
+    setFailure(null);
     try {
       await store.executeLocalCommands([{
         type: "page.update",
@@ -122,7 +127,7 @@ export function PageScreen() {
         },
       }]);
     } catch (error) {
-      Alert.alert("Could not restore version", error instanceof Error ? error.message : "Try again.");
+      setFailure("Could not restore version. " + (error instanceof Error ? error.message : "Try again."));
     }
   }
 
@@ -131,16 +136,17 @@ export function PageScreen() {
       <Text style={{ color: theme.colors.muted, fontSize: theme.type.meta, textTransform: "capitalize", marginTop: 8 }}>
         {activePage.kind}
       </Text>
+      {failure && <Text accessibilityRole="alert" style={{ color: theme.colors.danger }}>{failure}</Text>}
       {editing ? (
         <>
           <TextInput
+            autoFocus
             value={draftTitle}
             onChangeText={setDraftTitle}
             placeholder="Title"
             placeholderTextColor={theme.colors.muted}
             style={[styles.titleInput, { color: theme.colors.ink, borderColor: theme.colors.line }]}
             accessibilityLabel="Page title"
-            autoFocus
           />
           <TextInput
             value={draftBody}
@@ -154,7 +160,7 @@ export function PageScreen() {
           />
           <View style={styles.actions}>
             <Action label={saving ? "Saving…" : "Save"} onPress={() => void saveEdits()} disabled={saving} primary />
-            <Action label="Cancel" onPress={() => setEditing(false)} disabled={saving} />
+            <Action label="Cancel" onPress={() => { setFailure(null); setEditing(false); }} disabled={saving} />
           </View>
         </>
       ) : (
@@ -208,13 +214,25 @@ function MarkdownBody(props: { readonly body: string }) {
   const theme = useTheme();
   const lines = props.body.split("\n");
   const blocks: string[][] = [];
+  let activeKind: "list" | "quote" | "paragraph" | null = null;
   for (const line of lines) {
     if (!line.trim()) {
-      if (blocks[blocks.length - 1]?.length) blocks.push([]);
+      activeKind = null;
       continue;
     }
-    if (!blocks.length) blocks.push([]);
+    if (/^#{1,3}\s+\S/.test(line)) {
+      blocks.push([line]);
+      activeKind = null;
+      continue;
+    }
+    const kind = /^\s*(?:[-*+]|\d+[.)])\s+/.test(line)
+      ? "list"
+      : /^\s*>/.test(line)
+        ? "quote"
+        : "paragraph";
+    if (kind !== activeKind) blocks.push([]);
     blocks[blocks.length - 1]?.push(line);
+    activeKind = kind;
   }
   return (
     <View style={styles.markdown}>
@@ -229,11 +247,17 @@ function MarkdownBody(props: { readonly body: string }) {
           return <Text key={index} style={{ color: theme.colors.ink, fontSize: size, fontWeight: "700", marginTop: 8 }}><InlineMarkdown text={heading[2] ?? ""} /></Text>;
         }
         if (bullet || ordered) {
-          const content = bullet?.[1] ?? ordered?.[1] ?? "";
-          return <View key={index} style={styles.listItem}><Text style={{ color: theme.colors.pine }}>•</Text><Text style={{ color: theme.colors.ink, fontSize: theme.type.row, lineHeight: 24, flex: 1 }}><InlineMarkdown text={content} /></Text></View>;
+          const listLines = block.filter((item) => /^\s*(?:[-*+]|\d+[.)])\s+/.test(item));
+          return <View key={index}>
+            {listLines.map((item, itemIndex) => {
+              const content = /^\s*(?:[-*+]|\d+[.)])\s+(.+)$/.exec(item)?.[1] ?? item;
+              return <View key={itemIndex} style={styles.listItem}><Text style={{ color: theme.colors.pine }}>•</Text><Text style={{ color: theme.colors.ink, fontSize: theme.type.row, lineHeight: 24, flex: 1 }}><InlineMarkdown text={content} /></Text></View>;
+            })}
+          </View>;
         }
         if (quote) {
-          return <View key={index} style={[styles.quote, { borderLeftColor: theme.colors.pine }]}><Text style={{ color: theme.colors.muted, fontSize: theme.type.row, lineHeight: 24 }}><InlineMarkdown text={quote[1] ?? ""} /></Text></View>;
+          const quoteLines = block.filter((item) => /^\s*>/.test(item)).map((item) => item.replace(/^\s*>\s?/, ""));
+          return <View key={index} style={[styles.quote, { borderLeftColor: theme.colors.pine }]}><Text style={{ color: theme.colors.muted, fontSize: theme.type.row, lineHeight: 24 }}>{quoteLines.map((line, lineIndex) => <Text key={lineIndex}>{lineIndex > 0 ? "\n" : ""}<InlineMarkdown text={line} /></Text>)}</Text></View>;
         }
         return <Text key={index} style={{ color: theme.colors.ink, fontSize: theme.type.row, lineHeight: 24 }}>
           {block.map((line, lineIndex) => <Text key={lineIndex}>{lineIndex > 0 ? "\n" : ""}<InlineMarkdown text={line} /></Text>)}

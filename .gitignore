@@ -12,3 +12,4 @@ ios/Pods
 android/.gradle
 .turbo
 coverage
+/test-results/

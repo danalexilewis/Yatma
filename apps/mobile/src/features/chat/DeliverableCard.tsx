@@ -4,7 +4,7 @@ import {
   type ChatDeliverable,
 } from "@yatma/core";
 import { useState } from "react";
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { copyDeliverableBody, shareDeliverableFile } from "./deliverableActions";
 import { parseMessageParts } from "./messageParts";
@@ -19,24 +19,39 @@ export function DeliverableCard(props: { readonly deliverable: ChatDeliverable }
   const [copied, setCopied] = useState(false);
   const [open, setOpen] = useState(false);
 
+  const [failure, setFailure] = useState<string | null>(null);
+
   async function copy() {
+    setFailure(null);
     try {
       await copyDeliverableBody(item.body);
       setCopied(true);
       setTimeout(() => setCopied(false), 1600);
-    } catch (error) {
-      Alert.alert("Could not copy", error instanceof Error ? error.message : "Try again.");
+    } catch {
+      setCopied(false);
+      setFailure("Could not copy. Check clipboard permission and try again.");
     }
   }
 
   async function share() {
     if (item.kind !== "file") return;
+    setFailure(null);
     try {
       await shareDeliverableFile({ filename: item.filename, body: item.body });
-    } catch (error) {
-      Alert.alert("Could not share", error instanceof Error ? error.message : "Copy the text instead.");
+    } catch {
+      setFailure(
+        Platform.OS === "web"
+          ? "Could not download. Use Copy or allow downloads and try again."
+          : "Could not share. Use Copy or try sharing again.",
+      );
     }
   }
+
+  const errorMessage = failure ? (
+    <Text accessibilityRole="alert" style={{ color: theme.colors.danger }}>
+      {failure}
+    </Text>
+  ) : null;
 
   return (
     <View
@@ -65,11 +80,15 @@ export function DeliverableCard(props: { readonly deliverable: ChatDeliverable }
           ? item.body
           : excerptDeliverableBody(item.body, FILE_DELIVERABLE_EXCERPT)}
       </Text>
+      {!open && errorMessage}
       <View style={styles.actions}>
         {item.kind === "file" ? (
           <>
             <Action label="Open" onPress={() => setOpen(true)} primary />
-            <Action label="Share" onPress={() => void share()} />
+            <Action
+              label={Platform.OS === "web" ? "Download" : "Share"}
+              onPress={() => void share()}
+            />
             <Action label={copied ? "Copied" : "Copy"} onPress={() => void copy()} />
           </>
         ) : (
@@ -79,6 +98,7 @@ export function DeliverableCard(props: { readonly deliverable: ChatDeliverable }
       {item.kind === "file" ? (
         <DeliverableReader
           deliverable={item}
+          errorMessage={errorMessage}
           open={open}
           copied={copied}
           onClose={() => setOpen(false)}
@@ -124,6 +144,7 @@ function Action(props: {
 
 function DeliverableReader(props: {
   readonly deliverable: Extract<ChatDeliverable, { kind: "file" }>;
+  readonly errorMessage: React.ReactNode;
   readonly open: boolean;
   readonly copied: boolean;
   readonly onClose: () => void;
@@ -158,8 +179,9 @@ function DeliverableReader(props: {
             <MessagePartView key={`${part.kind}-${part.index}-${index}`} part={part} />
           ))}
         </ScrollView>
+        {props.errorMessage}
         <View style={[styles.actions, { paddingHorizontal: 16, paddingBottom: 24 }]}>
-          <Action label="Share" onPress={props.onShare} />
+          <Action label={Platform.OS === "web" ? "Download" : "Share"} onPress={props.onShare} />
           <Action label={props.copied ? "Copied" : "Copy"} onPress={props.onCopy} primary />
         </View>
       </View>

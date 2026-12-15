@@ -356,8 +356,9 @@ describe("local journal transactions", () => {
     await api.appendEvent(taskEvent(8, "Delete A"));
     await api.selectLocalAccount("delete-b");
     await api.appendEvent(taskEvent(9, "Keep B"));
+    await expect(api.wipeLocalData("delete-a")).rejects.toThrow("Account changed");
     await api.selectLocalAccount("delete-a");
-    await api.wipeLocalData();
+    await api.wipeLocalData("delete-a");
     expect(await api.loadAllEvents()).toHaveLength(0);
     await api.selectLocalAccount("delete-b");
     expect(

@@ -1,13 +1,13 @@
 import type {
+  Actor,
   BatchCommand,
-  BatchId,
   ChatId,
   ChatMessage,
   ChatStreamItem,
   Event,
   FoldedEntities,
 } from "@yatma/core";
-import { assistantMessageId } from "@yatma/core";
+import { assistantMessageId, BatchId } from "@yatma/core";
 
 import { readLocalOpenRouterCredentials } from "../features/settings/localModelSettings";
 import {
@@ -99,13 +99,17 @@ export async function sendLocalDevChatTurn(input: {
   readonly workspace: LocalDevWorkspace;
   readonly executeLocalCommands: (
     commands: readonly BatchCommand[],
-    context?: { readonly batchId?: BatchId },
+    context?: { readonly batchId?: BatchId; readonly actor?: Actor },
   ) => Promise<{ readonly events: readonly Event[]; readonly folded: FoldedEntities } | void>;
   readonly onApplied?: (change: LocalDevWrite) => void;
   readonly handlers: LocalDevChatHandlers;
 }): Promise<void> {
   const credentials = await readLocalOpenRouterCredentials(input.accountId);
   const turnId = `turn_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  const model = credentials?.model ?? "openai/gpt-4o-mini";
+  const actor = { kind: "agent" as const, chatId: input.chatId, model };
+  const batchId = BatchId.make(`local:${turnId}`);
+  const changes: Event[] = [];
   const started: ChatStreamItem = { kind: "started", chatId: input.chatId, turnId };
   input.handlers.onItem(started);
 
@@ -129,7 +133,7 @@ export async function sendLocalDevChatTurn(input: {
   let full = "";
   let usedTool = false;
   for (let round = 0; round < MAX_TOOL_ROUNDS; round += 1) {
-    const message = await requestModel(headers, credentials?.model, messages);
+    const message = await requestModel(headers, model, messages);
     const calls = message.tool_calls ?? [];
     if (calls.length === 0) {
       full = message.content ?? "";
@@ -147,8 +151,12 @@ export async function sendLocalDevChatTurn(input: {
         call.function.name,
         parseToolArguments(call.function.arguments),
         workspace,
-        input.executeLocalCommands,
-        input.onApplied,
+        (commands, context) => input.executeLocalCommands(commands, { ...context, actor }),
+        (change) => {
+          changes.push(...change.events);
+          input.onApplied?.({ ...change, events: [...changes] });
+        },
+        batchId,
       );
       workspace = result.workspace;
       messages.push({ role: "tool", tool_call_id: call.id, content: result.content });
@@ -174,7 +182,7 @@ export async function sendLocalDevChatTurn(input: {
 
 async function requestModel(
   headers: Record<string, string>,
-  model: string | undefined,
+  model: string,
   messages: readonly ModelMessage[],
 ): Promise<ModelMessage> {
   let response: Response;
@@ -183,7 +191,7 @@ async function requestModel(
       method: "POST",
       headers,
       body: JSON.stringify({
-        model: model ?? "openai/gpt-4o-mini",
+        model,
         messages,
         tools: LOCAL_DEV_MODEL_TOOLS,
       }),

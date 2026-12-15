@@ -104,4 +104,28 @@ describe("Skills settings", () => {
     });
     expect(() => SkillId.make(commands[0]!.skillId)).not.toThrow();
   });
+
+  it("retains a rejected draft and prevents duplicate or reserved names", async () => {
+    await act(async () => root.render(createElement(SkillsSettingsPanel)));
+    await act(async () => button("New skill").click());
+    await setField("Short instruction", "Keep this text.");
+    await setField("What it does and when to use it", "Used after work.");
+    for (const [name, message] of [
+      ["create-skill", "reserved"],
+      ["evenings", "already in use"],
+    ] as const) {
+      await setField("evenings", name);
+      await act(async () => button("Save").click());
+      expect(container.textContent).toContain(message);
+    }
+    expect(harness.executeLocalCommands).not.toHaveBeenCalled();
+    harness.executeLocalCommands.mockRejectedValueOnce(new Error("Storage unavailable"));
+    await setField("evenings", "workdays");
+    await act(async () => button("Save").click());
+    expect(container.textContent).toContain("Could not save skill");
+    await act(async () => button("Save").click());
+    expect(harness.executeLocalCommands.mock.calls[1]?.[0]).toMatchObject([
+      { input: { name: "workdays", body: "Keep this text." } },
+    ]);
+  });
 });

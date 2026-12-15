@@ -11,7 +11,7 @@ Yet Another Task Management App: an iOS-first Expo client, a Cloudflare Worker, 
 - **Live task widgets in chat.** Replies embed task blocks with working checkboxes;
   task details open over the conversation and link to the associated project.
 - **Copy and files from chat.** Ask for an email or a report and take it away
-  with Copy, Open, or Share. Images stay out of scope.
+  with Copy, Open, Download or Share. Images stay out of scope.
 - **A playable day.** Arrange today's task stack, load an opening routine, and
   press Play to track work, adapt estimates, and make room for micro breaks.
 
@@ -109,9 +109,11 @@ spoken reply stays short. The usable result is a card under that message.
 - **Copy.** An email, message, or blurb appears as a card with the exact text
   and a Copy action. What is on the card is what lands on the clipboard.
 - **File.** A report or document appears as a card with a `.md` or `.txt`
-  filename, a short excerpt, Open, and Share. Open is a read-only reader using
-  the same quiet markdown treatment as chat. Share writes a temp text file and
-  opens the system share sheet. Where sharing is unavailable, Copy remains.
+  filename and an excerpt. Open shows the full read-only snapshot. Download on
+  web saves the complete UTF-8 file. Share on iOS and Android uses a temporary
+  file and the system share sheet. If either fails, use Copy. For a denied
+  clipboard request, allow access and retry. Compare the last line, accents and
+  line breaks in a separate app. A later revision leaves the old card unchanged.
 - Snapshots belong to that turn. They do not become tasks or handbook pages.
   Images are declined. Mail, Slack, and other integrations can come later.
 
@@ -199,7 +201,7 @@ unlinked triage screen is not the Eisenhower method.
 
 - The phone keeps an append-only event log in `expo-sqlite`. Task management works offline; chat needs a connection.
 - One Cloudflare Worker plus one Durable Object per user (`UserSpace`) owns that user’s log, runs the agent, and schedules curation.
-- Transport is Effect RPC over a hibernating WebSocket. The Worker checks the Clerk token on connect, then forwards to the user’s `UserSpace`.
+- Typed HTTPS endpoints handle journal and turn operations alongside WebSocket RPC and streamed observations. The Worker checks the Clerk token on connect, then forwards to the user’s `UserSpace`.
 
 ## Scheduling and importance
 
@@ -258,3 +260,35 @@ Object. Task and project details offer an image picker for JPEG, PNG, and WebP,
 up to 2 MiB. Uploads require a connected backend and attach only after storage
 succeeds. Reads require the same account's authentication. Built-in covers need
 no cloud storage. See [setup and verification limits](development/cloudflare-images.md).
+
+## Task field guide
+
+In Tasks, use Add task or open a row. Edit the title and description, then leave the field to save. Add todo creates a checklist line within this task. Check it and reopen the task to verify it stayed checked. The task itself stays open. Use the status filter to find completed or deleted tasks and reopen or restore them. Filters and sorting change the catalog view. Select rows before assigning a project in bulk. Clear filters to find an apparently missing row.
+
+Priority expresses importance. An estimate is a starting amount of work. Today's allocation is the current allowance. Enter a valid calendar date and press Save for a deadline. Schedule separately, then defer from Today and confirm the deadline and logged work stayed put. Drag the handle to change the day order. Use More options for a manual break, or add a standalone activity at the bottom. Activities stay out of Tasks. Reopen Today to check the order. If a save fails, check the last committed state before retrying. Older tasks can have empty fields. A broken cover can fall back to a project image or generated tile. See [private image setup](#image-storage-setup).
+
+## Project pages and history
+
+Open Projects, choose a project, then use Overview for properties, bookmarks and archiving. Switch the project list to Archived to find it again. Tasks remain in the global catalog. Context shows the brief, pinned pages and a preview of the bounded model input. Handbook lists existing pages. Connected curation or an agent writing a page supplies the content. A new project can have neither a brief nor pages.
+
+Open an existing page, edit a nonblank title and Markdown, save and reopen. Cancel discards a draft. Correct validation errors or retry a failed write while the draft remains open. Pin a page to include it in context. Restore records a new change from an earlier version. Ask about this opens a draft referencing that page. If it is missing, check the project and sync state before editing.
+
+## Review and Gmail
+
+In Conversation, open Needs review. Reading, dismissing, deferring and choosing Today have different effects. Give a reason and, for Later or Waiting, an optional revisit date. Choose Today explicitly to schedule the linked task or create one from the item. Check Today and the receipt, then use Undo to reverse the decision. If the item changed, review the latest version before choosing again. Stored items are available offline.
+
+In Review settings, choose a local time and timezone for invitations. Disable the invitation to pause it. An invitation alone leaves Today unchanged. For Gmail, connect the same signed-in account, complete the callback, refresh status and import messages. Request additional pages manually. Disconnect stops future imports and keeps prior items. Retry incomplete revocation there. See the [Gmail checks](development/gmail.md).
+
+## Settings and accounts
+
+Theme changes appearance and accent. Reopen Settings to verify persistence. In AI chat, save, replace or remove a personal key. A connected account stores it encrypted on the Worker. Unsigned local development stores a separate key on this device. Use a disposable browser profile for local testing. Removing a key can leave a configured server fallback. Check the displayed source before sending a request. Refresh usage shows the daily token budget for a connected account. Ping sync server checks connectivity. If either fails, check sign-in and connection before retrying.
+
+In Conversation, start dictation and allow microphone access. Review the transcript before sending unless Auto-send after dictate is enabled. A denied request leaves typing available. Check the resulting task before retrying an interrupted command. A connected model turn can change several items. After a reload, Conversation shows the latest saved agent change and its reasons. Use Undo with a reason. One Undo covers the tool writes in that turn. Check the message for fields kept because of a later edit. Older development writes recorded as manual actions do not produce a recovered agent card. After a disconnect, look for the existing reply before submitting again.
+
+In Routines, set an opening for future days or append it to Today. Append the same opening twice and check for one set of entries. Changing the template leaves historical days intact. Configure automatic breaks there too. Enable time reminders requires native notification permission. Web or denial leaves timing usable. A reminder never completes work. Pause, resume and change scenes independently in Focus. Check actual time in Today after leaving Focus.
+
+## Export and deletion
+
+Export JSONL in Settings writes one local journal event per line, including historical content. Check the file by parsing each line and finding a known task event. Treat exports as private even though stored provider credentials are separate. Download on web or share on native. If delivery fails, check file permissions and retry. Exports are snapshots with no automatic restore.
+
+Sign out to leave an account. Delete account requires separate confirmation and a connection. It requests permanent removal of the synced journal, image uploads, stored key and account, including Gmail disconnection. After server success the client clears this account's local store and signs out. A failure may follow partial removal. Reconnect and retry deletion. Check other devices and independently saved exports separately. Only exercise this flow with disposable identities during [release checks](development/feature-verification.md#connected-checks).

@@ -112,6 +112,7 @@ export function TaskTodosEditor(props: {
             <Pressable
               accessibilityRole="checkbox"
               accessibilityLabel={todo.text}
+              aria-checked={todo.done}
               accessibilityState={{ checked: todo.done, disabled: pending || editing !== null }}
               disabled={pending || editing !== null}
               onPress={() =>

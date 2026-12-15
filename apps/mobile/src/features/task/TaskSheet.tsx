@@ -337,7 +337,7 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
             project image, or a generated tile.
           </Text>
         </View>
-        <ImageUploadButton key={taskId} entityId={taskId} onUploaded={async (url) => {
+        <ImageUploadButton key={`image-${taskId}`} entityId={taskId} onUploaded={async (url) => {
           await updateTask({ taskId, imageUrl: url });
           setImageUrl(url);
         }} />
