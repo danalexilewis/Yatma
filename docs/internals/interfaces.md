@@ -149,8 +149,10 @@ actor and device checks at this adapter boundary.
 ## 5. Sync lifecycle and streaming host — T1
 
 Implemented: the contract `syncContract.pushEvents` is served at
-`POST /api/sync/events`; Worker Clerk verification supplies the principal, and
-the route bridges to `UserSpace`'s mutation-backed push. Mobile `sync.push`
+`POST /api/sync/events`. Personal Workers verify the paired device credential
+and select the owner in `YATMA_SETUP`. Legacy deployments use Clerk or isolated
+development authentication. The route bridges to `UserSpace`'s mutation-backed
+push. Mobile `sync.push`
 uses this typed HTTP contract. Live subscription remains on WebSocket.
 Expo/Cloudflare acceptance and two-device acceptance remain outstanding.
 
@@ -308,12 +310,20 @@ reporting what was truncated.
 
 ## 9. Identity and account lifecycle — I1
 
+Hosted clients use Clerk to select a local account. The personal Worker serves
+`pairingContract.proveWorkspace` at `POST /api/pair`. Before sending workspace
+data the client verifies a fresh challenge bound to the Worker origin. The
+Worker accepts short-lived client proofs via HTTPS Bearer or the WebSocket
+subprotocol. The [pairing guide](../development/cloudflare-images.md#trust-and-recovery)
+describes the separate device credential and recovery model.
+
 Target: `SessionLifecycle` owns sign-in/offline selection, account generation,
 sync shutdown, and local cleanup. `AccountService.delete(requestId)` owns the
 full deletion workflow. `UserSpace` now migrates and uses the Worker
 `accountDeletion` SQLite record for pending/completed state and retry metadata,
-preserving it when event data is cleared. A retry repeats the remote Clerk
-delete while the record is pending; completed deletion is idempotent. The
+preserving it when event data is cleared. On legacy deployments the Worker
+retries Clerk deletion while pending. In personal deployments the mobile or web
+client handles Clerk deletion separately after linked Worker cleanup. The
 mutation service and user-space handlers check the lifecycle fence so stale
 mutations, turns, subscriptions, and callbacks are rejected. The mobile API
 still exposes a simple `account.delete` request rather than a status/polling receipt, and

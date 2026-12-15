@@ -27,6 +27,9 @@
       }
     },
     "production": {
+      "environment": "production",
+      "node": "24.24.0",
+      "pnpm": "11.10.0",
       "channel": "production",
       "autoIncrement": true,
       "ios": {
@@ -42,9 +45,7 @@
   },
   "submit": {
     "production": {
-      "ios": {
-        "ascAppId": "REPLACE_WITH_ASC_APP_ID"
-      },
+      "ios": {},
       "android": {
         "track": "internal"
       }

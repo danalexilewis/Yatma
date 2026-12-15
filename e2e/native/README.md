@@ -22,7 +22,7 @@ audio interruption, notification permission, sharing destinations, and reduced
 motion on physical devices when those features are in the candidate build.
 
 
-The [build profiles](../../eas.json) specify internal development and preview
+The [build profiles](../../apps/mobile/eas.json) specify internal development and preview
 distribution. Neither explicitly selects an iOS simulator. Use a compatible
 installed candidate, with the development client already connected to its
 bundle if applicable. Start in the narrow tab layout, outside any dialog.

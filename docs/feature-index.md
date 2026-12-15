@@ -180,7 +180,9 @@ Each Expo route and contract module has a primary owner below. Layout and redire
 
 ### AUTH-001
 
-Sign in, isolate and sign out · [auth.ts](../apps/worker/src/auth.ts) · [Guide](product.md#settings-and-accounts)
+Sign in, isolate and sign out · [auth.ts](../apps/worker/src/auth.ts) · [Pairing](../apps/mobile/src/features/auth/AuthProvider.tsx) · [Guide](development/cloudflare-images.md#connect-your-workspace)
+
+The unit test [keeps the code out of the deployment link and reuses it when pairing is retried](../apps/mobile/src/features/auth/CloudSetup.test.ts) with a mocked client. The web test [cloud setup explains ownership and remains available after choosing local tasks](../e2e/web/cloud-setup.spec.ts) covers local deferral. Neither establishes live Clerk sign-in or deployed Worker access. See the [release checklist](development/app-store-release.md).
 
 F1 · [rejects test-token outside STAGE=dev](../apps/worker/src/auth.test.ts) · [isolates each account database and retains its data when switching](../apps/mobile/src/db/database.test.ts)
 

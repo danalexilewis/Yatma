@@ -42,6 +42,12 @@ pnpm check:specs
   Worker template repository URL. `EXPO_PUBLIC_SYNC_URL` is only for unsigned
   development with a test Worker.
 
+## Store releases
+
+Use the [App Store and Google Play run sheet](docs/development/app-store-release.md)
+for publisher setup, private testing, review, release and recovery. Run EAS from
+`apps/mobile` so it picks up the mobile project and submission profiles.
+
 ## Bring your own storage and key
 
 Yatma hosts the web app and uses Clerk for identity. The same app lets each
