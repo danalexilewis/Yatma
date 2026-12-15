@@ -35,12 +35,14 @@ export function ChoiceMenu(props: {
   const { width, height } = useWindowDimensions();
   const firstChoice = useRef<ComponentRef<typeof View>>(null);
   const trigger = useRef<ComponentRef<typeof View>>(null);
-  const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null);
+  const [anchor, setAnchor] = useState<{ x: number; top: number; y: number } | null>(null);
   const [open, setOpen] = useState(false);
   const compact = width < 700;
+  const below = height - (anchor?.y ?? 0);
+  const above = !compact && anchor && below < 184 && anchor.top > below;
   function openMenu() {
     trigger.current?.measureInWindow((x, y, _width, measuredHeight) => {
-      setAnchor({ x, y: y + measuredHeight });
+      setAnchor({ x, top: y, y: y + measuredHeight });
       setOpen(true);
     });
   }
@@ -109,13 +111,13 @@ export function ChoiceMenu(props: {
             {
               backgroundColor: theme.colors.surface,
               borderColor: theme.colors.line,
-              maxHeight: compact ? height * 0.7 : Math.max(160, height - (anchor?.y ?? 0) - 24),
+              maxHeight: compact ? height * 0.7 : Math.max(0, (above ? anchor.top : below) - 24),
             },
             compact
               ? { left: 12, right: 12, bottom: 24 }
               : {
                   left: Math.max(12, Math.min(anchor?.x ?? 0, width - 292)),
-                  top: (anchor?.y ?? 0) + 4,
+                  ...(above ? { bottom: height - anchor.top + 4 } : { top: (anchor?.y ?? 0) + 4 }),
                   width: 280,
                 },
           ]}
