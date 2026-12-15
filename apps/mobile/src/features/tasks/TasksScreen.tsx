@@ -1,21 +1,22 @@
+import { radius, stroke } from "../../ui/geometry";
 import {
   localCalendarDate,
   selectTaskCatalog,
   type ProjectId,
+  type Task,
   type TaskId,
   type TaskCatalogFilter,
 } from "@yatma/core";
-import { useState } from "react";
-import { FlatList, StyleSheet, Text, TextInput, View } from "react-native";
+import { type ComponentRef, useRef, useState } from "react";
+import { FlatList, Pressable, StyleSheet, Text, TextInput } from "react-native";
 
 import { useAppStore } from "../../state/atoms";
 import { useTheme } from "../../theme/theme";
 import { EmptyState, IconButton, Screen, ScreenHeader } from "../../ui";
 import { useStackPlayer } from "../player/PlayerProvider";
 import { useTaskNavigation } from "../task/useTaskNavigation";
-import { TaskCatalogRow } from "./TaskCatalogRow";
+import { TaskCatalogRow, TaskDraftRow } from "./TaskCatalogRow";
 import { TaskToolbar } from "./TaskToolbar";
-import { stroke } from "../../ui/geometry";
 
 /** Browse and assign tasks independently of project membership or today's commitments. */
 export function TasksScreen(props: {
@@ -33,6 +34,9 @@ export function TasksScreen(props: {
   const [due, setDue] = useState<TaskCatalogFilter["due"]>(props.initialDue ?? "all");
   const [projectId, setProjectId] = useState<ProjectId | null | undefined>(props.projectId);
   const [selected, setSelected] = useState<TaskId[]>([]);
+  const list = useRef<FlatList<Task>>(null);
+  const editor = useRef<ComponentRef<typeof TextInput>>(null);
+  const [appended, setAppended] = useState<TaskId[]>([]);
   const [creating, setCreating] = useState(false);
   const [draft, setDraft] = useState("");
   const [scheduling, setScheduling] = useState<TaskId | null>(null);
@@ -49,6 +53,11 @@ export function TasksScreen(props: {
     projectId: props.projectId ?? projectId,
     today: localCalendarDate(new Date()),
   });
+  // Keep newly entered rows in entry order until the user explicitly sorts again.
+  if (appended.length) {
+    const order = new Map(appended.map((id, index) => [id, index]));
+    tasks.sort((a, b) => (order.get(a.id) ?? -1) - (order.get(b.id) ?? -1));
+  }
   const selectedTasks = selected.filter((id) => folded.tasks.has(id));
   const selectedProjects = new Set(selectedTasks.map((id) => folded.tasks.get(id)?.projectId));
   const selectedProject = selectedProjects.size === 1 ? [...selectedProjects][0] : undefined;
@@ -70,19 +79,26 @@ export function TasksScreen(props: {
       setBusy(false);
     }
   }
+  function cancelCreate() {
+    setCreating(false);
+    setDraft("");
+  }
+  function revealEditor() {
+    list.current?.scrollToEnd({ animated: false });
+  }
   async function create() {
     if (busy || !draft.trim()) return;
     setBusy(true);
     setError(null);
     try {
-      await store.createTask({ title: draft.trim(), projectId: props.projectId ?? null });
-      setDraft("");
-      setCreating(false);
+      const id = await store.createTask({ title: draft.trim(), projectId: projectId ?? null });
+      setAppended((ids) => [...ids, id]);
+      setDraft((value) => (value === draft ? "" : value));
+      editor.current?.focus();
       setQuery("");
       setStatus("open");
       setDue("all");
       setScheduled("all");
-      setProjectId(props.projectId);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not create task.");
     } finally {
@@ -120,7 +136,10 @@ export function TasksScreen(props: {
           setSelected([]);
         }}
         sort={sort}
-        onSort={setSort}
+        onSort={(value) => {
+          setAppended([]);
+          setSort(value);
+        }}
         scheduled={scheduled}
         onScheduled={setScheduled}
         due={due}
@@ -137,43 +156,15 @@ export function TasksScreen(props: {
         onAssign={(id) => void assign(id)}
         selectedProject={selectedProject}
         busy={busy}
-        onCreate={() => setCreating(true)}
       />
       {error ? (
         <Text accessibilityRole="alert" style={{ color: theme.colors.danger, padding: 16 }}>
           {error}
         </Text>
       ) : null}
-      {creating ? (
-        <View style={[styles.row, { marginHorizontal: 16, borderColor: theme.colors.line }]}>
-          <TextInput
-            autoFocus
-            accessibilityLabel="New task title"
-            value={draft}
-            onChangeText={setDraft}
-            placeholder={props.projectId ? "Task name" : "Task name — project optional"}
-            placeholderTextColor={theme.colors.muted}
-            style={{ flex: 1, minHeight: 44, color: theme.colors.ink }}
-            onSubmitEditing={() => void create()}
-          />
-          <IconButton
-            name="checkmark-outline"
-            accessibilityLabel="Create task"
-            disabled={busy || !draft.trim()}
-            onPress={() => void create()}
-          />
-          <IconButton
-            name="close-outline"
-            accessibilityLabel="Cancel new task"
-            disabled={busy}
-            onPress={() => {
-              setCreating(false);
-              setDraft("");
-            }}
-          />
-        </View>
-      ) : null}
       <FlatList
+        ref={list}
+        onContentSizeChange={creating ? revealEditor : undefined}
         data={tasks}
         keyExtractor={(task) => task.id}
         keyboardShouldPersistTaps="handled"
@@ -191,6 +182,58 @@ export function TasksScreen(props: {
           />
         )}
         ListEmptyComponent={<EmptyState message="No tasks match this view." />}
+        ListFooterComponent={
+          creating ? (
+            <TaskDraftRow>
+              <TextInput
+                ref={editor}
+                autoFocus
+                submitBehavior="submit"
+                blurOnSubmit={false}
+                onFocus={revealEditor}
+                accessibilityLabel="New task title"
+                value={draft}
+                onChangeText={setDraft}
+                placeholder="Task name"
+                placeholderTextColor={theme.colors.muted}
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  minHeight: 44,
+                  paddingHorizontal: 0,
+                  color: theme.colors.ink,
+                  fontSize: theme.type.row,
+                  fontWeight: "500",
+                }}
+                onSubmitEditing={() => void create()}
+                onKeyPress={(event) => {
+                  if (event.nativeEvent.key === "Escape") cancelCreate();
+                }}
+              />
+              <IconButton
+                name="checkmark-outline"
+                accessibilityLabel="Create task"
+                disabled={busy || !draft.trim()}
+                onPress={() => void create()}
+              />
+              <IconButton
+                name="close-outline"
+                accessibilityLabel="Cancel new task"
+                disabled={busy}
+                onPress={cancelCreate}
+              />
+            </TaskDraftRow>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Add task"
+              onPress={() => setCreating(true)}
+              style={[styles.addTask, { borderColor: theme.colors.line }]}
+            >
+              <Text style={{ color: theme.colors.muted, fontSize: 14 }}>+ task</Text>
+            </Pressable>
+          )
+        }
       />
     </Screen>
   );
@@ -198,10 +241,13 @@ export function TasksScreen(props: {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingBottom: 40, width: "100%", alignSelf: "center" },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    borderBottomWidth: stroke.divider,
+  addTask: {
+    marginTop: 8,
+    borderStyle: "dashed",
+    borderWidth: stroke.outline,
+    borderRadius: radius.card,
+    minHeight: 44,
+    justifyContent: "center",
+    paddingHorizontal: 12,
   },
 });

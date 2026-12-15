@@ -1,10 +1,10 @@
+import { radius, stroke } from "../../ui/geometry";
 import { classifyRefPlacement, extractRefs, type EntityRef } from '@yatma/core';
 import { Link } from 'expo-router';
 import { type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { parseMessageParts, type MessagePart } from './messageParts';
-import { TaskCover } from '../task/TaskCover';
 import { TaskMetadata } from '../task/TaskMetadata';
 import { TaskStatusCircle } from '../task/TaskStatusCircle';
 import { useTaskInteraction } from '../task/useTaskInteraction';
@@ -12,7 +12,6 @@ import { useTaskNavigation } from '../task/useTaskNavigation';
 import { useFoldedState } from '../../state/atoms';
 import { selectPage } from '../../state/selectors';
 import { useTheme } from '../../theme/theme';
-import { radius, stroke } from "../../ui/geometry";
 
 export type RefKind = EntityRef['kind'];
 export type ParsedRef = {
@@ -124,7 +123,6 @@ export function TaskBlock(props: {
 	readonly prefix?: string;
 }) {
 	const theme = useTheme();
-	const folded = useFoldedState();
 	const navigation = useTaskNavigation();
 	const interaction = useTaskInteraction(props.taskId);
 	const task = interaction.task;
@@ -139,7 +137,7 @@ export function TaskBlock(props: {
 		}
 	}
 	return (
-		<View style={styles.taskContainer}>
+		<View style={[styles.taskContainer, { borderColor: theme.colors.line, backgroundColor: theme.colors.surface }]}>
 			<View style={styles.taskRow}>
 				{props.prefix?.trim() ? (
 					<Text style={{ color: theme.colors.muted, paddingTop: 12 }}>
@@ -147,17 +145,6 @@ export function TaskBlock(props: {
 					</Text>
 				) : null}
 				<TaskStatusCircle taskId={props.taskId} fallbackLabel={props.label} />
-				{task ? (
-					<TaskCover
-						task={task}
-						project={
-							task.projectId
-								? folded.projects.get(task.projectId)
-								: undefined
-						}
-						size={36}
-					/>
-				) : null}
 				<Pressable
 					accessibilityRole='link'
 					accessibilityLabel={`Open task: ${task?.title ?? props.label}`}
@@ -185,7 +172,17 @@ export function TaskBlock(props: {
 							{!task ? 'Task unavailable' : 'Deleted task'}
 						</Text>
 					) : (
-						<TaskMetadata task={task} />
+						<>
+							<TaskMetadata task={task} />
+							<Text style={{ color: theme.colors.muted, fontSize: theme.type.meta, marginTop: 3 }}>
+								{[
+									task.taskCode ?? task.id,
+									completed ? 'Completed' : task.status === 'in_progress' ? 'In progress' : 'To do',
+									task.priority && `${task.priority} priority`,
+									task.dueDate && `Due ${task.dueDate}`
+								].filter(Boolean).join(' · ')}
+							</Text>
+						</>
 					)}
 				</Pressable>
 			</View>
@@ -503,7 +500,15 @@ const styles = StyleSheet.create({
 	},
 	listCopy: { flex: 1, minWidth: 0, maxWidth: '100%' },
 	quote: { borderLeftWidth: stroke.emphasis, paddingLeft: 12, width: '100%' },
-	taskContainer: { width: '100%', paddingVertical: 4 },
+	taskContainer: {
+		width: '100%',
+		maxWidth: 480,
+		marginVertical: 4,
+		paddingVertical: 6,
+		paddingRight: 12,
+		borderWidth: stroke.outline,
+		borderRadius: radius.card
+	},
 	taskRow: {
 		flexDirection: 'row',
 		alignItems: 'flex-start',

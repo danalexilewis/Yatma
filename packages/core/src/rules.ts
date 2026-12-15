@@ -403,6 +403,7 @@ export function planProjectUpdate(
     title?: string;
     color?: string | null;
     description?: string;
+    taskPrefix?: string;
     targetDate?: string | null;
     bookmarks?: Project["bookmarks"];
     imageUrl?: string | null;
@@ -415,6 +416,8 @@ export function planProjectUpdate(
   }
   if (input.description !== undefined && input.description !== (current.description ?? ""))
     set.description = input.description;
+  if (input.taskPrefix !== undefined && input.taskPrefix !== current.taskPrefix)
+    set.taskPrefix = input.taskPrefix;
   if (input.targetDate !== undefined && input.targetDate !== (current.targetDate ?? null))
     set.targetDate = input.targetDate;
   if (
@@ -433,6 +436,7 @@ export function planProjectUpdate(
     color: set.color !== undefined ? set.color : current.color,
     imageUrl: set.imageUrl !== undefined ? set.imageUrl : (current.imageUrl ?? null),
     description: set.description ?? current.description ?? "",
+    taskPrefix: set.taskPrefix ?? current.taskPrefix,
     targetDate: set.targetDate !== undefined ? set.targetDate : (current.targetDate ?? null),
     bookmarks: set.bookmarks ?? current.bookmarks ?? [],
     archivedAt:

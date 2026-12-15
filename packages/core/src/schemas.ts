@@ -184,7 +184,10 @@ export const TaskTodo = Schema.Struct({
 export type TaskTodo = typeof TaskTodo.Type;
 export const TaskTodos = Schema.Array(TaskTodo).check(Schema.isMaxLength(200));
 
+export const TaskPrefix = Schema.String.check(Schema.isPattern(/^[A-Z]{3}$/));
+
 export const Task = Schema.Struct({
+  taskCode: Schema.optional(Schema.String),
   id: TaskId,
   projectId: Schema.NullOr(ProjectId),
   title: Title,
@@ -214,6 +217,7 @@ export const Task = Schema.Struct({
 export type Task = typeof Task.Type;
 
 export const Project = Schema.Struct({
+  taskPrefix: Schema.optional(TaskPrefix),
   id: ProjectId,
   title: Title,
   color: Schema.NullOr(Schema.String),
@@ -313,6 +317,7 @@ export const ProjectCreateInput = Schema.Struct({
 export type ProjectCreateInput = typeof ProjectCreateInput.Type;
 
 export const ProjectUpdateInput = Schema.Struct({
+  taskPrefix: Schema.optional(TaskPrefix),
   projectId: ProjectId,
   title: Schema.optional(Title),
   color: Schema.optional(Schema.NullOr(Schema.String)),
@@ -346,6 +351,7 @@ export const TaskUpdatedFields = Schema.Struct({
 export type TaskUpdatedFields = typeof TaskUpdatedFields.Type;
 
 export const ProjectUpdatedFields = Schema.Struct({
+  taskPrefix: Schema.optional(TaskPrefix),
   title: Schema.optional(Title),
   color: Schema.optional(Schema.NullOr(Schema.String)),
   description: Schema.optional(Notes),
