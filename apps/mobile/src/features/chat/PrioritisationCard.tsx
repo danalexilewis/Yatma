@@ -1,5 +1,4 @@
 import {
-  formatClosedSummary,
   methodDef,
   type ClosedPrioritisationSession,
   type PrioritisationSession,
@@ -10,6 +9,7 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-na
 
 import { useAppStore } from "../../state/atoms";
 import { approveAndStartPrioritisation } from "../../application/prioritisationSession";
+import { ActivityReceipt } from "./ActivityReceipt";
 import { ActivityHeading } from "./ActivityHeading";
 import { useTheme } from "../../theme/theme";
 import { TaskCover } from "../task/TaskCover";
@@ -29,6 +29,7 @@ export { type PrioritisationActivity } from "./PrioritisationBoards";
 export function PrioritisationCard(props: {
   readonly session: PrioritisationSession;
   readonly messageId: string;
+  readonly at?: string;
   readonly busy?: boolean;
   readonly paneHeight?: number;
   readonly activity?: PrioritisationActivity;
@@ -41,7 +42,7 @@ export function PrioritisationCard(props: {
   const fill = prioritisationFillsPane(props.activity?.paneWidth ?? width);
   const compactMinHeight = fill ? compactCardMinHeight(props.paneHeight ?? 0) : undefined;
   const session = props.session;
-  if (session.status === "closed") return <ClosedReceipt session={session} />;
+  if (session.status === "closed") return <ClosedReceipt at={props.at} session={session} />;
   if (session.status === "needs_approval") {
     return (
       <View
@@ -159,36 +160,62 @@ function ReadOnlyOpen(props: {
   );
 }
 
-function ClosedReceipt(props: { readonly session: ClosedPrioritisationSession }) {
+function ClosedReceipt(props: {
+  readonly session: ClosedPrioritisationSession;
+  readonly at?: string;
+}) {
   const theme = useTheme();
-  const [expanded, setExpanded] = useState(false);
-  const method = methodDef(props.session.method);
-  const items = props.session.items ?? [];
-  const summary = formatClosedSummary(props.session).replace(`${method.title} · `, "");
+  const { session } = props;
+  const method = methodDef(session.method);
+  const items = session.items ?? [];
+  const ranked = method.field === "position";
+  function bucket(value: string | null) {
+    return (
+      method.buckets?.find((entry) => entry.id === value)?.short ??
+      (method.field === "quadrant" ? "Unsorted" : "None")
+    );
+  }
+  const hasRanks =
+    ranked && items.length > 0 && items.every((item) => item.beforeRank !== undefined);
+  const changed = session.changed;
+  const metrics: [string, number][] = [];
+  if (items.length) metrics.push(["Tasks", items.length]);
+  metrics.push([ranked ? "Reordered" : "Changed", changed]);
+  if (hasRanks) {
+    metrics.push(
+      ["Moved up", items.filter((item, index) => item.beforeRank! > index + 1).length],
+      ["Moved down", items.filter((item, index) => item.beforeRank! < index + 1).length],
+    );
+  } else if (!ranked && items.length) {
+    const assigned = items.filter((item) => item.value !== null).length;
+    metrics.push(
+      [
+        session.method === "importance" ? "High priority" : "Do",
+        items.filter((item) => item.value === (session.method === "importance" ? "high" : "do"))
+          .length,
+      ],
+      [bucket(null), items.length - assigned],
+    );
+  } else if (!items.length) {
+    for (const row of session.counts ?? []) metrics.push([bucket(row.bucket), row.count]);
+  }
   return (
-    <View
-      style={[
-        styles.card,
-        { borderColor: theme.colors.line, backgroundColor: theme.colors.surface },
-      ]}
-    >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${expanded ? "Hide" : "Show"} ${method.title} snapshot`}
-        accessibilityState={{ expanded }}
-        onPress={() => setExpanded(!expanded)}
-        style={styles.disclosure}
-      >
-        <Text style={{ color: theme.colors.ink, fontWeight: "700", fontSize: theme.type.row }}>
-          {expanded ? "▾" : "▸"} {method.title}
-        </Text>
-        <Text style={{ color: theme.colors.muted, flex: 1 }}>{summary}</Text>
-      </Pressable>
-      {expanded ? (
-        <View style={styles.snapshotList}>
-          {items.length ? (
-            items.map((item, index) => (
-              <View key={item.id} style={styles.snapshotTask}>
+    <ActivityReceipt at={props.at} title={method.title} metrics={metrics}>
+      {items.length
+        ? items.map((item, index) => {
+            const after = ranked ? `#${index + 1}` : bucket(item.value);
+            const before = ranked
+              ? item.beforeRank
+                ? `#${item.beforeRank}`
+                : undefined
+              : item.beforeValue === undefined
+                ? undefined
+                : bucket(item.beforeValue);
+            return (
+              <View
+                key={item.id}
+                style={[styles.snapshotTask, { borderTopColor: theme.colors.line }]}
+              >
                 <TaskCover
                   task={{
                     id: item.id,
@@ -199,31 +226,31 @@ function ClosedReceipt(props: { readonly session: ClosedPrioritisationSession })
                   project={{ imageUrl: item.projectImageUrl }}
                   size={30}
                 />
-                <Text style={{ color: theme.colors.ink, flex: 1 }}>
-                  {method.field === "position" ? `${index + 1}. ` : ""}
-                  {item.title}
-                </Text>
-                {method.field !== "position" ? (
-                  <Text style={{ color: theme.colors.muted }}>
-                    {method.buckets?.find((b) => b.id === item.value)?.short ??
-                      (method.field === "quadrant" ? "Unsorted" : "None")}
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text style={{ color: theme.colors.ink }}>{item.title}</Text>
+                  <Text
+                    style={{
+                      color: before && before !== after ? theme.colors.pine : theme.colors.muted,
+                    }}
+                  >
+                    {before === undefined
+                      ? after
+                      : before === after
+                        ? `${after} · Unchanged`
+                        : `${before} → ${after}`}
                   </Text>
-                ) : null}
+                </View>
               </View>
-            ))
-          ) : (
-            <Text style={{ color: theme.colors.muted }}>No saved task snapshot.</Text>
-          )}
-        </View>
-      ) : null}
-    </View>
+            );
+          })
+        : null}
+    </ActivityReceipt>
   );
 }
 
 const styles = StyleSheet.create({
   card: { paddingVertical: 12, gap: 8 },
   board: { gap: 8 },
-  disclosure: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 10 },
   approve: {
     minHeight: 48,
     borderRadius: radius.control,
@@ -231,6 +258,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 12,
   },
-  snapshotList: { gap: 4, paddingTop: 6 },
-  snapshotTask: { minHeight: 40, flexDirection: "row", alignItems: "center", gap: 8 },
+  snapshotTask: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingVertical: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
 });

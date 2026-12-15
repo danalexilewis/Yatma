@@ -44,7 +44,11 @@ export function TaskThread(props: {
   const rows = presentTaskLists(timeline.rows, {
     latestKey: timeline.latestTaskListKey,
     expandedKeys: expandedLists,
-  }).filter((row) => row.entry.message.id !== active?.messageId);
+  }).filter((row, index, all) => {
+    if (row.entry.message.id === active?.messageId) return false;
+    const next = all[index + 1];
+    return !(row.kind === "heading" && next && sameMessage(row, next) && isReceipt(next));
+  });
   const scroll = useRef<FlatList<PresentedTimelineRow>>(null);
   const timelineRef = useRef(timeline);
   timelineRef.current = timeline;
@@ -178,9 +182,7 @@ export function TaskThread(props: {
   useEffect(() => {
     const key = pendingFocus.current;
     if (!key) return;
-    const index = rows.findIndex(
-      (row) => row.kind === "heading" && threadMessageKey(row.entry) === key,
-    );
+    const index = rows.findIndex((row) => threadMessageKey(row.entry) === key);
     if (index < 0) return;
     pendingFocus.current = null;
     positioned.current = true;
@@ -226,11 +228,7 @@ export function TaskThread(props: {
     const last = !sameMessage(item, rows[index + 1]);
     return (
       <View
-        nativeID={
-          item.kind === "heading"
-            ? threadRowId(item.entry.chatId, item.entry.message.id)
-            : undefined
-        }
+        nativeID={first ? threadRowId(item.entry.chatId, item.entry.message.id) : undefined}
         {...(Platform.OS === "web" && active ? { inert: true } : {})}
         pointerEvents={active ? "none" : "auto"}
         accessibilityElementsHidden={!!active}
@@ -241,9 +239,9 @@ export function TaskThread(props: {
           style={[
             styles.message,
             {
-              marginTop: first && index > 0 ? 16 : 0,
-              paddingTop: first ? 4 : 0,
-              paddingBottom: last ? 8 : 2,
+              marginTop: first && index > 0 ? (isReceipt(item) ? 6 : 16) : 0,
+              paddingTop: first && !isReceipt(item) ? 4 : 0,
+              paddingBottom: isReceipt(item) ? 0 : last ? 8 : 2,
               borderTopLeftRadius: first ? radius.card : 0,
               borderTopRightRadius: first ? radius.card : 0,
               borderBottomLeftRadius: last ? radius.card : 0,
@@ -261,13 +259,12 @@ export function TaskThread(props: {
             <Text
               style={{
                 color: theme.colors.muted,
-                fontSize: 12,
+                fontSize: 11,
                 paddingTop: 2,
                 paddingBottom: 4,
               }}
             >
-              {user ? "You" : item.entry.message.role === "assistant" ? "Yatma" : "Note"}
-              {" · "}
+              {user ? "You · " : item.entry.message.role === "assistant" ? "Yatma · " : ""}
               {new Date(item.entry.message.at).toLocaleString([], {
                 day: "numeric",
                 month: "short",
@@ -316,11 +313,12 @@ export function TaskThread(props: {
               onToggle={() => toggleTaskList(threadMessageKey(item.entry))}
             />
           ) : item.kind === "reviewReceipt" ? (
-            <ReviewReceipt text={item.entry.message.text} />
+            <ReviewReceipt at={item.entry.message.at} text={item.entry.message.text} />
           ) : item.kind === "deliverable" ? (
             <DeliverableCard deliverable={item.deliverable} />
           ) : item.kind === "prioritise" ? (
             <PrioritisationCard
+              at={item.entry.message.at}
               session={item.session}
               messageId={item.entry.message.id}
               busy={props.busy}
@@ -455,6 +453,12 @@ export function TaskThread(props: {
 function sameMessage(left?: PresentedTimelineRow, right?: PresentedTimelineRow) {
   if (!left || !right) return false;
   return threadMessageKey(left.entry) === threadMessageKey(right.entry);
+}
+
+function isReceipt(row: PresentedTimelineRow) {
+  return (
+    row.kind === "reviewReceipt" || (row.kind === "prioritise" && row.session.status === "closed")
+  );
 }
 
 function threadRowId(chatId: string, messageId: string) {
