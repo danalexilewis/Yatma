@@ -1,3 +1,15 @@
+---
+type: plan
+id: plans-daily-stack-player
+title: "Daily stack and task player"
+status: mixed
+summary: "Daily queue, timing, breaks, and media scene design with local results and open native checks."
+tags:
+  - yatma
+  - daily-stack
+  - player
+---
+
 # Daily stack and task player
 
 Planning date: 2026-11-10. Status: implemented locally; local tests and browser

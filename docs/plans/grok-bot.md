@@ -1,3 +1,15 @@
+---
+type: plan
+id: plans-grok-bot
+title: Delegate a Yatma task to Grok Bot
+status: mixed
+summary: Scoped Grok Bot handoff design with desktop webhook evidence and pending native acceptance.
+tags:
+  - yatma
+  - grok-bot
+  - hosted-agents
+---
+
 # Delegate a Yatma task to Grok Bot
 
 Planned 2026-12-15 · Desktop webhook smoke test passed · Native verification pending

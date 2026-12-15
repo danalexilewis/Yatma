@@ -1,3 +1,15 @@
+---
+type: plan
+id: plans-sqlite-agent-runs
+title: "SQLite for long-running agent work"
+status: mixed
+summary: "Native SQLite run recovery and receipt reconciliation design with desktop reference evidence."
+tags:
+  - yatma
+  - sqlite
+  - agent-runs
+---
+
 # SQLite for long-running agent work
 
 Planned 2026-12-15 · Proposed

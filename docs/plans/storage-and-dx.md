@@ -1,3 +1,15 @@
+---
+type: plan
+id: plans-storage-and-dx
+title: "Storage and development startup"
+status: historical
+summary: "Historical SQLite bridge and startup investigation, superseded by transactional Markdown."
+tags:
+  - yatma
+  - sqlite
+  - web
+---
+
 # Storage and development startup
 
 Historical plan. The [Markdown cutover](transactional-markdown.md) retired the local SQLite bridge.

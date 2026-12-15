@@ -1,3 +1,15 @@
+---
+type: plan
+id: plans-feature-improvements
+title: "Yatma feature improvements and acceptance"
+status: mixed
+summary: "Prioritized acceptance work and execution evidence for gaps in the feature index."
+tags:
+  - yatma
+  - features
+  - testing
+---
+
 # Yatma feature improvements and acceptance
 
 Planned 2026-12-15 against `11b9382e838b86c3f17861e4fb3ae8f723f62409`. See the [execution ledger](#execution-ledger) for current results. Use alongside the [feature index](../feature-index.md), [audit rubric](feature-audit.md), [interface register](../internals/interfaces.md) and [private-alpha release gates](private-alpha.md#integrated-acceptance-scenario).

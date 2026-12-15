@@ -1,3 +1,15 @@
+---
+type: plan
+id: plans-feature-audit
+title: "Yatma feature audit plan"
+status: evidence
+summary: "Scoring rubric and method used to produce the feature evidence index."
+tags:
+  - yatma
+  - features
+  - testing
+---
+
 # Yatma feature audit plan
 
 2026-12-15 · Initial audit completed · See the [scored index](../feature-index.md) and [execution ledger](feature-improvements.md#execution-ledger)

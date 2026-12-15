@@ -1,3 +1,15 @@
+---
+type: product
+id: product
+title: "Yatma — product"
+status: mixed
+summary: "Product workflows, design targets, and walkthroughs for Tasks, Conversation, Today, and settings."
+tags:
+  - yatma
+  - product
+  - workflows
+---
+
 # Yatma — product
 
 Yet Another Task Management App: an iOS-first Expo client, a Cloudflare Worker, and a shared `core` package.

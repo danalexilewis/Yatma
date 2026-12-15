@@ -1,3 +1,15 @@
+---
+type: plan
+id: plans-thread-task-widgets
+title: "Task widgets in the conversation"
+status: mixed
+summary: "Live task controls, paging, and offline capture with local evidence and native gates."
+tags:
+  - yatma
+  - conversation
+  - task-widgets
+---
+
 # Task widgets in the conversation
 
 Planning date: 2026-11-10. Status: implemented locally; browser and focused-test

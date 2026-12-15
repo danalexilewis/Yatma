@@ -1,3 +1,15 @@
+---
+type: guide
+id: development-app-store-release
+title: "Yatma store release run sheet"
+status: reference
+summary: "Run sheet for signed builds, store submissions, and release checks."
+tags:
+  - yatma
+  - release
+  - native
+---
+
 # Yatma store release run sheet
 
 Use one copy per release. The release owner fills in the record and checks each

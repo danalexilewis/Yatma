@@ -1,3 +1,15 @@
+---
+type: reference
+id: task-data
+title: "Task data for tool builders"
+status: current
+summary: "Task file contract, linked-folder behavior, validation example, and JSONL export for tool builders."
+tags:
+  - yatma
+  - markdown
+  - tasks
+---
+
 # Task data for tool builders
 
 A task has a stable identity, a current state and a history of changes. If you're

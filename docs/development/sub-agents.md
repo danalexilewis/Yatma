@@ -1,3 +1,15 @@
+---
+type: guide
+id: development-sub-agents
+title: "Sub-agent setup"
+status: current
+summary: "Assign file ownership, coordinate shared interfaces, and report verification evidence across agents."
+tags:
+  - yatma
+  - delegation
+  - coordination
+---
+
 # Sub-agent setup
 
 Use this workflow for the [private-alpha plan](../plans/private-alpha.md). Read the

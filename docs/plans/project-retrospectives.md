@@ -1,3 +1,15 @@
+---
+type: plan
+id: plans-project-retrospectives
+title: "Project README and retrospective Context"
+status: proposed
+summary: "Proposes project README and retrospective Context documents and an explicit apply step."
+tags:
+  - yatma
+  - projects
+  - context
+---
+
 # Project README and retrospective Context
 
 2026-12-15 · Proposed implementation plan

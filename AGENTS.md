@@ -27,6 +27,8 @@
 
 ## Delivery and parallel agents
 
+- Start at [the documentation index](docs/README.md) for architecture, source entry points, and verification evidence.
+
 - Active delivery plan: `docs/plans/private-alpha.md`. Key interfaces: `docs/internals/interfaces.md`.
 - Before delegation, follow `docs/development/sub-agents.md` and assign explicit file ownership.
 - Root manifests, lockfile, package exports, shared contract changes, and composition-file leases are coordinator-owned.

@@ -1,3 +1,15 @@
+---
+type: plan
+id: plans-next-build
+title: "Yatma next build: conversation and a day ready to play"
+status: mixed
+summary: "Delivery ledger for Conversation, the daily stack, and task-player refinements."
+tags:
+  - yatma
+  - conversation
+  - daily-stack
+---
+
 # Yatma next build: conversation and a day ready to play
 
 Conversation review follow-on (2026-11-11): see [conversation prioritisation](conversation-prioritisation.md) for implementation status, Gmail setup, and remaining acceptance.

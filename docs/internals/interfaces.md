@@ -1,4 +1,19 @@
+---
+type: reference
+id: internals-interfaces
+title: "Application interface register"
+status: mixed
+summary: "Register of application contracts, adapters, and evidence. Check section status and the current architecture before using older transport descriptions."
+tags:
+  - yatma
+  - contracts
+  - interfaces
+---
+
 # Application interface register
+
+For the current local runtime and storage boundaries, start with
+[Architecture](architecture.md) and the [local tasks cutover](../plans/local-tasks-durable-agents.md).
 
 Status: mixed implementation and target register for the
 [private-alpha plan](../plans/private-alpha.md). Read each section's status

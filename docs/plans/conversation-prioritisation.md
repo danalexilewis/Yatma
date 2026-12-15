@@ -1,3 +1,15 @@
+---
+type: plan
+id: plans-conversation-prioritisation
+title: "Conversation-led daily prioritisation"
+status: mixed
+summary: "Daily commitment and Gmail intake through Conversation with local evidence and open connected checks."
+tags:
+  - yatma
+  - conversation
+  - review
+---
+
 # Conversation-led daily prioritisation
 
 Planning date: 2026-11-11. Status: local implementation delivered; external acceptance and one unrelated suite failure remain.

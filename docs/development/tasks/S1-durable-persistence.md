@@ -1,3 +1,15 @@
+---
+type: work-item
+id: development-tasks-s1-durable-persistence
+title: "S1 — Atomic durable journal"
+status: historical
+summary: "Original Worker persistence brief for atomic Durable Object journal updates."
+tags:
+  - yatma
+  - worker
+  - sqlite
+---
+
 # S1 — Atomic durable journal
 
 Status: ready for assignment; planner consumers depend on the coordinator-agreed
