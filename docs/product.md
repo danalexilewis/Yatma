@@ -137,11 +137,13 @@ spoken reply stays short. The usable result is a card under that message.
 
 ## Home and morning review
 
-Yatma opens to Home, where today's scheduled tasks appear in their working order.
-Select the Yatma mark or Home tab to return. **Open Today** opens the daily stack
-and player.
+Yatma opens to **Today**. Select the Yatma mark or the first navigation item
+to return to your tasks, activities and breaks. **Templates** adds missing
+items from a routine without changing your default opening routine.
+Use **Insert break** to add a break directly.
 
-**Settings → Morning review** controls the automatic prompt. The default is
+Select **Morning review** on Today to plan tasks and see suggestions.
+**Settings → Morning review** controls the prompt on the review screen. The default is
 8:00 a.m. in the device's timezone. Completing a review hides the prompt for
 that date on this workspace copy. You can reopen the review at any time.
 
@@ -212,7 +214,7 @@ tap the title to see the full set of controls. Drag the handle to reorder.
 | Row | Swipe right | Swipe left |
 | --- | --- | --- |
 | Suggested for today | Done, Cancel | Tomorrow, Next week |
-| Today's tasks on Home | Move up, Move down | Suggest |
+| Today's tasks in morning review | Move up, Move down | Suggest |
 | Open task in Tasks | Today or Off today | Tomorrow, Next week |
 | Today stack | Play or Pause, plus Finish for the current item or Open details for another | Later, Tomorrow |
 
