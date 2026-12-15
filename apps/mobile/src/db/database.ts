@@ -14,6 +14,7 @@ import { editableFiles, mirrorTasks } from "./taskFolder";
 import { selectOutboxEvents } from "./outbox";
 import { getDatabaseRuntime } from "./runtime";
 import { withBrowserLock, notifyDatabaseChanged } from "./webCoordination";
+import { agentJournalPath, decodeAgentJournal, stageAgentJournalRecord, type AgentJournalInput } from "./agentJournal";
 
 const runtime = getDatabaseRuntime();
 const statePath = ".yatma/state.json";
@@ -75,6 +76,34 @@ async function accountDatabaseName(accountId: string | null) {
     : "personal";
 }
 
+async function checkAgentWorkspace(name: string, expectedAccountId?: string | null) {
+  const expectedName = expectedAccountId === undefined ? name : await accountDatabaseName(expectedAccountId);
+  if (name !== expectedName || name !== runtime.activeDatabaseName)
+    throw Error("Account changed before agent journal access.");
+}
+
+/** Recover the workspace transaction before reading committed agent records. */
+export async function readAgentJournal(expectedAccountId?: string | null) {
+  return withLocalWriteLock(async (name) => {
+    await checkAgentWorkspace(name, expectedAccountId);
+    const files = await readWorkspace(name);
+    await checkAgentWorkspace(name, expectedAccountId);
+    return decodeAgentJournal(files[agentJournalPath]);
+  });
+}
+
+/** Persist an agent record before publishing its ordinal or starting dependent work. */
+export async function appendAgentJournalRecord(input: AgentJournalInput, expectedAccountId?: string | null) {
+  return withLocalWriteLock(async (name) => {
+    await checkAgentWorkspace(name, expectedAccountId);
+    const files = await readWorkspace(name);
+    const staged = stageAgentJournalRecord(files[agentJournalPath], input);
+    await checkAgentWorkspace(name, expectedAccountId);
+    if (staged.added) await commitWorkspace(name, files, { ...files, [agentJournalPath]: staged.text });
+    return staged.record;
+  });
+}
+
 function createDeviceId(): string {
   const alphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
   let out = "dev_";
@@ -125,10 +154,16 @@ function merge(history: readonly Event[], changes: readonly Event[]) {
 }
 
 // Every caller enters through the same account-scoped snapshot and recovery boundary.
-async function workspace(change?: (history: History, name: string) => void | Promise<void>) {
+async function workspace(
+  change?: (history: History, name: string) => void | Promise<void>,
+  agent?: { readonly input: AgentJournalInput; readonly accountId: string | null },
+) {
   return withLocalWriteLock(async (name) => {
+    if (agent) await checkAgentWorkspace(name, agent.accountId);
     const files = await readWorkspace(name);
     const history = readHistory(files[statePath]);
+    const stagedAgent = agent && stageAgentJournalRecord(files[agentJournalPath], agent.input);
+    if (stagedAgent && !stagedAgent.added) throw Error("Agent journal record already committed.");
     const baseline = foldEvents(history.events);
     const deviceId = (history.meta.deviceId ??= createDeviceId());
     await change?.(history, name);
@@ -139,10 +174,12 @@ async function workspace(change?: (history: History, name: string) => void | Pro
     const next = renderDocuments(input, folded, baseline);
     mirrorTasks(next);
     next[statePath] = JSON.stringify({ version: 1, events: folded.events, meta: history.meta });
+    if (stagedAgent) next[agentJournalPath] = stagedAgent.text;
     if (
       Object.keys(next).length !== Object.keys(files).length ||
       Object.keys(next).some((path) => files[path] !== next[path])
     ) {
+      if (agent) await checkAgentWorkspace(name, agent.accountId);
       await commitWorkspace(name, files, next);
       notifyDatabaseChanged(name);
     }
@@ -187,6 +224,17 @@ export async function exportEventsJsonl() {
 
 export async function commitLocalBatch(events: readonly Event[]) {
   return mergeRemoteBatch(events);
+}
+
+/** Commit the agent receipt and its local batch under one recovery decision. */
+export async function commitLocalAgentBatch(
+  events: readonly Event[],
+  input: AgentJournalInput,
+  accountId: string | null,
+) {
+  return (await workspace((history) => {
+    history.events = merge(history.events, events).events;
+  }, { input, accountId })).folded;
 }
 export async function appendEvent(event: Event) {
   await commitLocalBatch([event]);
