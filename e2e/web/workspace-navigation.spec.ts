@@ -13,7 +13,7 @@ test("mobile navigation gives all four tabs equal space and keeps More routes re
   await page.evaluate(() => document.fonts.ready);
   for (const width of [320, 390, 430, 744]) {
     await page.setViewportSize({ width, height: 844 });
-    const labels = ["Today", width < 480 ? "Chat" : "Conversation", "Tasks", "More"];
+    const labels = ["Today", "Cogsworth", "Tasks", "More"];
     await expect(tabs.nth(1)).toContainText(labels[1]!);
     await expect(bar).toHaveCSS("width", `${width}px`);
     for (const [index, label] of labels.entries()) {
@@ -30,8 +30,8 @@ test("mobile navigation gives all four tabs equal space and keeps More routes re
     await bar.screenshot({ path: test.info().outputPath(`tabs-${width}.png`) });
   }
   await page.setViewportSize({ width: 390, height: 844 });
-  await bar.getByRole("tab", { name: "Conversation" }).click();
-  await expect(page.getByLabel("Message Yatma")).toBeVisible();
+  await bar.getByRole("tab", { name: "Cogsworth" }).click();
+  await expect(page.getByLabel("Message Cogsworth")).toBeVisible();
   for (const name of ["Projects", "Routines", "Settings"]) {
     await bar.getByRole("tab", { name: "More" }).click();
     await page.getByRole("link", { name, exact: true }).click();
@@ -43,7 +43,7 @@ test("mobile navigation gives all four tabs equal space and keeps More routes re
 test("resizing preserves drafts and adapts workspace navigation", async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 1024 });
   await page.goto("/chat");
-  const draft = page.getByLabel("Message Yatma");
+  const draft = page.getByLabel("Message Cogsworth");
   const trigger = page.getByRole("button", { name: "Open workspace navigation" });
   const panel = page.getByRole("navigation", { name: "Workspace navigation" });
   const tabs = page.getByRole("tablist");
@@ -56,7 +56,7 @@ test("resizing preserves drafts and adapts workspace navigation", async ({ page 
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();
   await trigger.click();
-  await panel.getByRole("link", { name: "Conversation", exact: true }).click();
+  await panel.getByRole("link", { name: "Cogsworth", exact: true }).click();
   await expect(panel).toBeHidden();
   await expect(draft).toHaveValue("Plan the garden");
   await page.setViewportSize({ width: 1024, height: 1366 });
@@ -88,7 +88,7 @@ test("the Yatma mark opens Today and capture still opens Conversation", async ({
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/chat/legacy-thread");
   await expect(page).toHaveURL(/\/chat$/);
-  await expect(page.getByLabel("Message Yatma")).toBeVisible();
+  await expect(page.getByLabel("Message Cogsworth")).toBeVisible();
 
   const navigation = page.getByRole("navigation", { name: "Workspace navigation" });
   await navigation.getByRole("link", { name: "Home", exact: true }).click();
@@ -243,3 +243,69 @@ test("task status dismisses on resize without changing the selection", async ({ 
     await expect(status).toBeFocused();
   }
 });
+
+test(
+  "Today starts planning with the named assistant once",
+  { tag: "@storyboard" },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto("/settings");
+    const name = page.getByLabel("Assistant name", { exact: true });
+    let sends = 0;
+    const reply = "How much time do you have today?";
+    await page.route("**/_yatma/dev/openrouter/chat/completions", async (route) => {
+      sends++;
+      const { messages } = route.request().postDataJSON();
+      expect(messages[0].content).toContain("Skill plan-today:");
+      expect(messages.at(-1).content).toBe("/plan-today");
+      await route.fulfill({
+        json: { choices: [{ message: { role: "assistant", content: reply } }] },
+      });
+    });
+    await name.fill("Pip");
+    await page.reload();
+    await expect(name).toHaveValue("Pip");
+    const tab = (name: string) => page.getByRole("tab", { name, exact: true });
+    await expect(tab("Pip")).toBeVisible();
+    await tab("Today").click();
+    const plan = page.getByRole("button", { name: "Plan today", exact: true });
+    const actions = page.getByLabel("Quick actions", { exact: true });
+    for (const width of [1280, 744, 390, 320]) {
+      await page.setViewportSize({ width, height: 640 });
+      await expect(plan).toBeVisible();
+      await expect
+        .poll(async () =>
+          actions.evaluate((node) => {
+            const boxes = Array.from(node.children, (child) => child.getBoundingClientRect());
+            return [
+              boxes.length,
+              new Set(boxes.map((box) => Math.round(box.top))).size,
+              Math.max(...boxes.map((box) => box.width)) -
+                Math.min(...boxes.map((box) => box.width)) <
+                1,
+            ];
+          }),
+        )
+        .toEqual([6, width >= 720 ? 1 : 2, true]);
+    }
+    const command = page.getByText("/plan-today", { exact: true });
+    await storyboard(page, "Plan today with Pip", async (click) => {
+      await click(
+        plan,
+        "Plan today",
+        "Send the planning skill once",
+        command.locator("../.."),
+        async () => {
+          await expect(page.getByRole("heading", { name: "Pip" })).toBeVisible();
+          await expect(command).toBeVisible();
+          await expect(page.getByText(reply, { exact: true })).toBeVisible();
+          await expect(page.getByLabel("Message Pip")).toBeVisible();
+          await expect(page.getByRole("button", { name: /Plan today|Wrap up/ })).toHaveCount(0);
+        },
+      );
+    });
+    await page.reload();
+    await expect(command).toHaveCount(1);
+    expect(sends).toBe(1);
+  },
+);

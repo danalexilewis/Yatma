@@ -32,11 +32,7 @@ import { radius, stroke } from "../../ui/geometry";
 type Filter = "pending" | "later" | "waiting" | "today" | "dismissed";
 
 /** Durable intake choices remain usable while the assistant or connection is unavailable. */
-export function ReviewPanel(props: {
-  readonly onDiscuss: (text: string) => void;
-  readonly onPlan: (text: string) => void;
-  readonly busy: boolean;
-}) {
+export function ReviewPanel(props: { readonly onDiscuss: (text: string) => void }) {
   const store = useAppStore();
   const theme = useTheme();
   const [lastDecision, setLastDecision] = useState<ReviewDecisionResult | null>(null);
@@ -52,10 +48,7 @@ export function ReviewPanel(props: {
   );
   const pending = items.filter((item) => {
     const linked = item.taskId ? store.state.folded.tasks.get(item.taskId) : null;
-    return (
-      needsReview(item, date) &&
-      (!item.taskId || (linked && isOpenTask(linked)))
-    );
+    return needsReview(item, date) && (!item.taskId || (linked && isOpenTask(linked)));
   });
   const selected =
     filter === "pending" ? pending : items.filter((item) => item.disposition === filter);
@@ -72,18 +65,6 @@ export function ReviewPanel(props: {
         style={styles.button}
       >
         <Text style={{ color: theme.colors.pine }}>Needs review · {pending.length}</Text>
-      </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        disabled={props.busy}
-        onPress={() =>
-          props.onPlan(
-            "Help me decide what work to do today. Review new items, existing commitments and important work across my projects. Explain tradeoffs and ask about my available time before proposing a plan.",
-          )
-        }
-        style={styles.button}
-      >
-        <Text style={{ color: theme.colors.pine }}>Plan today</Text>
       </Pressable>
       <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
         <View style={[styles.modal, { backgroundColor: theme.colors.canvas }]}>
@@ -187,7 +168,7 @@ export function ReviewPanel(props: {
             {settingsOpen ? <ReviewSettings /> : null}
             {selected.length === 0 ? (
               <Text style={{ color: theme.colors.muted, paddingVertical: 20 }}>
-                No items here. You can still discuss your existing backlog with Yatma.
+                No items here. You can still discuss your existing backlog here.
               </Text>
             ) : (
               selected.map((item) => (
@@ -412,7 +393,10 @@ function ReviewItemCard(props: {
                 placeholderTextColor={theme.colors.muted}
                 value={query}
                 onChangeText={setQuery}
-                style={[styles.input, { color: theme.colors.ink, borderColor: theme.colors.inputBorder }]}
+                style={[
+                  styles.input,
+                  { color: theme.colors.ink, borderColor: theme.colors.inputBorder },
+                ]}
               />
               {matches.slice(0, limit).map((match) => (
                 <Pressable
@@ -521,7 +505,10 @@ function ReviewItemCard(props: {
             placeholderTextColor={theme.colors.muted}
             editable={!saving}
             maxLength={10}
-            style={[styles.input, { color: theme.colors.ink, borderColor: theme.colors.inputBorder }]}
+            style={[
+              styles.input,
+              { color: theme.colors.ink, borderColor: theme.colors.inputBorder },
+            ]}
           />
           <View
             style={[styles.actions, { paddingHorizontal: theme.space.screenX, marginBottom: 16 }]}

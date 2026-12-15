@@ -28,7 +28,7 @@ import { ModalBackdrop } from "./ModalBackdrop";
 import { requestCaptureOpen } from "../features/capture/captureIntent";
 import { useTaskNavigation } from "../features/task/useTaskNavigation";
 import { useAppStore } from "../state/atoms";
-import { useTheme } from "../theme/theme";
+import { useAssistantName, useTheme } from "../theme/theme";
 import { ListBox } from "./ListBox";
 import { IconButton } from "./IconButton";
 import { WorkspaceFocus, focusWorkspace } from "./WorkspaceFocus";
@@ -63,6 +63,7 @@ export function WorkspaceShell(props: { readonly children: ReactNode }) {
   const router = useRouter();
   const navigation = useTaskNavigation();
   const theme = useTheme();
+  const assistantName = useAssistantName();
   const { state } = useAppStore();
   const [navigationOpen, setNavigationOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -78,7 +79,7 @@ export function WorkspaceShell(props: { readonly children: ReactNode }) {
   );
   const needle = query.trim().toLowerCase();
   const allItems: MenuItem[] = [
-    ...destinations,
+    ...destinations(assistantName),
     { title: "Focus mode", subtitle: "Timer, soundscape and upcoming work", href: "/focus" },
     { title: "New task", subtitle: "Capture a task in your conversation", capture: true },
     ...projects.map((project) => ({
@@ -91,7 +92,9 @@ export function WorkspaceShell(props: { readonly children: ReactNode }) {
           .filter((task) => task.deletedAt === null)
           .map((task) => ({
             title: task.title,
-            subtitle: [task.taskCode, task.status === "done" ? "Completed task" : "Task"].filter(Boolean).join(" · "),
+            subtitle: [task.taskCode, task.status === "done" ? "Completed task" : "Task"]
+              .filter(Boolean)
+              .join(" · "),
             href: `/task/${task.id}` as Href,
             taskId: task.id,
           }))
@@ -229,10 +232,7 @@ export function WorkspaceShell(props: { readonly children: ReactNode }) {
               alignItems: "center",
             }}
           >
-            <ModalBackdrop
-              accessibilityLabel="Close command menu"
-              onPress={() => closeMenu()}
-            />
+            <ModalBackdrop accessibilityLabel="Close command menu" onPress={() => closeMenu()} />
             <View
               role="dialog"
               aria-label="Quick switch"
@@ -283,7 +283,13 @@ export function WorkspaceShell(props: { readonly children: ReactNode }) {
                     setQuery(text);
                     setHighlighted(0);
                   }}
-                  style={{ flex: 1, color: theme.colors.ink, fontSize: 17, minHeight: 44, minWidth: 0 }}
+                  style={{
+                    flex: 1,
+                    color: theme.colors.ink,
+                    fontSize: 17,
+                    minHeight: 44,
+                    minWidth: 0,
+                  }}
                 />
                 <IconButton
                   name="close-outline"

@@ -1,6 +1,9 @@
 import type { SkillId } from "./ids.ts";
 import type { Skill } from "./schemas.ts";
 
+export const PLAN_TODAY_COMMAND = "/plan-today";
+export const PLAN_TODAY_DESCRIPTION = "Review commitments and choose what fits today.";
+
 export const CREATE_SKILL_NAME = "create-skill";
 export const SKILL_NAME_MAX = 64;
 export const SKILL_DESCRIPTION_MAX = 120;
@@ -46,4 +49,12 @@ export function sortedSkills(skills: ReadonlyMap<SkillId, Skill>): Skill[] {
   return [...skills.values()].toSorted(
     (left, right) => left.name.localeCompare(right.name) || left.id.localeCompare(right.id),
   );
+}
+
+/** Expand only explicit commands, keeping instructions out of the transcript. */
+export function builtInSkillInstruction(text: string): string | undefined {
+  if (isCreateSkillTurn(text)) return createSkillInstruction();
+  if (text.trim().toLowerCase().split(/\s+/, 1)[0] === PLAN_TODAY_COMMAND)
+    return "Skill plan-today: Review new items, existing commitments and important work across projects. Explain tradeoffs and ask about available time before proposing a plan. Wait for approval before changing Today.";
+  return undefined;
 }

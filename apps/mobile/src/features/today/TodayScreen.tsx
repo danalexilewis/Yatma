@@ -9,11 +9,20 @@ import {
 import { useEffect, useState } from "react";
 import { randomUUID } from "expo-crypto";
 import { Link, useRouter } from "expo-router";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  ActivityIndicator,
+  useWindowDimensions,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import type { DragEndParams, RenderItemParams } from "react-native-draggable-flatlist";
 
 import { useTodayReview } from "../home/useTodayReview";
 import { useStackPlayer } from "../player/PlayerProvider";
+import { requestPlanToday } from "../chat/planIntent";
 import { Action } from "./TodayControls";
 import { dayMoveFromDrop } from "./reorder";
 import { TodayList } from "./TodayList";
@@ -23,27 +32,57 @@ import { useTheme } from "../../theme/theme";
 import { availableTemplates } from "../routines/availableTemplates";
 import { DueExpectations } from "../contacts/ContactsScreen";
 import { GmailControls } from "../gmail/GmailControls";
+import { workspaceLayout } from "../../ui/workspaceLayout";
 import { Screen } from "../../ui";
 import { formatDuration } from "../player/time";
 import { radius, stroke } from "../../ui/geometry";
 
-/** Long date for the Today header, parsed as a calendar day rather than UTC midnight. */
-function formatPlanDate(isoDate: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
-  if (!match) return isoDate;
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  if (!year || !month || !day) return isoDate;
-  return new Date(year, month - 1, day).toLocaleDateString(undefined, {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  });
+function QuickAction(props: {
+  link?: boolean;
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  accessibilityLabel?: string;
+  disabled?: boolean;
+  expanded?: boolean;
+  selected?: boolean;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const available = width / Math.max(1, fontScale);
+  return (
+    <Pressable
+      accessibilityRole={props.link ? "link" : "button"}
+      accessibilityLabel={props.accessibilityLabel ?? props.label}
+      accessibilityState={{
+        disabled: props.disabled,
+        expanded: props.expanded,
+        selected: props.selected,
+      }}
+      disabled={props.disabled}
+      onPress={props.onPress}
+      style={({ pressed }) => [
+        styles.quickAction,
+        {
+          flexBasis: available >= 720 ? "15%" : available >= 310 ? "30%" : "45%",
+          backgroundColor: pressed || props.selected ? colors.pineSoft : colors.surface,
+          borderColor: props.selected ? colors.pine : colors.line,
+          opacity: props.disabled ? 0.65 : 1,
+        },
+      ]}
+    >
+      <Ionicons name={props.icon} color={colors.pine} size={20} />
+      <Text style={{ color: colors.ink, fontSize: 12, fontWeight: "600", textAlign: "center" }}>
+        {props.label}
+      </Text>
+    </Pressable>
+  );
 }
 
 /** Today's independently ordered plan, routine assembly, editable allocations and actual history. */
 export function TodayScreen() {
+  const { width, height } = useWindowDimensions();
+  const tabs = workspaceLayout(width, height) === "tabs";
   const player = useStackPlayer();
   const router = useRouter();
   const review = useTodayReview();
@@ -156,42 +195,21 @@ export function TodayScreen() {
   }
   return (
     <Screen>
-      <View style={[styles.column, styles.header, { paddingHorizontal: theme.space.screenX }]}>
-        <View style={{ flex: 1, gap: 6 }}>
-          <Text style={{ color: theme.colors.muted, fontSize: 15 }}>{formatPlanDate(date)}</Text>
-          <Text
-            role="heading"
-            aria-level={1}
-            {...{ dataSet: { workspaceTitle: "true" } }}
-            style={{
-              color: theme.colors.ink,
-              fontSize: 36,
-              fontWeight: "600",
-              letterSpacing: -0.7,
-            }}
-          >
-            Today
-          </Text>
-        </View>
-        <Link href="/focus" asChild>
-          <Pressable
-            accessibilityRole="link"
-            accessibilityLabel="Open focus mode"
-            style={{
-              minHeight: 40,
-              paddingHorizontal: 16,
-              borderRadius: radius.control,
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 8,
-              backgroundColor: theme.colors.pine,
-            }}
-          >
-            <Ionicons name="expand-outline" size={18} color={theme.colors.onPine} />
-            <Text style={{ color: theme.colors.onPine, fontWeight: "700" }}>Focus</Text>
-          </Pressable>
-        </Link>
+      <View
+        style={
+          tabs
+            ? styles.hiddenTitle
+            : [styles.column, { paddingHorizontal: theme.space.screenX, paddingTop: 16 }]
+        }
+      >
+        <Text
+          role="heading"
+          aria-level={1}
+          {...{ dataSet: { workspaceTitle: "true" } }}
+          style={{ color: theme.colors.ink, fontSize: 30, fontWeight: "700", letterSpacing: -0.7 }}
+        >
+          Today
+        </Text>
       </View>
       <View ref={reviewDrag.viewport} collapsable={false} style={{ flex: 1 }}>
         <TodayList
@@ -238,34 +256,57 @@ export function TodayScreen() {
               ) : null}
               <DueExpectations today={date} />
               <GmailControls morning />
-              <View style={styles.actions}>
-                <Action
-                  label="Choose tasks"
+              <View style={styles.quickActions} accessibilityLabel="Quick actions">
+                <QuickAction
+                  link
+                  icon="expand-outline"
+                  label="Focus"
+                  accessibilityLabel="Open focus mode"
+                  onPress={() => router.push("/focus")}
+                />
+                <QuickAction
+                  icon="sparkles-outline"
+                  label="Plan today"
+                  onPress={() => {
+                    requestPlanToday();
+                    router.navigate("/chat");
+                  }}
+                />
+                <QuickAction
+                  icon="clipboard-outline"
+                  label={review.reviewing ? "Reviewing" : "Review plan"}
+                  accessibilityLabel={
+                    review.reviewing
+                      ? "Review in progress"
+                      : review.reviewDue
+                        ? "Review today's tasks"
+                        : "Review plan"
+                  }
+                  selected={review.reviewing || review.reviewDue}
+                  disabled={review.reviewing || !review.reviewReady}
+                  onPress={review.startReview}
+                />
+                <QuickAction
+                  icon="list-outline"
+                  label="Pick tasks"
+                  accessibilityLabel="Choose tasks"
                   expanded={choosingTasks}
+                  selected={choosingTasks}
                   onPress={() => setChoosingTasks(!choosingTasks)}
                 />
-                {review.prompt}
-                <Action
+                <QuickAction
+                  icon="layers-outline"
                   label="Templates"
                   expanded={showTemplates}
                   selected={showTemplates}
                   onPress={() => setShowTemplates(!showTemplates)}
                 />
-                <Action
+                <QuickAction
+                  icon="cafe-outline"
                   label="Insert break"
                   onPress={() => void addActivity("break")}
                   disabled={assembling || runtimeState.pending}
                 />
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ expanded: showOptions }}
-                  onPress={() => setShowOptions(!showOptions)}
-                  style={styles.button}
-                >
-                  <Text style={{ color: theme.colors.muted, fontSize: 13 }}>
-                    {showOptions ? "Fewer options" : "More options"}
-                  </Text>
-                </Pressable>
               </View>
               {showTemplates ? (
                 <View style={styles.section}>
@@ -300,6 +341,31 @@ export function TodayScreen() {
                 </View>
               ) : null}
               {choosingTasks ? <TodaySchedulePicker /> : null}
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  marginTop: 8,
+                }}
+              >
+                <Text style={[styles.heading, { color: theme.colors.ink }]}>
+                  Your stack · {assembling ? "…" : entries.length}
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={showOptions ? "Fewer options" : "More options"}
+                  accessibilityState={{ expanded: showOptions }}
+                  onPress={() => setShowOptions(!showOptions)}
+                  style={styles.button}
+                >
+                  <Ionicons
+                    name={showOptions ? "chevron-up" : "ellipsis-horizontal"}
+                    size={20}
+                    color={theme.colors.muted}
+                  />
+                </Pressable>
+              </View>
               {showOptions ? (
                 <View style={styles.actions}>
                   <Action
@@ -313,9 +379,6 @@ export function TodayScreen() {
                   </Text>
                 </View>
               ) : null}
-              <Text style={[styles.heading, { color: theme.colors.ink, marginTop: 16 }]}>
-                Your stack · {assembling ? "…" : entries.length}
-              </Text>
               {review.header}
             </View>
           }
@@ -571,12 +634,18 @@ function IntervalRow(props: { readonly interval: WorkInterval }) {
 }
 const styles = StyleSheet.create({
   column: { width: "100%", maxWidth: 816, alignSelf: "center" },
-  header: {
-    flexDirection: "row",
+  hiddenTitle: { position: "absolute", width: 1, height: 1, overflow: "hidden", opacity: 0 },
+  quickActions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
+  quickAction: {
+    flexGrow: 1,
+    minHeight: 64,
     alignItems: "center",
-    gap: 12,
-    paddingTop: 20,
-    paddingBottom: 12,
+    justifyContent: "center",
+    gap: 5,
+    paddingVertical: 8,
+    paddingHorizontal: 3,
+    borderWidth: stroke.outline,
+    borderRadius: radius.control,
   },
   heading: { fontSize: 19, fontWeight: "600", marginTop: 8, marginBottom: 4 },
   actions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 4, marginTop: 8 },

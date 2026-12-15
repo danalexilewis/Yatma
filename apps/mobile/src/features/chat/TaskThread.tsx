@@ -19,7 +19,7 @@ import {
 } from "./threadScroll";
 import { useThreadTimeline, type ActiveThreadTurn } from "./useThreadTimeline";
 import { useAppStore } from "../../state/atoms";
-import { useTheme } from "../../theme/theme";
+import { useAssistantName, useTheme } from "../../theme/theme";
 import { radius, stroke } from "../../ui/geometry";
 
 /** One bounded virtual list. The latest page is pinned to the bottom; scrolling up loads history. */
@@ -37,6 +37,7 @@ export function TaskThread(props: {
   readonly onSelectFollowup?: (question: string) => void;
 }) {
   const theme = useTheme();
+  const assistantName = useAssistantName();
   const store = useAppStore();
   const timeline = useThreadTimeline(store.state.folded, props.activeTurn);
   const [expandedLists, setExpandedLists] = useState<ReadonlySet<string>>(() => new Set());
@@ -247,7 +248,7 @@ export function TaskThread(props: {
             styles.message,
             {
               marginTop: first && index > 0 ? (isReceipt(item) ? 6 : 16) : 0,
-              paddingTop: first && !isReceipt(item) ? 4 : 0,
+              paddingTop: first && !isReceipt(item) ? (user ? 10 : 4) : 0,
               paddingBottom: isReceipt(item) ? 0 : last ? 8 : 2,
               borderTopLeftRadius: first ? radius.card : 0,
               borderTopRightRadius: first ? radius.card : 0,
@@ -258,7 +259,8 @@ export function TaskThread(props: {
                 : user
                   ? theme.colors.wash
                   : "transparent",
-              marginLeft: user ? 36 : 0,
+              marginLeft: user ? 24 : 0,
+              paddingHorizontal: user ? 14 : 0,
             },
           ]}
         >
@@ -271,7 +273,11 @@ export function TaskThread(props: {
                 paddingBottom: 4,
               }}
             >
-              {user ? "You · " : item.entry.message.role === "assistant" ? "Yatma · " : ""}
+              {user
+                ? "You · "
+                : item.entry.message.role === "assistant"
+                  ? `${assistantName} · `
+                  : ""}
               {new Date(item.entry.message.at).toLocaleString([], {
                 day: "numeric",
                 month: "short",
@@ -404,7 +410,7 @@ export function TaskThread(props: {
           <View style={[styles.column, { paddingHorizontal: theme.space.screenX }]}>
             {props.busy && !props.activeTurn?.text ? (
               <Text style={{ color: theme.colors.muted, paddingVertical: 12 }}>
-                Yatma is thinking…
+                {assistantName} is thinking…
               </Text>
             ) : null}
             {active ? (
@@ -524,10 +530,8 @@ const styles = StyleSheet.create({
   },
   column: { width: "100%", maxWidth: 760, alignSelf: "center", minWidth: 0 },
   message: {
-    width: "100%",
-    maxWidth: "100%",
+    alignSelf: "stretch",
     minWidth: 0,
-    paddingHorizontal: 0,
   },
   action: {
     position: "absolute",

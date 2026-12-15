@@ -18,7 +18,7 @@ test("local storage welcome and account settings remain available", async ({ pag
   await page.getByRole("button", { name: "Maybe later" }).click();
   await expect(welcome).toHaveCount(0);
   await page.reload();
-  await expect(page.getByLabel("Message Yatma")).toBeVisible();
+  await expect(page.getByLabel("Message Cogsworth")).toBeVisible();
   await expect(welcome).toHaveCount(0);
   await page.goto("/settings?section=account");
   await setup.click();

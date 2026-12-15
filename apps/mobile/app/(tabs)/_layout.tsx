@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { SpringMark } from "../../src/ui/Motion";
 import { workspaceScene } from "../../src/ui/WorkspaceFocus";
-import { useTheme } from "../../src/theme/theme";
+import { useAssistantName, useTheme } from "../../src/theme/theme";
 import { workspaceLayout } from "../../src/ui/workspaceLayout";
 import { stroke } from "../../src/ui/geometry";
 
@@ -30,6 +30,7 @@ function TabIcon(props: {
 
 export default function TabsLayout() {
   const theme = useTheme();
+  const assistantName = useAssistantName();
   // The navigator mounts both tinted copies of each icon, even when inactive.
   const path = usePathname();
   const { width, height, fontScale } = useWindowDimensions();
@@ -84,9 +85,9 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="chat"
         options={{
-          title: "Conversation",
-          tabBarLabel: width / scale < 480 ? "Chat" : "Conversation",
-          tabBarAccessibilityLabel: "Conversation",
+          title: assistantName,
+          tabBarLabel: assistantName,
+          tabBarAccessibilityLabel: assistantName,
           tabBarIcon: ({ color, size }) => (
             <TabIcon
               active={tabs && path === "/chat"}

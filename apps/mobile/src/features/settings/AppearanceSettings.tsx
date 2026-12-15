@@ -1,6 +1,16 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Alert, Platform, Pressable, StyleSheet, Text, View, type ViewProps } from "react-native";
+import {
+  Alert,
+  TextInput,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type ViewProps,
+} from "react-native";
 
+import { textField } from "../../ui/inputStyle";
 import { focus } from "../../ui/focus";
 import { accentById, accents } from "../../theme/accents";
 import type { AppearanceMode, SurfacePreference } from "../../theme/appearance";
@@ -41,6 +51,18 @@ export function AppearanceSettings() {
 
   return (
     <View>
+      <Text style={[styles.label, { color: colors.muted, marginBottom: 6 }]}>Assistant name</Text>
+      <TextInput
+        accessibilityLabel="Assistant name"
+        maxLength={32}
+        style={[textField(colors), { marginBottom: 20 }]}
+        placeholder="Cogsworth"
+        placeholderTextColor={colors.muted}
+        value={preference.assistantName ?? "Cogsworth"}
+        onChangeText={(assistantName) =>
+          void setPreference({ ...preference, assistantName }).catch(reportSaveError)
+        }
+      />
       <View style={styles.labelRow}>
         <Text style={[styles.label, { color: colors.muted }]}>Accent</Text>
         <Text style={[styles.label, { color: colors.ink }]}>

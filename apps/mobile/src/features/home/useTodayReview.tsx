@@ -522,18 +522,23 @@ export function useTodayReview() {
       close={() => setMenu(null)}
     />
   ) : null;
-  const prompt =
-    !reviewing && clock.ready ? (
-      <ReviewButton
-        primary={clock.due}
-        label={clock.due ? "Review today's tasks" : "Review plan"}
-        onPress={() => {
-          setStatus("");
-          setReviewing(true);
-        }}
-      />
-    ) : null;
-  return { drag, reviewing, header, footer, dialog, prompt, plannedRow, planButton, updates };
+  function startReview() {
+    setStatus("");
+    setReviewing(true);
+  }
+  return {
+    drag,
+    reviewing,
+    header,
+    footer,
+    dialog,
+    startReview,
+    reviewDue: clock.due,
+    reviewReady: clock.ready,
+    plannedRow,
+    planButton,
+    updates,
+  };
 }
 
 function ReviewButton(props: {

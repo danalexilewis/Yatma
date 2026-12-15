@@ -1,4 +1,11 @@
-import { generateEventId, PRIORITISATION_METHODS, resolvedApprovedMethods } from "@yatma/core";
+import {
+  PLAN_TODAY_COMMAND,
+  PLAN_TODAY_DESCRIPTION,
+  sortedSkills,
+  generateEventId,
+  PRIORITISATION_METHODS,
+  resolvedApprovedMethods,
+} from "@yatma/core";
 import { useRouter } from "expo-router";
 import { useEffect, useLayoutEffect, useId, useRef, useState, type ComponentRef } from "react";
 import {
@@ -25,7 +32,7 @@ import {
 import { startPrioritisation } from "../../application/prioritisationSession";
 import { useDailyPrompt } from "./dailyPrompt";
 import { useAppStore } from "../../state/atoms";
-import { useTheme } from "../../theme/theme";
+import { useAssistantName, useTheme } from "../../theme/theme";
 import { Composer } from "../../ui";
 import { ListBox } from "../../ui/ListBox";
 import { radius, stroke } from "../../ui/geometry";
@@ -68,9 +75,14 @@ const BASE_COMMANDS: readonly ThreadCommand[] = [
     detail: "Open Today.",
   },
   {
+    name: PLAN_TODAY_COMMAND,
+    insert: PLAN_TODAY_COMMAND,
+    detail: PLAN_TODAY_DESCRIPTION,
+  },
+  {
     name: "/create-skill",
     insert: "/create-skill ",
-    detail: "Save a short instruction Yatma will follow later.",
+    detail: "Save a reusable instruction.",
   },
 ];
 
@@ -100,6 +112,7 @@ function matchingCommands(
 export function ThreadComposer(props: ThreadComposerProps) {
   const router = useRouter();
   const theme = useTheme();
+  const assistantName = useAssistantName();
   const prompt = useDailyPrompt();
   const store = useAppStore();
   const suggestionsId = useId();
@@ -133,9 +146,19 @@ export function ThreadComposer(props: ThreadComposerProps) {
   const candidates = mention ? selectMentionSuggestions(store.state.folded, mention) : [];
   const suggestions = candidates.slice(0, 8);
   const showMentions = mention !== null && dismissedQuery !== queryKey;
-  const catalog = threadCommands(
+  const builtIns = threadCommands(
     resolvedApprovedMethods(store.state.folded.stackPreferences.get("default")),
   );
+  const catalog = [
+    ...builtIns,
+    ...sortedSkills(store.state.folded.skills)
+      .filter((skill) => !builtIns.some((item) => item.name === "/" + skill.name))
+      .map((skill) => ({
+        name: "/" + skill.name,
+        insert: "/" + skill.name + " ",
+        detail: skill.description,
+      })),
+  ];
   const commands = showMentions ? [] : matchingCommands(props.value, catalog);
   const showCommands = commands.length > 0 && dismissedQuery !== props.value;
   const menuCount = showMentions ? suggestions.length : commands.length;
@@ -442,7 +465,7 @@ export function ThreadComposer(props: ThreadComposerProps) {
         <Composer
           value={props.value}
           onChangeText={changeText}
-          inputLabel="Message Yatma"
+          inputLabel={`Message ${assistantName}`}
           inputRef={input}
           selection={selection}
           onSelectionChange={(event) => {

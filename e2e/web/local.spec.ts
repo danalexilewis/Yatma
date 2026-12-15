@@ -12,7 +12,7 @@ async function createTask(page: Page, title: string) {
 }
 
 async function send(page: Page, message: string) {
-  await page.getByLabel("Message Yatma").fill(message);
+  await page.getByLabel("Message Cogsworth").fill(message);
   await page.getByLabel("Send", { exact: true }).click();
 }
 
@@ -177,7 +177,7 @@ test("priority board closes to a durable receipt and triage redirects", async ({
     .first()
     .click();
   await page.getByText("Confirm changes").click();
-  await expect(page.getByLabel("Message Yatma")).toBeVisible();
+  await expect(page.getByLabel("Message Cogsworth")).toBeVisible();
   await page.reload();
   await expect(page.getByText(/Eisenhower/).first()).toBeVisible();
   await expect(page.getByLabel("Cancel activity", { exact: true })).toHaveCount(0);
@@ -237,7 +237,7 @@ test("duplicate task mentions insert the chosen committed ID", async ({ page }) 
   await createTask(page, "Same name");
   await expect(page.getByLabel("Open task: Same name")).toHaveCount(2);
   await page.goto("/chat");
-  const composer = page.getByLabel("Message Yatma");
+  const composer = page.getByLabel("Message Cogsworth");
   await composer.fill("@Same");
   const choices = page.getByRole("option", { name: /^Same name · Task/ });
   await expect(choices).toHaveCount(2);
@@ -325,7 +325,7 @@ test("daily activities persist separately and web reports reminder limits", asyn
 
 test("offline review leaves the draft and commitments untouched", async ({ page, context }) => {
   await page.goto("/chat");
-  const draft = page.getByLabel("Message Yatma");
+  const draft = page.getByLabel("Message Cogsworth");
   await draft.fill("Resume this later");
   await context.setOffline(true);
   await page.getByLabel(/^Needs review,/).click();
@@ -337,7 +337,7 @@ test("offline review leaves the draft and commitments untouched", async ({ page,
   await expect(draft).toHaveValue("Resume this later");
   await send(page, "/list");
   await expect(page).toHaveURL(/\/today$/);
-  await page.getByRole("link", { name: "Conversation", exact: true }).click();
+  await page.getByRole("link", { name: "Cogsworth", exact: true }).click();
   await expect(draft).toHaveValue("");
   await expect(page.getByLabel("Current activity")).toHaveCount(0);
 });
@@ -365,7 +365,7 @@ for (const method of ["importance", "rank", "cards"]) {
       .getByText(/^(Confirm changes|Finish)$/)
       .last()
       .click();
-    await expect(page.getByLabel("Message Yatma")).toBeVisible();
+    await expect(page.getByLabel("Message Cogsworth")).toBeVisible();
     await page.reload();
     await expect(
       page
@@ -534,7 +534,7 @@ test("duplicate project mentions preserve the selected identity", async ({ page 
     await expect(page.getByRole("link", { name: "Greenhouse", exact: true })).toHaveCount(count);
   }
   await page.goto("/chat");
-  const composer = page.getByLabel("Message Yatma");
+  const composer = page.getByLabel("Message Cogsworth");
   await composer.fill("@Greenhouse");
   const options = page.getByRole("option", { name: /^Greenhouse · Project/ });
   await expect(options).toHaveCount(2);
@@ -551,7 +551,7 @@ test("discarding a placement returns to an unchanged board", async ({ page }) =>
   await place.click();
   await page.keyboard.press("Escape");
   await page.getByText("Discard changes").click();
-  await expect(page.getByLabel("Message Yatma")).toBeVisible();
+  await expect(page.getByLabel("Message Cogsworth")).toBeVisible();
   await send(page, "/eisenhower");
   await expect(place).toBeVisible();
 });

@@ -2,7 +2,7 @@ import { isTaskUpdate, selectTodayTasks } from "@yatma/core";
 import { Link } from "expo-router";
 import { Text, View } from "react-native";
 
-import { useTheme } from "../../theme/theme";
+import { useAssistantName, useTheme } from "../../theme/theme";
 import { focus } from "../../ui/focus";
 import { IconButton } from "../../ui/IconButton";
 import { useStackPlayer } from "../player/PlayerProvider";
@@ -11,6 +11,7 @@ import { useTaskNavigation } from "../task/useTaskNavigation";
 /** Link to the full day and retain direct access to linked mail. */
 export function ConversationToday(props: { onHeight: (height: number) => void }) {
   const theme = useTheme();
+  const assistantName = useAssistantName();
   const { state, date, dayId } = useStackPlayer();
   const navigation = useTaskNavigation();
   if (!state.ready) return null;
@@ -41,7 +42,7 @@ export function ConversationToday(props: { onHeight: (height: number) => void })
           <View key={task.id} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <Text style={{ flex: 1, color: theme.colors.ink }}>Updates for {task.title}</Text>
             <IconButton
-              accessibilityLabel={`Updates from Yatma for ${task.title}`}
+              accessibilityLabel={`Updates from ${assistantName} for ${task.title}`}
               name="chatbubble-ellipses"
               size={19}
               color={theme.colors.pine}

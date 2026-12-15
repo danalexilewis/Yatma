@@ -30,7 +30,7 @@ test(
     const nav = page.getByRole("navigation");
     const link = (name: string) => nav.getByRole("link", { name, exact: true });
     const search = page.getByRole("textbox", { name: "Search tasks" });
-    const composer = page.getByLabel("Message Yatma");
+    const composer = page.getByLabel("Message Cogsworth");
     await expect(today).toBeFocused();
     await expect(today).toHaveCSS("outline-style", "none");
 
@@ -44,8 +44,8 @@ test(
         () => expectFramedField(search, 10),
       );
       await click(
-        link("Conversation"),
-        "Open Conversation",
+        link("Cogsworth"),
+        "Open Cogsworth",
         "One ring surrounds the message field",
         composer.locator("../.."),
         () => expectFramedField(composer, 16),
@@ -190,7 +190,7 @@ test.describe("touch navigation", () => {
 
 test("Quick switch has a moving indicator and a reversible keyboard loop", async ({ page }) => {
   await page.goto("/chat");
-  const composer = page.getByLabel("Message Yatma");
+  const composer = page.getByLabel("Message Cogsworth");
   await expect(composer).toBeFocused();
   await page.keyboard.press("Control+k");
   const search = page.getByRole("combobox", { name: "Search pages, projects and tasks" });
@@ -198,7 +198,7 @@ test("Quick switch has a moving indicator and a reversible keyboard loop", async
   const active = page.getByRole("option", { selected: true });
   await expect(active).toContainText("Today");
   await page.keyboard.press("ArrowDown");
-  await expect(active).toContainText("Conversation");
+  await expect(active).toContainText("Cogsworth");
   await page.keyboard.press("ArrowDown");
   await expect(active).toContainText("Tasks");
   await expect(active).toHaveCSS("outline-style", "solid");
@@ -249,9 +249,11 @@ test("navigation enters the selected screen and skips inactive tabs", async ({ p
   await page.keyboard.press("Tab");
   await expect(appearance).toBeFocused();
   await page.keyboard.press("Tab");
+  await expect(page.getByLabel("Assistant name")).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(page.getByLabel("Pine accent")).toBeFocused();
-  await nav.getByRole("link", { name: "Conversation" }).click();
-  const composer = page.getByLabel("Message Yatma");
+  await nav.getByRole("link", { name: "Cogsworth" }).click();
+  const composer = page.getByLabel("Message Cogsworth");
   await expect(composer).toBeFocused();
   await page.keyboard.press("Tab");
   const mic = page.getByRole("button", { name: "Dictate", exact: true });
@@ -281,7 +283,7 @@ test("a drawer opens at the current page and returns focus on Escape", async ({ 
   await page.keyboard.press("Enter");
   await expect(page.getByRole("link", { name: "Today", exact: true })).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "Conversation", exact: true })).toBeFocused();
+  await expect(page.getByRole("link", { name: "Cogsworth", exact: true })).toBeFocused();
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("textbox", { name: "Search tasks" })).toBeFocused();
@@ -296,6 +298,8 @@ test("settings groups are one Tab stop each", async ({ page }) => {
   await expect(appearance).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(appearance).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("Assistant name")).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByLabel("Pine accent")).toBeFocused();
   await page.keyboard.press("ArrowRight");
@@ -356,7 +360,7 @@ test("command suggestions release Tab after completion and allow reverse navigat
   page,
 }) => {
   await page.goto("/chat");
-  const composer = page.getByLabel("Message Yatma");
+  const composer = page.getByLabel("Message Cogsworth");
   await composer.fill("/");
   const active = page.getByRole("option", { selected: true });
   await expect(active).toContainText("/list");
@@ -383,8 +387,8 @@ test("opening Today from Conversation returns focus to the task after dismissal"
   await page.goto("/tasks");
   await scheduleToday(page, "Welcome to Yatma");
   await page.goto("/chat");
-  await expect(page.getByLabel("Message Yatma")).toBeFocused();
-  await expect(page.getByLabel(/^Updates from Yatma for /)).toHaveCount(0);
+  await expect(page.getByLabel("Message Cogsworth")).toBeFocused();
+  await expect(page.getByLabel(/^Updates from Cogsworth for /)).toHaveCount(0);
   await page.keyboard.press("Shift+Tab");
   const today = page.getByRole("link", { name: "Open Today", exact: true });
   await expect(today).toBeFocused();

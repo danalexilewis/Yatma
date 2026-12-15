@@ -214,3 +214,8 @@ export function quadrantColor(
   if (quadrant === "eliminate") return theme.colors.eliminate;
   return theme.colors.inbox;
 }
+
+/** The device-local display name used in navigation and the conversation. */
+export function useAssistantName() {
+  return useAppearance().preference.assistantName?.trim() || "Cogsworth";
+}
