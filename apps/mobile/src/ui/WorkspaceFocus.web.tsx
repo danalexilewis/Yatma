@@ -1,6 +1,7 @@
 import { useIsFocused } from "expo-router";
 import { useEffect, useRef, type ReactElement } from "react";
 
+import { restoreTaskFocus } from "../features/task/useTaskNavigation";
 import { useTheme } from "../theme/theme";
 import { radius, stroke } from "./geometry";
 
@@ -55,7 +56,7 @@ export function WorkspaceFocus({ pathname }: { pathname: string }) {
     previous.current = pathname;
     if (pathname.startsWith("/task/")) return;
     const frame = requestAnimationFrame(() => {
-      // Closing task details restores the exact invoking control.
+      if (from?.startsWith("/task/") && restoreTaskFocus()) return;
       if (
         from?.startsWith("/task/") &&
         document.activeElement !== document.body &&

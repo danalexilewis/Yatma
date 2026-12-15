@@ -411,9 +411,11 @@ uses this calendar and a bounded selected-stack summary; legacy calls use observ
 day context or ask for an unknown timezone. No separate planning HTTP endpoint was
 introduced. Suggestions alone do not invoke `plan_day`.
 
-Mobile `/list` uses the serialized local writer and live task refs, without a
-model connection or silent 50-task truncation. `/eisenhower`, `/importance`,
-`/rank`, and `/cards` are the same local-writer shape: one system message with a
+Mobile `/list` and `/list today` jump to the live personal Today section.
+`selectTodayTasks` reads scheduled open tasks in day order before or after assembly.
+`selectTaskUpdates` projects linked, non-dismissed mail into the task sheet.
+Saved list-review checkpoints and receipts retain their existing readers.
+`/eisenhower`, `/importance`, `/rank`, and `/cards` use the local writer to create one system message with a
 `prioritise` fence, no model turn. `open_prioritisation` is the agent equivalent
 and is rejected for an unapproved method. Approved methods persist on
 `stackPreferences.updated` as `approvedPrioritisationMethods`; missing means all

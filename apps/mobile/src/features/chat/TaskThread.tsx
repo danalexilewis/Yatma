@@ -1,3 +1,4 @@
+import { ConversationToday } from "./ConversationToday";
 import { TaskReview, ReviewReceipt } from "./TaskReviewPanel";
 import type { useConversationActivity } from "./useConversationActivity";
 import { threadMessageKey } from "@yatma/core";
@@ -71,6 +72,7 @@ export function TaskThread(props: {
     return offset;
   }
   const [paneHeight, setPaneHeight] = useState(0);
+  const todayHeight = useRef(0);
   const activityHeight = useRef(0);
   const previousHeight = useRef(0);
   const previousFirstKey = useRef<string | undefined>(undefined);
@@ -88,9 +90,10 @@ export function TaskThread(props: {
   const [focusedKey, setFocusedKey] = useState<string | null>(null);
 
   function stickToEnd() {
-    if (active && activityHeight.current > viewportHeight.current) {
+    const sectionHeight = active ? activityHeight.current : props.busy ? 0 : todayHeight.current;
+    if (sectionHeight > viewportHeight.current) {
       scroll.current?.scrollToOffset({
-        offset: Math.max(0, previousHeight.current - activityHeight.current - 24),
+        offset: Math.max(0, previousHeight.current - sectionHeight - 24),
         animated: false,
       });
       return;
@@ -437,6 +440,14 @@ export function TaskThread(props: {
               </View>
             ) : null}
             {props.footer}
+            {!active && !props.busy && (
+              <ConversationToday
+                onHeight={(height) => {
+                  todayHeight.current = height;
+                  if (timeline.isFollowing()) stickToEnd();
+                }}
+              />
+            )}
           </View>
         }
       />

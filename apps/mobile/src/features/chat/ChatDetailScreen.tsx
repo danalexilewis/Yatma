@@ -469,7 +469,6 @@ ${text}`
         <ThreadComposer
           locked={activity.locked}
           restoreFocus={returning.current}
-          onList={activity.startList}
           value={draft}
           onChangeText={setDraft}
           onMessage={onSend}

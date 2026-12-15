@@ -9,6 +9,8 @@ export type GmailConfig = {
 export type GmailMessage = {
   readonly id: string;
   readonly historyId: string;
+  readonly threadId?: string;
+  readonly internalDate?: string;
   readonly subject: string;
   readonly snippet: string;
   readonly sender: string;
@@ -230,7 +232,12 @@ export function makeGmailService<E, R, IE, IR>(
       const latest = yield* readConnection;
       if (latest?.generation !== connection.generation || !latest.refreshToken)
         return yield* Effect.fail(failure("Gmail was disconnected. Import stopped."));
+      const threadId = text(message.threadId);
+      const internalDate = text(message.internalDate);
       yield* receive({
+        ...(/^[a-zA-Z0-9_-]{1,128}$/.test(threadId) && /^(0|[1-9][0-9]{0,19})$/.test(internalDate)
+          ? { threadId, internalDate }
+          : {}),
         id,
         historyId: /^\d+$/.test(text(message.historyId)) ? text(message.historyId) : "0",
         subject: (header("Subject").trim() || "(No subject)").slice(0, 200),

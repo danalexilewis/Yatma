@@ -96,3 +96,29 @@ export async function decideReview(
   const result = await store.executeLocalCommands(commands, { batchId });
   return { ...result, batchId };
 }
+
+/** Attach an imported message without deciding its disposition or scheduling the task. */
+export async function linkReviewTask(
+  store: ReviewStore,
+  item: ReviewItem,
+  taskId: TaskId,
+): Promise<ReviewDecisionResult> {
+  const current = store.state.folded.reviewItems.get(item.id);
+  if (
+    !current ||
+    current.source !== "gmail" ||
+    current.taskId ||
+    current.disposition === "dismissed" ||
+    current.updatedAt !== item.updatedAt
+  )
+    throw new Error("This item changed. Review its latest details before linking.");
+  const task = store.state.folded.tasks.get(taskId);
+  if (!task || task.deletedAt || task.status === "done")
+    throw new Error("This task is no longer open. Choose another task.");
+  const batchId = BatchId.make(`review:${generateEventId()}`);
+  const result = await store.executeLocalCommands(
+    [{ type: "review.link", id: item.id, taskId, expectedUpdatedAt: item.updatedAt }],
+    { batchId },
+  );
+  return { ...result, batchId };
+}

@@ -35,11 +35,9 @@ for tested behavior and outstanding native/cloud acceptance.
 ![Original visual reference for task typography](references/chat-task-list.png)
 
 - **Conversation is the home surface.** Open at recent conversation. Task lists
-  appear as blocks inside replies, with no separate expanding task region or
-  sticky priority summary. Earlier task lists in the thread open as a compact
-  count row you can expand; the latest list stays expanded. Consecutive list
-  receipts merge into one deduped list. Existing conversation messages remain
-  accessible.
+  in bulk replies start collapsed. Expand the count to see the tasks.
+  Consecutive list receipts merge into a single list with each task shown once.
+  The full Today list follows the latest message.
 - **Many appearances, one task.** The same task may appear in several replies.
   Every occurrence reads current shared task state. Checking one completes the
   task everywhere; unchecking another reopens it everywhere. Manual changes commit
@@ -57,7 +55,15 @@ for tested behavior and outstanding native/cloud acceptance.
   unassigned. Project views remain available independently of chat. Task blocks have
   no drag handles.
 - **Conversation is the query and planning layer.** Ordinary text goes to the LLM.
-  `/list` lists every open task locally, including offline. `/eisenhower`, `/importance`,
+  Today shows all scheduled open tasks at the end of Conversation.
+  Use `/list` or `/list today` to jump to the full day offline. Open a task
+  for details or use its speech bubble to read linked Gmail updates from Yatma.
+  Linked messages stay available after reading. In Needs review, Link to task
+  attaches mail to existing work. An enabled Gmail thread import can attach
+  later replies to that task. Ambiguous mail stays in Needs review.
+  During review or prioritisation the composer gives way to activity controls.
+  Confirm saves staged changes and leaves a collapsed record. Cancel asks before discarding them.
+  Ordinary task references in replies still reflect the latest saved state. `/eisenhower`, `/importance`,
   `/rank`, and `/cards` open an approved judgement method as an interactive card in
   the thread. On desktop the card grows in the thread; from iPad mini portrait down
   it fills the thread pane when scrolled into view, without an inner scroll.

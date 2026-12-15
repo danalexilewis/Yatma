@@ -51,6 +51,7 @@ export const ApiLive = Api.make(
       Config.withDefault(500_000),
     );
 
+    const matchThreads = Option.getOrNull(yield* Config.option(Config.String("GMAIL_MATCH_THREADS"))) === "true";
     const gmailClientId = Option.getOrNull(yield* Config.option(Config.String("GMAIL_CLIENT_ID")));
     const gmailClientSecret = optionalRedacted(
       yield* Config.option(Config.Redacted("GMAIL_CLIENT_SECRET")),
@@ -66,6 +67,7 @@ export const ApiLive = Api.make(
       },
       env: {
         STAGE: stage,
+        GMAIL_MATCH_THREADS: String(matchThreads),
         GMAIL_CLIENT_ID: gmailClientId ?? "",
         GMAIL_CLIENT_SECRET: gmailClientSecret ?? "",
         GMAIL_REDIRECT_URI: gmailRedirectUri ?? "",

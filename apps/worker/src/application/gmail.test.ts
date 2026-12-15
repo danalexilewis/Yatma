@@ -38,6 +38,8 @@ describe("Gmail connection and import", () => {
           return json({
             id: "abc",
             historyId: "123",
+            threadId: "thread1",
+            internalDate: "1790000000000",
             snippet: "Please review",
             payload: {
               headers: [
@@ -75,7 +77,11 @@ describe("Gmail connection and import", () => {
       ).toBe(true);
       expect(yield* service.importMessages({})).toEqual({ received: 1, nextPageToken: "next" });
       expect(received[0]?.email).toBe("person@example.com");
-      expect(received[0]?.historyId).toBe("123");
+      expect(received[0]).toMatchObject({
+        historyId: "123",
+        threadId: "thread1",
+        internalDate: "1790000000000",
+      });
       expect(yield* service.disconnect).toEqual({ connected: false });
       expect((yield* service.status).connected).toBe(false);
       expect(Result.isFailure(yield* Effect.result(service.importMessages({})))).toBe(true);

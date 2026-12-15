@@ -111,7 +111,7 @@ function presentGroup(
   const entry = group[0]?.entry;
   if (!entry || !isTaskListMessage(entry)) return [...group];
   const key = threadMessageKey(entry);
-  if (key === latestKey) return [...group];
+  if (key === latestKey && !isListOnlyGroup(group)) return [...group];
   const expanded = expandedKeys.has(key);
   const taskIds = taskIdsFromGroup(group);
   const summary: TaskListSummaryRow = {
@@ -156,11 +156,6 @@ function presentListCluster(
   const taskIds = taskRows.flatMap((row) =>
     row.kind === "part" && row.part.kind === "task" ? [row.part.taskId] : [],
   );
-  if (latestKey !== null && clusterKeys.includes(latestKey)) {
-    const heading = newest.filter((row) => row.kind === "heading");
-    const followups = newest.filter((row) => row.kind === "followups");
-    return [...heading, ...taskRows, ...followups];
-  }
   const expanded = clusterKeys.some((key) => expandedKeys.has(key));
   const heading = newest.filter((row) => row.kind === "heading");
   const summary: TaskListSummaryRow = {
@@ -174,7 +169,7 @@ function presentListCluster(
   return [...heading, summary, ...taskRows];
 }
 
-/** Older task lists collapse; consecutive list-only receipts merge into one deduped list. */
+/** Bulk task lists collapse; consecutive list-only receipts merge into one deduped list. */
 export function presentTaskLists(
   rows: readonly TimelineRow[],
   input: {

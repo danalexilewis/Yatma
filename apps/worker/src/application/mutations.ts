@@ -3,6 +3,7 @@ import {
   type BatchCommand,
   type BatchSnapshot,
   type EventId,
+  type FoldedEntities,
   InternalError,
   type PlanFailure,
   type PlanBatchContext,
@@ -97,7 +98,10 @@ export const makeCommitHub = Effect.gen(function* () {
 
 export interface ExecuteBatchInput {
   readonly reason?: string;
-  readonly commands: readonly BatchCommand[];
+  /** Resolve state-dependent commands synchronously inside the serialized transaction. */
+  readonly commands:
+    | readonly BatchCommand[]
+    | ((snapshot: FoldedEntities) => readonly BatchCommand[]);
   readonly actor: Actor;
   readonly batchId?: BatchId;
   readonly undoes?: BatchId;
@@ -178,7 +182,9 @@ export function makeMutationService(
               batchId: requestedBatchId,
               ...(input.undoes ? { undoes: input.undoes } : {}),
             };
-            const planned = planBatch(snapshot, input.commands, context);
+            const commands =
+              typeof input.commands === "function" ? input.commands(snapshot) : input.commands;
+            const planned = planBatch(snapshot, commands, context);
             if (Result.isFailure(planned)) {
               return {
                 ok: false as const,

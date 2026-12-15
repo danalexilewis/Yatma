@@ -152,3 +152,19 @@ test("command suggestions release Tab after completion and allow reverse navigat
   await expect(composer).not.toBeFocused();
   await expect(composer).toHaveValue("/se");
 });
+
+test("Today task details return keyboard focus to the Conversation row", async ({ page }) => {
+  await page.goto("/tasks");
+  await page.getByLabel("Schedule Welcome to Yatma for today").click();
+  await expect(page.getByLabel("Unschedule Welcome to Yatma from Today")).toBeVisible();
+  await page.goto("/");
+  const row = page.getByRole("button", { name: "Open task: Welcome to Yatma", exact: true });
+  await expect(page.getByLabel(/^Updates from Yatma for /)).toHaveCount(0);
+  await row.press("Enter");
+  await expect(
+    page.getByRole("dialog", { name: "Task details" }).getByLabel("Close task details"),
+  ).toBeFocused();
+  await expect(page.getByLabel("Task name")).toHaveValue("Welcome to Yatma");
+  await page.keyboard.press("Escape");
+  await expect(row).toBeFocused();
+});

@@ -22,17 +22,20 @@ test("task edits and completion survive switching views and reload", async ({ pa
   await page.getByLabel("Task name").blur();
   await page.keyboard.press("Escape");
   await expect(page.getByLabel(`Open task: ${title}`).last()).toBeVisible();
+  await page.getByLabel(`Schedule ${title} for today`).click();
+  await expect(page.getByLabel(`Unschedule ${title} from Today`)).toBeVisible();
   await page.goto("/");
   await send(page, "/list");
-  await expect(page.getByLabel(`Complete ${title}`).first()).toBeVisible();
-  await expect(page.getByLabel("Message Yatma")).toHaveCount(0);
-  await page.getByLabel(`Complete ${title}`).last().click();
-  await page.getByLabel("Cancel activity").click();
-  await page.getByText("Keep editing").click();
-  await expect(page.getByLabel(`Reopen ${title}`).last()).toBeVisible();
-  await page.getByText("Confirm changes").click();
-  await expect(page.getByLabel("Message Yatma")).toBeVisible();
-  await expect(page.getByText(/1 completed/).first()).toBeVisible();
+  await expect(page.getByLabel("Message Yatma")).toHaveValue("");
+  await page.getByRole("button", { name: `Open task: ${title}` }).click();
+  await expect(page.getByLabel("Task name")).toHaveValue(title);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Task details" })).toHaveCount(0);
+  await page.goto("/tasks");
+  await page.getByLabel(`Complete ${title}`).click();
+  await expect(page.getByLabel(`Complete ${title}`)).toHaveCount(0);
+  await page.goto("/");
+  await expect(page.getByText("No tasks planned for today")).toBeVisible();
   await page.goto("/tasks");
   await page.getByRole("button", { name: "Open tasks" }).click();
   await page.getByText("Completed", { exact: true }).click();
@@ -324,7 +327,9 @@ test("offline review leaves the draft and commitments untouched", async ({ page,
   await page.getByLabel("Close review", { exact: true }).click();
   await expect(draft).toHaveValue("Resume this later");
   await send(page, "/list");
-  await expect(page.getByLabel("Complete Welcome to Yatma").first()).toBeVisible();
+  await expect(page.getByText("No tasks planned for today")).toBeVisible();
+  await expect(draft).toHaveValue("");
+  await expect(page.getByLabel("Current activity")).toHaveCount(0);
 });
 
 for (const method of ["importance", "rank", "cards"]) {

@@ -39,7 +39,7 @@ function taskIdsOf(rows: readonly { kind: string; part?: { kind: string; taskId?
 }
 
 describe("task list presentation", () => {
-  it("minifies an older /list across a user message and keeps the latest expanded", () => {
+  it("collapses both historical and latest lists across a user message", () => {
     const older = entry("list-1", "system", backlogText([first, second]), "2026-12-02T00:00:00Z");
     const note = entry("user-1", "user", "ok", "2026-12-02T00:30:00Z");
     const newer = entry("list-2", "system", backlogText([first]), "2026-12-02T01:00:00Z");
@@ -52,11 +52,16 @@ describe("task list presentation", () => {
       taskIds: ["t_AAAAAAA1", "t_AAAAAAA2"],
       expanded: false,
     });
-    expect(kindsFor("list-2", presented)).toEqual(["heading", "lines", "part"]);
+    expect(kindsFor("list-2", presented)).toEqual(["heading", "taskListSummary"]);
   });
 
   it("merges consecutive list-only receipts into one deduped latest list", () => {
-    const firstList = entry("list-1", "system", backlogText([first, second]), "2026-12-02T00:00:00Z");
+    const firstList = entry(
+      "list-1",
+      "system",
+      backlogText([first, second]),
+      "2026-12-02T00:00:00Z",
+    );
     const secondList = entry("list-2", "system", backlogText([first]), "2026-12-02T01:00:00Z");
     const thirdList = entry(
       "list-3",
@@ -66,10 +71,12 @@ describe("task list presentation", () => {
     );
     const presented = presentTaskLists(flattenThreadMessages([firstList, secondList, thirdList]), {
       latestKey: threadMessageKey(thirdList),
-      expandedKeys: new Set(),
+      expandedKeys: new Set([threadMessageKey(thirdList)]),
     });
     expect(presented.filter((row) => row.kind === "heading")).toHaveLength(1);
-    expect(presented.some((row) => row.kind === "taskListSummary")).toBe(false);
+    expect(presented.find((row) => row.kind === "taskListSummary")).toMatchObject({
+      expanded: true,
+    });
     expect(presented[0]).toMatchObject({ kind: "heading", entry: { message: { id: "list-3" } } });
     expect(presented.every((row) => row.entry.message.id === "list-3")).toBe(true);
     expect(taskIdsOf(presented)).toEqual(["t_AAAAAAA1", "t_AAAAAAA3", "t_AAAAAAA2"]);
@@ -93,7 +100,7 @@ describe("task list presentation", () => {
       taskIds: ["t_AAAAAAA1", "t_AAAAAAA2"],
       expanded: false,
     });
-    expect(kindsFor("list-3", presented)).toEqual(["heading", "lines", "part"]);
+    expect(kindsFor("list-3", presented)).toEqual(["heading", "taskListSummary"]);
   });
 
   it("does not merge lists when a user message sits between them", () => {
@@ -106,12 +113,17 @@ describe("task list presentation", () => {
     });
     expect(kindsFor("list-1", presented)).toEqual(["heading", "taskListSummary"]);
     expect(kindsFor("user-1", presented)).toEqual(["heading", "lines"]);
-    expect(kindsFor("list-2", presented)).toEqual(["heading", "lines", "part"]);
+    expect(kindsFor("list-2", presented)).toEqual(["heading", "taskListSummary"]);
   });
 
   it("minifies an older assistant task list and leaves capture receipts unchanged", () => {
     const reply = entry("reply", "assistant", `${first}\n${second}`, "2026-12-02T00:00:00Z");
-    const capture = entry("capture", "system", `Added to your tasks:\n${first}`, "2026-12-02T00:30:00Z");
+    const capture = entry(
+      "capture",
+      "system",
+      `Added to your tasks:\n${first}`,
+      "2026-12-02T00:30:00Z",
+    );
     const latest = entry("list-2", "system", backlogText([first]), "2026-12-02T01:00:00Z");
     const presented = presentTaskLists(flattenThreadMessages([reply, capture, latest]), {
       latestKey: latestTaskListMessageKey([reply, capture, latest]),
@@ -119,7 +131,7 @@ describe("task list presentation", () => {
     });
     expect(kindsFor("reply", presented)).toEqual(["heading", "taskListSummary"]);
     expect(kindsFor("capture", presented)).toEqual(["heading", "lines", "part"]);
-    expect(kindsFor("list-2", presented)).toEqual(["heading", "lines", "part"]);
+    expect(kindsFor("list-2", presented)).toEqual(["heading", "taskListSummary"]);
   });
 
   it("keeps surrounding prose when minifying a mixed assistant reply", () => {
@@ -154,7 +166,7 @@ describe("task list presentation", () => {
       expandedKeys: new Set(),
     });
     expect(kindsFor("list-1", presented)).toEqual(["heading", "taskListSummary"]);
-    expect(kindsFor("list-2", presented)).toEqual(["heading", "lines", "part"]);
+    expect(kindsFor("list-2", presented)).toEqual(["heading", "taskListSummary"]);
   });
 
   it("leaves an empty backlog as a single sentence", () => {
@@ -171,7 +183,12 @@ describe("task list presentation", () => {
 
   it("restores a merged older cluster when its newest key is expanded", () => {
     const firstList = entry("list-1", "system", backlogText([first]), "2026-12-02T00:00:00Z");
-    const secondList = entry("list-2", "system", backlogText([first, second]), "2026-12-02T01:00:00Z");
+    const secondList = entry(
+      "list-2",
+      "system",
+      backlogText([first, second]),
+      "2026-12-02T01:00:00Z",
+    );
     const note = entry("user-1", "user", "ok", "2026-12-02T01:30:00Z");
     const latest = entry("list-3", "system", backlogText([third]), "2026-12-02T02:00:00Z");
     const presented = presentTaskLists(
