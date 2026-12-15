@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
-import type { Task } from "@yatma/core";
+import type { Task, DayEntry } from "@yatma/core";
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
-import { Animated, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { Animated, Platform, Pressable, type FlatList, Text, View } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 
 import type { FutureSide } from "../../application/morningReviewPreference";
@@ -57,7 +57,7 @@ export function useReviewDrag(props: {
   menu: (task: MovingTask, mode?: ReviewMenu["mode"]) => void;
 }) {
   const viewport = useRef<RowView>(null);
-  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const scroll = useRef<Pick<FlatList<DayEntry>, "scrollToOffset">>(null);
   const board = useRef<RowView>(null);
   const offset = useRef(0);
   const contentHeight = useRef(0);
@@ -106,17 +106,12 @@ export function useReviewDrag(props: {
     });
     measure(board.current, (rect) => {
       drag.board = rect;
-      // ResizeObserver doesn't report position-only changes after a browser reorder.
-      if (Platform.OS === "web") {
-        for (const [id, node] of nodes.current) {
-          measure(node, (row) =>
-            bounds.current.set(id, {
-              id,
-              top: row.y - rect.y,
-              height: row.height,
-            }),
-          );
-        }
+      // The list virtualizes rows. Measure each mounted cell relative to the fixed overlay.
+      bounds.current.clear();
+      for (const [id, node] of nodes.current) {
+        measure(node, (row) =>
+          bounds.current.set(id, { id, top: row.y - rect.y, height: row.height }),
+        );
       }
     });
     frame.current = requestAnimationFrame(tick);
@@ -126,7 +121,10 @@ export function useReviewDrag(props: {
     const { viewport: pane, board: list, point } = drag;
     if (!pane || !list) return null;
     const x = point.absoluteX - list.x;
-    const y = point.absoluteY - list.y + offset.current - drag.startScroll;
+    const y = point.absoluteY - list.y;
+    const delta = offset.current - drag.startScroll;
+    for (const row of bounds.current.values()) row.top -= delta;
+    drag.startScroll = offset.current;
     const inPane =
       point.absoluteY >= pane.y &&
       point.absoluteY < pane.y + pane.height &&
@@ -188,7 +186,8 @@ export function useReviewDrag(props: {
           ),
         );
         const next = Math.max(0, Math.min(contentHeight.current - height, offset.current + amount));
-        if (next !== offset.current) scroll.current?.scrollTo({ y: next, animated: false });
+        if (next !== offset.current)
+          scroll.current?.scrollToOffset({ offset: next, animated: false });
       }
     }
     frame.current = requestAnimationFrame(tick);
@@ -206,11 +205,19 @@ export function useReviewDrag(props: {
   function layout(id: string) {
     return {
       ref: (node: RowView | null) => {
-        if (node) nodes.current.set(id, node);
-        else nodes.current.delete(id);
-      },
-      onLayout: ({ nativeEvent: { layout } }: { nativeEvent: { layout: Rect } }) => {
-        bounds.current.set(id, { id, top: layout.y, height: layout.height });
+        if (!node) {
+          nodes.current.delete(id);
+          return;
+        }
+        nodes.current.set(id, node);
+        const drag = active.current;
+        const rect = drag?.board;
+        if (drag && rect && !bounds.current.has(id)) {
+          measure(node, (row) => {
+            if (active.current === drag)
+              bounds.current.set(id, { id, top: row.y - rect.y, height: row.height });
+          });
+        }
       },
     };
   }
@@ -226,9 +233,6 @@ export function useReviewDrag(props: {
     begin,
     finish,
     cancel,
-    resize(height: number) {
-      if (active.current?.board) active.current.board.height = height;
-    },
     move(point: Point) {
       if (active.current) active.current.point = point;
     },

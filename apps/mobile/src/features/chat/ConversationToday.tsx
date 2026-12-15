@@ -1,15 +1,14 @@
 import { isTaskUpdate, selectTodayTasks } from "@yatma/core";
-import { Pressable, Text, View } from "react-native";
+import { Link } from "expo-router";
+import { Text, View } from "react-native";
 
 import { useTheme } from "../../theme/theme";
 import { IconButton } from "../../ui/IconButton";
 import { useStackPlayer } from "../player/PlayerProvider";
 import { useTaskNavigation } from "../task/useTaskNavigation";
 
-/** Live personal day at the end of the thread, independent of saved messages. */
-export function ConversationToday(props: {
-  onHeight: (height: number) => void;
-}) {
+/** Link to the full day and retain direct access to linked mail. */
+export function ConversationToday(props: { onHeight: (height: number) => void }) {
   const theme = useTheme();
   const { state, date, dayId } = useStackPlayer();
   const navigation = useTaskNavigation();
@@ -25,44 +24,21 @@ export function ConversationToday(props: {
       style={{ paddingHorizontal: 8, marginTop: 12 }}
       onLayout={(event) => props.onHeight(event.nativeEvent.layout.height)}
     >
-      <View nativeID="conversation-today" tabIndex={-1} style={{ minHeight: 36, justifyContent: "center" }}>
-        <Text
-          role="heading"
-          style={{ color: theme.colors.ink, fontSize: 16, fontWeight: "600" }}
-        >
-          Today
-        </Text>
-      </View>
+      <Link
+        href="/today"
+        accessibilityLabel="Open Today"
+        style={{ color: theme.colors.pine, fontWeight: "600", paddingVertical: 12 }}
+      >
+        Open Today →
+      </Link>
       {!tasks.length && (
         <Text style={{ color: theme.colors.muted }}>No tasks planned for today</Text>
       )}
-      {tasks.map((task) => (
-        <View
-          key={task.id}
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            borderTopWidth: 1,
-            borderColor: theme.colors.line,
-          }}
-        >
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Open task: ${task.title}`}
-            onPress={() => navigation.openTask(task.id)}
-            style={({ pressed }) => ({
-              flex: 1,
-              minHeight: theme.touch,
-              justifyContent: "center",
-              paddingVertical: 6,
-              opacity: pressed ? 0.6 : 1,
-            })}
-          >
-            <Text numberOfLines={2} style={{ color: theme.colors.ink, fontSize: 15 }}>
-              {task.title}
-            </Text>
-          </Pressable>
-          {updated.has(task.id) && (
+      {tasks
+        .filter((task) => updated.has(task.id))
+        .map((task) => (
+          <View key={task.id} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Text style={{ flex: 1, color: theme.colors.ink }}>Updates for {task.title}</Text>
             <IconButton
               accessibilityLabel={`Updates from Yatma for ${task.title}`}
               name="chatbubble-ellipses"
@@ -70,9 +46,8 @@ export function ConversationToday(props: {
               color={theme.colors.pine}
               onPress={() => navigation.openTask(task.id, undefined, "updates")}
             />
-          )}
-        </View>
-      ))}
+          </View>
+        ))}
     </View>
   );
 }

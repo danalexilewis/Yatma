@@ -13,18 +13,12 @@ import { localUserActor } from "./mutations";
 export { type MorningReviewAction, type AddPlacement } from "./morningReviewPolicy";
 
 /** Expose one undoable batch for each confirmed set of morning review actions. */
-export function useMorningReviewActions(reviewing: boolean) {
+export function useMorningReviewActions() {
   const store = useAppStore();
   const { date, dayId, timezone } = useStackPlayer();
   const { accountId, deviceId, folded } = store.state;
-  const all = selectMorningSuggestions(folded, date);
-  const suggestions = reviewing
-    ? all
-    : all.filter(
-        (task) =>
-          task.signal === "reply" || task.signal === "followUp" || task.signal === "returned",
-      );
-  const reviewKey = reviewFingerprint(folded, accountId, date, timezone, all);
+  const suggestions = selectMorningSuggestions(folded, date);
+  const reviewKey = reviewFingerprint(folded, accountId, date, timezone, suggestions);
   const batchPrefix = `morning-review:${dayId}:`;
   const undone = new Set(folded.events.flatMap((event) => (event.undoes ? [event.undoes] : [])));
   const last = folded.events.findLast(

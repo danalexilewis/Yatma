@@ -279,7 +279,7 @@ function suggestionReason(task: MorningSuggestion, yesterday: string) {
   }
 }
 
-function PlanButton({
+export function PlanButton({
   item,
   drag,
   running,

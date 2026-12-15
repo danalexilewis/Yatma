@@ -1,4 +1,5 @@
 import { generateEventId, PRIORITISATION_METHODS, resolvedApprovedMethods } from "@yatma/core";
+import { useRouter } from "expo-router";
 import { useEffect, useLayoutEffect, useId, useRef, useState, type ComponentRef } from "react";
 import {
   Platform,
@@ -54,7 +55,7 @@ const BASE_COMMANDS: readonly ThreadCommand[] = [
   {
     name: "/list",
     insert: "/list",
-    detail: "Show today’s tasks.",
+    detail: "Open Today.",
   },
   {
     name: "/search",
@@ -64,7 +65,7 @@ const BASE_COMMANDS: readonly ThreadCommand[] = [
   {
     name: "/list today",
     insert: "/list today",
-    detail: "Show today’s tasks.",
+    detail: "Open Today.",
   },
   {
     name: "/create-skill",
@@ -97,6 +98,7 @@ function matchingCommands(
 
 /** Ordinary conversation input with local /list, /search, prioritisation methods, and mention selection. */
 export function ThreadComposer(props: ThreadComposerProps) {
+  const router = useRouter();
   const theme = useTheme();
   const prompt = useDailyPrompt();
   const store = useAppStore();
@@ -247,7 +249,7 @@ export function ThreadComposer(props: ThreadComposerProps) {
     setDismissedQuery(queryKey);
     try {
       if (request.kind === "list") {
-        props.onLocalReply?.();
+        router.navigate("/today");
       } else if (request.kind === "prioritise") {
         prioritiseIdentity.current ??= `prioritise_${generateEventId()}`;
         await startPrioritisation(store, {

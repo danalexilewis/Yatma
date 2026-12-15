@@ -5,7 +5,14 @@ import type { TodayListProps } from "./TodayList.types";
 import { useTheme } from "../../theme/theme";
 
 /** Browser drag events keep mouse reordering independent of native pan-gesture ownership. */
-export function TodayList({ disabled, renderItem, onDragEnd, ...props }: TodayListProps) {
+export function TodayList({
+  listRef,
+  onOffsetChange,
+  disabled,
+  renderItem,
+  onDragEnd,
+  ...props
+}: TodayListProps) {
   const theme = useTheme();
   const source = useRef<string | null>(null);
   const armed = useRef<string | null>(null);
@@ -37,6 +44,11 @@ export function TodayList({ disabled, renderItem, onDragEnd, ...props }: TodayLi
 
   return (
     <FlatList
+      ref={(list) => {
+        if (typeof listRef === "function") return listRef(list);
+        if (listRef) listRef.current = list;
+      }}
+      onScroll={(event) => onOffsetChange?.(event.nativeEvent.contentOffset.y)}
       {...props}
       renderItem={({ item, index }) => (
         <div

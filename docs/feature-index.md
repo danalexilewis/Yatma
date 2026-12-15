@@ -164,7 +164,6 @@ Each Expo route and contract module has a primary owner below. Layout and redire
 | [(tabs)/index.tsx](../apps/mobile/app/%28tabs%29/index.tsx) | NAV-001, TODAY-001 |
 | [(tabs)/more.tsx](../apps/mobile/app/%28tabs%29/more.tsx) | NAV-001 |
 | [(tabs)/projects.tsx](../apps/mobile/app/%28tabs%29/projects.tsx) | PROJECT-001 |
-| [(tabs)/review.tsx](../apps/mobile/app/%28tabs%29/review.tsx) | NAV-001, TODAY-001 |
 | [(tabs)/routines.tsx](../apps/mobile/app/%28tabs%29/routines.tsx) | PLAYER-002, PLAYER-004, PLAYER-005 |
 | [(tabs)/settings.tsx](../apps/mobile/app/%28tabs%29/settings.tsx) | SETTINGS-001, SETTINGS-002, SETTINGS-003, SETTINGS-004, SETTINGS-005, SETTINGS-006, SETTINGS-007, SETTINGS-008, AUTH-001, AUTH-002, TRIAGE-002 |
 | [(tabs)/tasks.tsx](../apps/mobile/app/%28tabs%29/tasks.tsx) | TASK-001, TASK-002, TASK-005, TASK-009 |
@@ -320,7 +319,7 @@ F1 · [registers projects, routines, and settings without hiding them from the t
 
 B1 · [resizing preserves drafts and adapts workspace navigation](../e2e/web/workspace-navigation.spec.ts) · [opening task details through Quick switch returns to the original field](../e2e/web/keyboard-focus.spec.ts)
 
-Home opens Today with tasks, activities and breaks. Morning review focuses on tasks. See the [Home guide](product.md#home-and-morning-review) and [delivery evidence](plans/morning-review.md#implementation-evidence).
+Home opens Today with tasks, activities and breaks. Morning review edits tasks inline in the same plan. See the [Home guide](product.md#home-and-morning-review) and [delivery evidence](plans/morning-review.md#implementation-evidence).
 
 ### PAGE-001
 

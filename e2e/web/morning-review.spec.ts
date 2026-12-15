@@ -10,9 +10,8 @@ test("Morning review previews a review change and remembers completion after rel
   await page.getByLabel("Create task", { exact: true }).click();
   await scheduleToday(page, "Supplier quote");
   await page.getByRole("link", { name: "Home" }).first().click();
-  await page.getByRole("button", { name: "Morning review" }).click();
-  await expect(page).toHaveURL(/\/review$/);
-  await expect(page.getByRole("heading", { name: "Good morning" })).toBeVisible();
+  await expect(page).toHaveURL(/\/today$/);
+  await expect(page.getByRole("button", { name: "Review today's tasks" })).toBeVisible();
   await page.getByRole("button", { name: "Review today's tasks" }).click();
   await page.getByLabel("Review transcript").fill("Leave supplier quote for later.");
   await page.getByRole("button", { name: "Preview changes" }).click();
@@ -26,7 +25,7 @@ test("Morning review previews a review change and remembers completion after rel
   await expect(page.getByText("Review complete.")).toBeVisible();
   await page.reload();
   await expect(page.getByRole("button", { name: "Review plan" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Supplier quote", exact: true })).toBeVisible();
+  await expect(page.getByLabel("Open details: Supplier quote")).toBeVisible();
 });
 
 for (const [width, colorScheme] of [
@@ -37,10 +36,10 @@ for (const [width, colorScheme] of [
     await page.setViewportSize({ width, height: 844 });
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
     await page.clock.setFixedTime(new Date(2026, 11, 15, 7, 59));
-    await page.goto("/review");
+    await page.goto("/today");
     await expect(page.getByRole("button", { name: "Review plan" })).toBeVisible();
     await page.clock.setFixedTime(new Date(2026, 11, 15, 8));
-    await expect(page.getByRole("heading", { name: "Good morning" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Review today's tasks" })).toBeVisible();
     await page.getByRole("button", { name: "Review today's tasks" }).click();
     const mic = page.getByRole("button", { name: "Record review" });
     await expect(mic).toBeVisible();
@@ -95,8 +94,8 @@ test("a morning review resolves yesterday and fills today from saved priorities"
 
   await test.step("Start Tuesday with suggestions and set aside two hours for tasks", async () => {
     await page.clock.setFixedTime(new Date(2026, 11, 15, 8, 15));
-    await page.goto("/review");
-    await expect(page.getByRole("heading", { name: "Good morning" })).toBeVisible();
+    await page.goto("/today");
+    await expect(page.getByRole("button", { name: "Review today's tasks" })).toBeVisible();
     await button("Review today's tasks").click();
     await expect(page.getByRole("heading", { name: "Inbox" })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Suggested for today" })).toHaveCount(1);
@@ -179,7 +178,7 @@ test("a morning review resolves yesterday and fills today from saved priorities"
     await expect(page.getByText("Review complete.")).toBeVisible();
     await page.reload();
     for (const title of ["Reply to customer", "Review designs", "Draft proposal"]) {
-      await expect(button(title)).toHaveCount(1);
+      await expect(page.getByLabel("Open details: " + title)).toHaveCount(1);
     }
     await button("Review plan").click();
     await expect(page.getByText("120 min planned · Day full")).toBeVisible();
@@ -209,7 +208,7 @@ test("a timed task still needs an explicit report during training on a phone", a
   await page.clock.setFixedTime(new Date(2026, 11, 15, 9));
   await page.goto("/tasks");
   await scheduleToday(page, "Welcome to Yatma");
-  await page.goto("/review");
+  await page.goto("/today");
   await page.getByRole("button", { name: "Review today's tasks" }).click();
   await page.getByLabel("Edit planned minutes for Welcome to Yatma").click();
   await page.getByLabel("planned minutes for Welcome to Yatma", { exact: true }).fill("15");
@@ -231,7 +230,7 @@ test("a timed task still needs an explicit report during training on a phone", a
   await actual.fill("18");
   await page.getByRole("button", { name: "Save and complete" }).click();
   await expect(page.getByLabel("Open details: Welcome to Yatma")).toHaveCount(0);
-  await page.goto("/review");
+  await page.goto("/today");
   await page.getByRole("button", { name: "Review today's tasks" }).click();
   await expect(page.getByText(/planned 15 min and reported 18 min/)).toBeVisible();
 });
@@ -256,7 +255,7 @@ test("waiting for a reply leaves today free and suggests one follow-up after a w
   await expect(page.getByText(/Waiting for reply · Follow up 2026-12-21/).last()).toBeVisible();
 
   await page.clock.setFixedTime(new Date(2026, 11, 20, 9));
-  await page.goto("/review");
+  await page.goto("/today");
   await button("Review today's tasks").click();
   await expect(page.getByText("No tasks planned for today.")).toBeVisible();
   await expect(button("Review " + title)).toHaveCount(0);
@@ -287,7 +286,7 @@ test("waiting for a reply leaves today free and suggests one follow-up after a w
   await expect(button("Review " + title)).toContainText("Reply received");
   await button("Add " + title + " to today").click();
   await button("Add to end").click();
-  await expect(button(title)).toHaveCount(1);
+  await expect(page.getByLabel("Open details: " + title)).toHaveCount(1);
   await page.clock.setFixedTime(new Date(2027, 0, 4, 9));
   await page.reload();
   await button("Review today's tasks").click();

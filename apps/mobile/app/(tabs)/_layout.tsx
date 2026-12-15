@@ -80,7 +80,6 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen name="index" options={secondaryTab} />
-      <Tabs.Screen name="review" options={{ title: "Morning review", ...secondaryTab }} />
       <Tabs.Screen
         name="tasks"
         options={{

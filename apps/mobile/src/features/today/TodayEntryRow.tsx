@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { deriveEntryTime, type DayEntry } from "@yatma/core";
 import { useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { EntryDetailsDialog } from "../player/EntryDetailsDialog";
@@ -21,6 +21,8 @@ import { radius, stroke } from "../../ui/geometry";
 /** Compact daily rows keep one-tap actions together and task details in a dialog. */
 export function TodayEntryRow(props: {
   readonly entry: DayEntry;
+  readonly planButton?: ReactNode;
+  readonly hasUpdates?: boolean;
   readonly focused?: boolean;
   readonly onFocusRow?: () => void;
   readonly onSwipe?: () => void;
@@ -70,7 +72,8 @@ export function TodayEntryRow(props: {
   );
 
   function openDetails() {
-    if (entry.taskId) navigation.openTask(entry.taskId);
+    if (entry.taskId)
+      navigation.openTask(entry.taskId, undefined, props.hasUpdates ? "updates" : undefined);
     else setEditing(true);
   }
 
@@ -221,6 +224,7 @@ export function TodayEntryRow(props: {
               {title}
             </Text>
             <TaskMetadata task={task} entry={entry} />
+            {props.hasUpdates ? <Text style={{ color: theme.colors.pine }}>New email</Text> : null}
             {current ? (
               <Text style={{ color: theme.colors.muted, fontSize: theme.type.meta, marginTop: 3 }}>
                 {time.running ? "Playing" : "Current"} ·{" "}
@@ -263,6 +267,7 @@ export function TodayEntryRow(props: {
               onPress={open.onPress}
             />
           ) : null}
+          {props.planButton}
         </View>
         {editing ? <EntryDetailsDialog entry={entry} onClose={() => setEditing(false)} /> : null}
       </Pressable>

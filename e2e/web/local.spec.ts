@@ -26,8 +26,8 @@ test("task edits and completion survive switching views and reload", async ({ pa
   await scheduleToday(page, title);
   await page.goto("/chat");
   await send(page, "/list");
-  await expect(page.getByLabel("Message Yatma")).toHaveValue("");
-  await page.getByRole("button", { name: `Open task: ${title}` }).click();
+  await expect(page).toHaveURL(/\/today$/);
+  await page.getByLabel(`Open details: ${title}`).click();
   await expect(page.getByLabel("Task name")).toHaveValue(title);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", { name: "Task details" })).toHaveCount(0);
@@ -328,7 +328,8 @@ test("offline review leaves the draft and commitments untouched", async ({ page,
   await page.getByLabel("Close review", { exact: true }).click();
   await expect(draft).toHaveValue("Resume this later");
   await send(page, "/list");
-  await expect(page.getByText("No tasks planned for today")).toBeVisible();
+  await expect(page).toHaveURL(/\/today$/);
+  await page.getByRole("link", { name: "Conversation", exact: true }).click();
   await expect(draft).toHaveValue("");
   await expect(page.getByLabel("Current activity")).toHaveCount(0);
 });

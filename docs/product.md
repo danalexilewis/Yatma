@@ -49,7 +49,7 @@ for tested behavior and outstanding native/cloud acceptance.
 - **Conversation is the home surface.** Open at recent conversation. Task lists
   in bulk replies start collapsed. Expand the count to see the tasks.
   Consecutive list receipts merge into a single list with each task shown once.
-  The full Today list follows the latest message.
+  A link to Today follows the latest message.
 - **Many appearances, one task.** The same task may appear in several replies.
   Every occurrence reads current shared task state. Checking one completes the
   task everywhere; unchecking another reopens it everywhere. Manual changes commit
@@ -67,7 +67,7 @@ for tested behavior and outstanding native/cloud acceptance.
   unassigned. Project views remain available independently of chat. Task blocks have
   no drag handles.
 - **Conversation is the query and planning layer.** Ordinary text goes to the LLM.
-  Today shows all scheduled open tasks at the end of Conversation.
+  The end of Conversation links to Today and shows linked mail updates.
   Use `/list` or `/list today` to jump to the full day offline. Open a task
   for details or use its speech bubble to read linked Gmail updates from Yatma.
   Linked messages stay available after reading. In Needs review, Link to task
@@ -142,8 +142,8 @@ to return to your tasks, activities and breaks. **Templates** adds missing
 items from a routine without changing your default opening routine.
 Use **Insert break** to add a break directly.
 
-Select **Morning review** on Today to plan tasks and see suggestions.
-**Settings → Morning review** controls the prompt on the review screen. The default is
+Use **+** on a suggestion to start now, set it next or add it to the end. Use **−** on a planned task to defer or cancel it. Select **Review today's tasks** or **Review plan** to edit estimates and your budget inline.
+**Settings → Morning review** controls the prompt on Today. The default is
 8:00 a.m. in the device's timezone. Completing a review hides the prompt for
 that date on this workspace copy. You can reopen the review at any time.
 
@@ -172,7 +172,7 @@ lets you enter an optional reason before confirming. The reason is saved in
 task History. **Keep task** discards the draft. Pause a running task in Today
 before deferring or cancelling it.
 
-On Home, drag a card by its handle to reorder either list or move it between
+During review on Today, drag a card by its handle to reorder either list or move it between
 **Today's tasks** and **Suggested for today**. An empty Today shows where to
 drop the first task. Moving a suggestion into Today uses the minutes shown on
 the card. Moving it back frees that time and keeps it in Suggested for this
@@ -191,7 +191,7 @@ off the plan. If you hear nothing, the task returns as a suggestion on that
 date. For an offline reply, choose **Manage follow-up → Reply received**.
 To send a second request and restart the wait, choose a new interval.
 
-Replies and due follow-ups also appear on Home after you finish the review.
+Replies and due follow-ups also appear on Today after you finish the review.
 A newer imported reply linked to the task takes precedence over its reminder.
 Select the task to read the thread. Multiple messages share a single suggestion.
 If you already planned the task, look for **New email** on its existing row.
@@ -208,7 +208,7 @@ The review compares estimates with reported time for tasks that have both.
 
 Hover over a row or focus it with the keyboard to reveal desktop shortcuts.
 On touchscreens a swipe reveals buttons. Tap a button to act, or tap the
-shifted row to close it. Home and Tasks also have a **…** button. In Today,
+shifted row to close it. Review rows and Tasks also have a **…** button. In Today,
 tap the title to see the full set of controls. Drag the handle to reorder.
 
 | Row | Swipe right | Swipe left |
