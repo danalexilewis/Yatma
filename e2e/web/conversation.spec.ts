@@ -232,6 +232,8 @@ test("two overnight replies replace a follow-up with one suggestion for the link
   await page.getByRole("radio", { name: "Follow up in 2 weeks" }).click();
   await expect(page.getByText(/Waiting for reply · Follow up 2026-12-28/).last()).toBeVisible();
   await page.getByRole("dialog", { name: "Task details" }).getByLabel("Close task details").click();
+  await expect(page).toHaveURL(/\/today$/);
+  await expect(page.getByRole("dialog", { name: "Task details" })).toHaveCount(0);
   await expect(row).toHaveCount(0);
 
   await page.clock.setFixedTime(new Date(2026, 11, 15, 9));
