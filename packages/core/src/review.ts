@@ -23,6 +23,9 @@ export const ReviewReceiveInput = Schema.Struct({
   source: ReviewSource,
   sourceId: SourceId,
   sourceRevision: ReviewRevision,
+  gmailThreadId: Schema.optional(SourceId),
+  gmailInternalDate: Schema.optional(ReviewRevision),
+  gmailMatched: Schema.optional(Schema.Boolean),
   title: Title,
   sourceText: Schema.optional(Schema.String.check(Schema.isMaxLength(8000))),
   sourceUrl: SourceUrl,
@@ -87,9 +90,23 @@ export function reviewItemId(source: typeof ReviewSource.Type, sourceId: string)
 /** Pending and explicitly dated decisions resurface without changing their stored disposition. */
 export function needsReview(item: ReviewItem, date: string): boolean {
   return (
-    item.disposition === "pending" ||
+    (item.disposition === "pending" && !item.gmailMatched) ||
     ((item.disposition === "later" || item.disposition === "waiting") &&
       item.revisitOn !== null &&
       item.revisitOn <= date)
   );
+}
+
+/** Only linked, non-dismissed mail supplies task updates. */
+export function isTaskUpdate(item: ReviewItem): boolean {
+  return item.source === "gmail" && item.taskId !== null && item.disposition !== "dismissed";
+}
+
+export function selectTaskUpdates(
+  items: ReadonlyMap<string, ReviewItem>,
+  taskId: string,
+): ReviewItem[] {
+  return [...items.values()]
+    .filter((item) => item.taskId === taskId && isTaskUpdate(item))
+    .sort((a, b) => b.receivedAt.localeCompare(a.receivedAt) || a.id.localeCompare(b.id));
 }

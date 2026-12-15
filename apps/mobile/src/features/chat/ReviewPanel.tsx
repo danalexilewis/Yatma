@@ -1,5 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
-import { formatRef, isCalendarDate, needsReview, type ReviewItem } from "@yatma/core";
+import {
+  formatRef,
+  isCalendarDate,
+  needsReview,
+  selectTaskCatalog,
+  type ReviewItem,
+} from "@yatma/core";
 import { useRef, useState } from "react";
 import {
   Linking,
@@ -15,7 +21,7 @@ import {
 import { IconButton } from "../../ui";
 import type { ReviewDecisionResult } from "../../application/review";
 import { ReviewSettings } from "./ReviewSettings";
-import { decideReview } from "../../application/review";
+import { decideReview, linkReviewTask } from "../../application/review";
 import { localPlanningDay } from "../../application/dailyStack";
 import { useAppStore } from "../../state/atoms";
 import { useTheme } from "../../theme/theme";
@@ -216,6 +222,9 @@ function ReviewItemCard(props: {
   const [reason, setReason] = useState(props.item.reason ?? "");
   const [revisit, setRevisit] = useState(props.item.revisitOn ?? "");
   const [moreOpen, setMoreOpen] = useState(false);
+  const [linking, setLinking] = useState<ReviewItem | null>(null);
+  const [limit, setLimit] = useState(8);
+  const [query, setQuery] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const account = useRef(store.state.accountId);
@@ -235,7 +244,36 @@ function ReviewItemCard(props: {
         selectedDayIds.has(entry.dayId) &&
         entry.status !== "removed",
     );
-  async function decide(disposition: ReviewItem["disposition"]) {
+  const matches = linking
+    ? selectTaskCatalog([...store.state.folded.tasks.values()], {
+        query,
+        status: "open",
+        due: "all",
+        today: props.date,
+        sort: "updated",
+      })
+    : [];
+  async function save(action: () => Promise<ReviewDecisionResult>) {
+    if (saving) return;
+    const owner = account.current;
+    setSaving(true);
+    setError(null);
+    try {
+      const result = await action();
+      if (account.current === owner) {
+        setLinking(null);
+        props.onSaved(result);
+      }
+    } catch (cause) {
+      if (account.current === owner) {
+        setLinking(null);
+        setError(cause instanceof Error ? cause.message : "Could not save this decision.");
+      }
+    } finally {
+      if (account.current === owner) setSaving(false);
+    }
+  }
+  function decide(disposition: ReviewItem["disposition"]) {
     if (saving) return;
     const revisitOn =
       disposition === "later" || disposition === "waiting" ? revisit.trim() || null : null;
@@ -243,24 +281,15 @@ function ReviewItemCard(props: {
       setError("Enter a valid revisit date as YYYY-MM-DD.");
       return;
     }
-    const owner = account.current;
-    setSaving(true);
-    setError(null);
-    try {
-      const result = await decideReview(store, props.item, {
+    return save(() =>
+      decideReview(store, props.item, {
         disposition,
         reason,
         revisitOn,
         date: props.date,
         timezone: props.timezone,
-      });
-      if (account.current === owner) props.onSaved(result);
-    } catch (cause) {
-      if (account.current === owner)
-        setError(cause instanceof Error ? cause.message : "Could not save this decision.");
-    } finally {
-      if (account.current === owner) setSaving(false);
-    }
+      }),
+    );
   }
   function discuss() {
     props.onDiscuss(
@@ -351,6 +380,72 @@ function ReviewItemCard(props: {
           onPress={() => setMoreOpen(!moreOpen)}
         />
       </View>
+      {props.item.source === "gmail" &&
+      !props.item.taskId &&
+      props.item.disposition !== "dismissed" ? (
+        <View style={{ gap: 6 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: !!linking }}
+            disabled={saving}
+            style={styles.button}
+            onPress={() => {
+              setLimit(8);
+              setQuery("");
+              setLinking(linking ? null : props.item);
+            }}
+          >
+            <Text style={{ color: theme.colors.pine }}>
+              {linking ? "Cancel linking" : "Link to task"}
+            </Text>
+          </Pressable>
+          <Text style={{ color: theme.colors.muted }}>
+            If you link this email or choose Today, future imports may link later replies in this
+            Gmail thread to the same task.
+          </Text>
+          {linking ? (
+            <>
+              <TextInput
+                accessibilityLabel="Search open tasks"
+                placeholder="Search open tasks"
+                placeholderTextColor={theme.colors.muted}
+                value={query}
+                onChangeText={setQuery}
+                style={[styles.input, { color: theme.colors.ink, borderColor: theme.colors.line }]}
+              />
+              {matches.slice(0, limit).map((match) => (
+                <Pressable
+                  key={match.id}
+                  accessibilityRole="button"
+                  disabled={saving}
+                  style={styles.button}
+                  onPress={() => void save(() => linkReviewTask(store, linking, match.id))}
+                >
+                  <Text style={{ color: theme.colors.pine }}>{match.title}</Text>
+                  <Text style={{ color: theme.colors.muted }}>
+                    {match.projectId
+                      ? store.state.folded.projects.get(match.projectId)?.title
+                      : "No project"}{" "}
+                    · {match.taskCode ?? match.id}
+                  </Text>
+                </Pressable>
+              ))}
+              {!matches.length ? (
+                <Text style={{ color: theme.colors.muted }}>No matching open tasks.</Text>
+              ) : null}
+              {matches.length > limit ? (
+                <Pressable
+                  accessibilityRole="button"
+                  style={styles.button}
+                  onPress={() => setLimit(limit + 8)}
+                >
+                  <Text style={{ color: theme.colors.pine }}>Show more tasks</Text>
+                </Pressable>
+              ) : null}
+            </>
+          ) : null}
+        </View>
+      ) : null}
       <TextInput
         accessibilityLabel={`Reason for reviewing ${title}`}
         value={reason}

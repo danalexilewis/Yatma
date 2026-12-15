@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import { Keyboard } from "react-native";
 import { getSyncMeta, setSyncMeta } from "../../db/database";
 import { useAppStore } from "../../state/atoms";
-import { formatReviewReceipt, selectReviewTasks } from "./taskReview";
+import { formatReviewReceipt } from "./taskReview";
 
 type Scope = "today" | "backlog";
 type Frame = { tasks: readonly Task[]; session: OpenPrioritisationSession | null };
@@ -147,17 +147,6 @@ export function useConversationActivity(busy: boolean) {
         setError("Draft could not be saved on this device. Keep this conversation open.");
     });
   }, [active, key]);
-  function startList(scope: Scope, messageId: string) {
-    if (active || open || busy || loaded !== key)
-      throw new Error("Finish the current activity first.");
-    const tasks = selectReviewTasks(folded, scope);
-    if (!tasks.length)
-      throw new Error(
-        scope === "today" ? "No tasks planned for today." : "Your open backlog is empty.",
-      );
-    setDraft({ messageId, scope, session: null, original: null, baseline: tasks, tasks });
-    setError("");
-  }
   function change(tasks: readonly Task[], session: OpenPrioritisationSession | null = null) {
     if (!active || saving || stale) return;
     setHistory((h) => [...h.slice(-29), { tasks: active.tasks, session: active.session }]);
@@ -221,7 +210,6 @@ export function useConversationActivity(busy: boolean) {
   return {
     active,
     change,
-    startList,
     finish,
     undo: history.length ? undo : undefined,
     saving,

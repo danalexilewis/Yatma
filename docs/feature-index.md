@@ -194,11 +194,13 @@ F1 · [requires confirmation and retains a retry after incomplete deletion](../a
 
 No qualifying end-to-end assertion.
 
+2026-12-15 follow-up · [Today list and Gmail update evidence](plans/today-tasks-in-conversation.md#implementation-evidence--2026-12-15) covers the revised list commands, details, source updates and legacy checkpoints. The linked run is separate from the original B1 snapshot.
+
 ### CHAT-001
 
 Live task copies and list membership · [TaskThread.tsx](../apps/mobile/src/features/chat/TaskThread.tsx) · [Guide](product.md#tasks-inside-chat)
 
-F1 · [minifies an older /list across a user message and keeps the latest expanded](../apps/mobile/src/features/chat/backlogList.test.ts) · [shares one pending write across five observers and reads committed state for each desired action](../apps/mobile/src/application/taskInteractions.test.ts)
+F1 · [collapses both historical and latest lists across a user message](../apps/mobile/src/features/chat/backlogList.test.ts) · [shares one pending write across five observers and reads committed state for each desired action](../apps/mobile/src/application/taskInteractions.test.ts)
 
 B1 · [task edits and completion survive switching views and reload](../e2e/web/local.spec.ts)
 
@@ -408,7 +410,7 @@ B1 · [theme and skill changes survive reload](../e2e/web/local.spec.ts)
 
 Persist theme and accent · [AppearanceSettings.tsx](../apps/mobile/src/features/settings/AppearanceSettings.tsx) · [Guide](product.md#settings-and-accounts)
 
-F1 · [round-trips separately chosen preferences, including neutral](../apps/mobile/src/theme/theme.test.ts)
+F1 · [upgrades accent-only preferences and ignores unknown values](../apps/mobile/src/theme/theme.test.ts)
 
 B1 · [theme and skill changes survive reload](../e2e/web/local.spec.ts)
 

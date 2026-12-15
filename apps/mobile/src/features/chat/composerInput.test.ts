@@ -51,8 +51,8 @@ describe("conversation command boundaries", () => {
     expect(parseComposerInput("   ")).toEqual({ kind: "message", text: "" });
   });
 
-  it("recognizes the Today task review scope", () => {
-    expect(parseComposerInput("/list today")).toEqual({ kind: "list", today: true });
-    expect(parseComposerInput(" /LIST TODAY ")).toEqual({ kind: "list", today: true });
+  it("treats /list today as the same local list command", () => {
+    expect(parseComposerInput("/list today")).toEqual({ kind: "list" });
+    expect(parseComposerInput(" /LIST TODAY ")).toEqual({ kind: "list" });
   });
 });

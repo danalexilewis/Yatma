@@ -1,10 +1,4 @@
-import {
-  selectThreadTasks,
-  selectDayEntries,
-  localCalendarDate,
-  type FoldedEntities,
-  type Task,
-} from "@yatma/core";
+import type { Task } from "@yatma/core";
 
 export type TaskReviewScope = "today" | "backlog";
 export type ReviewTaskChange = {
@@ -25,25 +19,6 @@ export type ReviewReceiptSnapshot = {
     readonly renamed: number;
   };
 };
-
-/** Selects the frozen task set shown on entry to a review activity. */
-export function selectReviewTasks(folded: FoldedEntities, scope: TaskReviewScope): readonly Task[] {
-  if (scope === "today") {
-    const date = localCalendarDate(new Date());
-    const day = [...folded.days.values()].find((item) => item.date === date);
-    if (!day) return [];
-    const seen = new Set<string>();
-    return selectDayEntries(folded.dayEntries, day.id)
-      .filter((entry) => entry.taskId)
-      .flatMap((entry) => {
-        const task = folded.tasks.get(entry.taskId!);
-        if (!task || task.deletedAt || task.status === "done" || seen.has(task.id)) return [];
-        seen.add(task.id);
-        return [task];
-      });
-  }
-  return selectThreadTasks(folded);
-}
 
 function snapshot(
   scope: TaskReviewScope,

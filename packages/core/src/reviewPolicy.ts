@@ -70,6 +70,8 @@ export function planReviewCommand(
           sourceText: input.sourceText ?? "",
           sourceUrl: input.sourceUrl,
           sourceRevision: input.sourceRevision,
+          gmailThreadId: input.gmailThreadId ?? current.gmailThreadId,
+          gmailInternalDate: input.gmailInternalDate ?? current.gmailInternalDate,
           updatedAt: now,
           seenAt: null,
         }
@@ -151,6 +153,8 @@ export function applyReviewEvent(items: Map<string, ReviewItem>, event: Event): 
         sourceText: incoming.sourceText,
         sourceUrl: incoming.sourceUrl,
         sourceRevision: incoming.sourceRevision,
+        gmailThreadId: incoming.gmailThreadId ?? current.gmailThreadId,
+        gmailInternalDate: incoming.gmailInternalDate ?? current.gmailInternalDate,
         seenAt: null,
         updatedAt: event.at,
       });

@@ -61,6 +61,7 @@ export const UserSpaceLive = UserSpace.make(
     const whisperUrl = Option.getOrNull(yield* Config.option(Config.String("WHISPER_API_URL")));
     const whisperKey = Option.getOrNull(yield* Config.option(Config.String("WHISPER_API_KEY")));
 
+    const matchThreads = Option.getOrNull(yield* Config.option(Config.String("GMAIL_MATCH_THREADS"))) === "true";
     const gmailClientId = Option.getOrNull(yield* Config.option(Config.String("GMAIL_CLIENT_ID")));
     const gmailClientSecret = Option.getOrNull(
       yield* Config.option(Config.String("GMAIL_CLIENT_SECRET")),
@@ -138,7 +139,7 @@ export const UserSpaceLive = UserSpace.make(
             }
           : null,
         ensureAccountActive,
-        (message) => Intake.receiveGmailMessage(message, mutations),
+        (message) => Intake.receiveGmailMessage(message, mutations, { matchThreads }),
       );
       const reviewCallback: Alchemy.Callback<{ readonly version: string }> =
         yield* Alchemy.makeCallback(

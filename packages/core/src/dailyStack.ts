@@ -1,3 +1,6 @@
+import type { FoldedEntities } from "./fold.ts";
+import { isOpenTask, sortTasksByPosition } from "./rules.ts";
+import type { Task } from "./schemas.ts";
 import { orderKeyBetween } from "./orderKey.ts";
 import type { TaskId } from "./ids.ts";
 import type { DayEntry, WorkInterval } from "./stackSchemas.ts";
@@ -101,4 +104,20 @@ export function positionBefore(
   const index = entries.findIndex((entry) => entry.id === beforeEntryId);
   if (index < 0) return null;
   return orderKeyBetween(entries[index - 1]?.position ?? null, entries[index]!.position);
+}
+
+/** Read the scheduled day before assembly, respecting saved execution order where available. */
+export function selectTodayTasks(state: FoldedEntities, date: string, dayId: string): Task[] {
+  const remaining = new Map(
+    [...state.tasks].filter(([, task]) => isOpenTask(task) && task.scheduledDate === date),
+  );
+  const ordered: Task[] = [];
+  for (const entry of selectDayEntries(state.dayEntries, dayId)) {
+    if (!entry.taskId) continue;
+    const task = remaining.get(entry.taskId);
+    if (!task) continue;
+    ordered.push(task);
+    remaining.delete(task.id);
+  }
+  return ordered.concat(sortTasksByPosition([...remaining.values()]));
 }

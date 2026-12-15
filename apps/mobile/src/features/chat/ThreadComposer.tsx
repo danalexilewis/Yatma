@@ -36,7 +36,6 @@ type ThreadComposerProps = {
   readonly onSearch: (query: string) => void;
   readonly restoreFocus?: boolean;
   readonly locked?: boolean;
-  readonly onList: (scope: "today" | "backlog", id: string) => void;
   readonly onLocalReply?: () => void;
   readonly onMic?: () => void;
   readonly busy?: boolean;
@@ -55,7 +54,7 @@ const BASE_COMMANDS: readonly ThreadCommand[] = [
   {
     name: "/list",
     insert: "/list",
-    detail: "List every open task locally, including while offline.",
+    detail: "Show today’s tasks.",
   },
   {
     name: "/search",
@@ -65,7 +64,7 @@ const BASE_COMMANDS: readonly ThreadCommand[] = [
   {
     name: "/list today",
     insert: "/list today",
-    detail: "Review today’s tasks.",
+    detail: "Show today’s tasks.",
   },
   {
     name: "/create-skill",
@@ -120,7 +119,6 @@ export function ThreadComposer(props: ThreadComposerProps) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const savingRef = useRef(false);
-  const listIdentity = useRef<string | null>(null);
   const prioritiseIdentity = useRef<string | null>(null);
   const locallyEditedValue = useRef(props.value);
   const latestValue = useRef(props.value);
@@ -148,7 +146,6 @@ export function ThreadComposer(props: ThreadComposerProps) {
 
   useEffect(() => {
     savingRef.current = false;
-    listIdentity.current = null;
     prioritiseIdentity.current = null;
     setSaving(false);
     setError(null);
@@ -250,10 +247,6 @@ export function ThreadComposer(props: ThreadComposerProps) {
     setDismissedQuery(queryKey);
     try {
       if (request.kind === "list") {
-        listIdentity.current ??= `tasks_${generateEventId()}`;
-        props.onList(request.today ? "today" : "backlog", listIdentity.current);
-        if (generation !== account.current.generation) return;
-        listIdentity.current = null;
         props.onLocalReply?.();
       } else if (request.kind === "prioritise") {
         prioritiseIdentity.current ??= `prioritise_${generateEventId()}`;

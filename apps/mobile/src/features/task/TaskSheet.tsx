@@ -1,3 +1,4 @@
+import { TaskUpdates } from "./TaskUpdates";
 import { ImageUploadButton } from "./ImageUploadButton";
 import type { ProjectId, TaskStatus, TaskPriority } from "@yatma/core";
 import { ProjectId as ProjectIdSchema, TaskId as TaskIdSchema } from "@yatma/core";
@@ -35,7 +36,7 @@ const STATUSES: readonly TaskStatus[] = ["todo", "in_progress", "done"];
 
 /** Task detail: editable fields, project, history, Discuss → chat. */
 export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, section } = useLocalSearchParams<{ id: string; section?: string }>();
   const router = useRouter();
   const theme = useTheme();
   const folded = useFoldedState();
@@ -287,6 +288,7 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
         }}
         keyboardShouldPersistTaps="handled"
       >
+        {section === "updates" ? <TaskUpdates taskId={task.id} /> : null}
         <Text style={[styles.label, { color: theme.colors.ink }]}>Task name</Text>
         <TextInput
           accessibilityLabel="Task name"
@@ -498,6 +500,7 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
           </Pressable>
         ) : null}
 
+        {section !== "updates" ? <TaskUpdates taskId={task.id} /> : null}
         <Text style={[styles.label, { color: theme.colors.ink, marginTop: 28 }]}>History</Text>
         {history.length === 0 ? (
           <Text style={{ color: theme.colors.muted, fontSize: theme.type.meta }}>

@@ -17,6 +17,7 @@ export const readReview = Effect.fn("Review.read")(function* (
 ) {
   const state = yield* EventStore.loadFolded;
   const items = [...state.reviewItems.values()]
+    .filter((item) => !item.gmailMatched || item.disposition !== "pending")
     .filter((item) => input.disposition === undefined || item.disposition === input.disposition)
     .sort((a, b) => b.receivedAt.localeCompare(a.receivedAt) || a.id.localeCompare(b.id));
   const offset = input.offset ?? 0;

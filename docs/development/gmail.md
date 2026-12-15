@@ -20,10 +20,11 @@ below. The feature plan is [conversation prioritisation](../plans/conversation-p
    | `GMAIL_CLIENT_ID` | Google OAuth web client ID |
    | `GMAIL_CLIENT_SECRET` | OAuth client secret, supplied as a deployment secret |
    | `GMAIL_REDIRECT_URI` | The exact registered app callback URL |
+   | `GMAIL_MATCH_THREADS` | Optional. Set to `true` in a test environment to match replies on import. Defaults to off. |
 
    Existing app configuration must point at that Worker and use its existing
    authenticated session. Keep the secret out of Expo public environment
-   variables, source control, and browser code. Without all three values the
+   variables, source control, and browser code. Without the three OAuth values the
    status endpoint reports Gmail as unconfigured.
 4. Open Conversation's integration controls, choose Connect Gmail, grant access,
    and finish connecting on the callback page while signed in to the same Yatma
@@ -46,6 +47,27 @@ outside the shared event journal and sync/export payload. Pending authorization
 uses a random state and PKCE verifier. Access tokens are short-lived local
 variables; the server stores the refresh token. Provider content remains source
 material and does not authorize model actions.
+
+## Task updates on import
+
+Use **Link to task** in Needs review to attach a message to existing open work.
+**Choose Today** can also establish a link when it creates a task from mail.
+A linked message appears in task details and adds a speech bubble to its Today
+row in Conversation. Dismissing the item hides its update. Reading keeps it available.
+
+The Worker records optional Gmail thread identity and internal message time on intake.
+With matching enabled, each newly imported message can follow an earlier user link
+in the same mailbox and thread. The Worker checks committed links during the write.
+It skips dismissed anchors, automatic matches, agent links and undone links.
+Conflicting tasks, missing metadata, deleted tasks and older messages go to Needs review.
+Earlier imports without metadata require a newer source revision or a new anchor.
+Disable the flag to stop matching future imports. Existing task links persist.
+
+Before enabling matching in a shared environment, use a configured test mailbox.
+Import and link a message, then import a later reply twice. Verify one new update
+and the original source link on both clients. Check the same subject in a different
+thread, conflicting links, disconnect during import and a mailbox switch. Verify
+that only explicit scheduling changes Today.
 
 ## Disconnect and permission changes
 
