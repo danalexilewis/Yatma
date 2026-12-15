@@ -16,6 +16,8 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { focus } from "../../ui/focus";
+import { ModalBackdrop } from "../../ui/ModalBackdrop";
 import { TaskMetadata } from "../task/TaskMetadata";
 import { useTaskNavigation } from "../task/useTaskNavigation";
 import { createTheme, useTheme, withAlpha } from "../../theme/theme";
@@ -178,6 +180,7 @@ export function FocusScreen() {
             }}
           >
             <Text
+              {...focus.label}
               numberOfLines={2}
               style={{
                 color: controlColors.ink,
@@ -492,6 +495,7 @@ export function FocusScreen() {
               style={{ position: "absolute", inset: 0, backgroundColor: "rgba(0,0,0,0.08)" }}
             />
             <Pressable
+              {...focus.scene}
               ref={sceneTrigger}
               accessibilityRole="button"
               accessibilityLabel="Change focus soundscape"
@@ -546,6 +550,7 @@ export function FocusScreen() {
               />
               <View style={{ height: insets.top + 56 }} />
               <Animated.View
+                {...focus.scene}
                 style={{
                   marginLeft: 16 + insets.left,
                   marginRight: 16 + insets.right,
@@ -600,6 +605,7 @@ export function FocusScreen() {
             </View>
           </ScrollView>
           <View
+            {...focus.scene}
             pointerEvents="box-none"
             style={{
               position: "absolute",
@@ -664,12 +670,7 @@ export function FocusScreen() {
         onShow={() => sceneClose.current?.focus()}
       >
         <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.28)", alignItems: "flex-end" }}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Close soundscape chooser"
-            onPress={closeScenes}
-            style={{ position: "absolute", inset: 0 }}
-          />
+          <ModalBackdrop accessibilityLabel="Close soundscape chooser" onPress={closeScenes} />
           <Animated.View
             role="dialog"
             aria-label="Soundscapes"
@@ -747,6 +748,7 @@ function FocusQueueRow(props: { readonly entry: DayEntry; readonly onOpen: () =>
         style={{ flex: 1, gap: 8, minHeight: 48, justifyContent: "center" }}
       >
         <Text
+          {...focus.label}
           numberOfLines={2}
           style={{ color: theme.colors.ink, fontSize: 14, fontWeight: "600", lineHeight: 20 }}
         >

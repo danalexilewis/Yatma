@@ -6,9 +6,10 @@ import {
   type taskTimingSummary,
 } from "@yatma/core";
 import { Link } from "expo-router";
-import { useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { useLayoutEffect, useRef, useState, type ComponentRef } from "react";
+import { Platform, Pressable, Text, TextInput, View } from "react-native";
 
+import { focus } from "../../ui/focus";
 import type { MorningReviewAction } from "../../application/morningReview";
 import { useTheme, withAlpha } from "../../theme/theme";
 import { radius, stroke } from "../../ui/geometry";
@@ -28,28 +29,29 @@ function minutesFrom(text: string) {
 
 function MinutesInput(props: {
   label: string;
+  autoFocus?: boolean;
   value: string;
   onChange: (text: string) => void;
   disabled: boolean;
 }) {
   const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
+  const invalid = !minutesFrom(props.value);
   return (
     <View
+      {...focus.frame}
       style={{
         flexDirection: "row",
         alignItems: "center",
         borderRadius: radius.control,
-        borderColor: !minutesFrom(props.value)
-          ? colors.danger
-          : focused
-            ? colors.pine
-            : colors.line,
+        borderColor: invalid ? colors.danger : focused ? colors.pine : colors.line,
         borderWidth: stroke.outline,
         backgroundColor: colors.canvas,
       }}
     >
       <TextInput
+        autoFocus={props.autoFocus}
+        aria-invalid={invalid}
         accessibilityLabel={props.label}
         value={props.value}
         editable={!props.disabled}
@@ -155,9 +157,18 @@ export function ReviewMinutes(props: {
   onSave: (minutes: number) => void;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
+  const edit = useRef<ComponentRef<typeof View>>(null);
+  const restoreFocus = useRef(false);
+  // A save temporarily disables the replacement button. Let the user move on while it saves.
+  useLayoutEffect(() => {
+    if (!restoreFocus.current || draft !== null || props.disabled) return;
+    restoreFocus.current = false;
+    if (document.activeElement === document.body) edit.current?.focus();
+  }, [draft, props.disabled]);
   if (draft === null)
     return (
       <Action
+        buttonRef={edit}
         selected
         label={`${amount(props.minutes)} min`}
         accessibilityLabel={`Edit ${props.label}`}
@@ -166,9 +177,14 @@ export function ReviewMinutes(props: {
       />
     );
   const minutes = minutesFrom(draft);
+  function closeEditor() {
+    restoreFocus.current = Platform.OS === "web";
+    setDraft(null);
+  }
   return (
     <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap" }}>
       <MinutesInput
+        autoFocus
         label={props.label}
         value={draft}
         onChange={setDraft}
@@ -180,13 +196,13 @@ export function ReviewMinutes(props: {
         disabled={!minutes || props.disabled}
         onPress={() => {
           if (minutes) props.onSave(minutes);
-          setDraft(null);
+          closeEditor();
         }}
       />
       <IconButton
         name="close-outline"
         accessibilityLabel={`Cancel editing ${props.label}`}
-        onPress={() => setDraft(null)}
+        onPress={closeEditor}
       />
     </View>
   );
@@ -331,7 +347,10 @@ export function SuggestionRow(props: {
       onPress={props.open}
       style={{ minHeight: 48, justifyContent: "center", gap: 3, paddingRight: 8 }}
     >
-      <Text style={{ color: colors.ink, fontSize: 16, fontWeight: "500", lineHeight: 22 }}>
+      <Text
+        {...focus.label}
+        style={{ color: colors.ink, fontSize: 16, fontWeight: "500", lineHeight: 22 }}
+      >
         {task.title}
       </Text>
       <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 18 }}>{reason}</Text>
@@ -476,7 +495,10 @@ export function PlannedTaskRow(props: {
             gap: 3,
           }}
         >
-          <Text style={{ color: colors.ink, fontSize: 16, fontWeight: "500", lineHeight: 22 }}>
+          <Text
+            {...focus.label}
+            style={{ color: colors.ink, fontSize: 16, fontWeight: "500", lineHeight: 22 }}
+          >
             {task.title}
           </Text>
           {props.running ? (

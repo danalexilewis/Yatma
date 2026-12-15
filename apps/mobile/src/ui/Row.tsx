@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 
+import { focus } from "./focus";
 import { useTheme } from "../theme/theme";
 import { radius, stroke } from "./geometry";
 
@@ -21,6 +22,7 @@ export function Row(props: RowProps) {
 
   return (
     <Pressable
+      {...focus.inset}
       onPress={props.onPress}
       disabled={!props.onPress}
       style={({ pressed }) => [

@@ -3,6 +3,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { focus } from "../../ui/focus";
 import { useAppStore, useFoldedState } from "../../state/atoms";
 import { selectPage } from "../../state/selectors";
 import { useTheme } from "../../theme/theme";
@@ -142,6 +143,7 @@ export function PageScreen() {
         <>
           <TextInput
             autoFocus
+            {...focus.underline}
             value={draftTitle}
             onChangeText={setDraftTitle}
             placeholder="Title"

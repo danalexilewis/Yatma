@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, View } from "react-native";
 
+import { focus } from "../../ui/focus";
 import { useTheme } from "../../theme/theme";
 import { radius, stroke } from "../../ui/geometry";
 
@@ -8,6 +9,7 @@ export function SelectionMark({ checked }: { checked: boolean | "mixed" }) {
   const theme = useTheme();
   return (
     <View
+      {...focus.mark}
       style={[
         styles.mark,
         {

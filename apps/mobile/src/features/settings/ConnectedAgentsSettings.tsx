@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Linking, Pressable, Text, View } from "react-native";
 
+import { focus } from "../../ui/focus";
 import { grokBotHandoffUrl } from "../../sync/grokBotLink";
 import { useTheme } from "../../theme/theme";
 
@@ -27,7 +28,7 @@ export function ConnectedAgentsSettings() {
         Open Grok Bot to send an instruction from your Grok account. Yatma shares no task details.
       </Text>
       <Pressable accessibilityRole="link" onPress={() => void openGrokBot()}>
-        <Text style={{ color: colors.pine, paddingVertical: 12 }}>Open Grok Bot</Text>
+        <Text {...focus.label} style={{ color: colors.pine, paddingVertical: 12 }}>Open Grok Bot</Text>
       </Pressable>
       {error && (
         <Text accessibilityRole="alert" style={{ color: colors.ink }}>

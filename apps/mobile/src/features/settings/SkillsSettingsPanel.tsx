@@ -14,6 +14,7 @@ import { Schema } from "effect";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { focus } from "../../ui/focus";
 import { useAppStore } from "../../state/atoms";
 import { useTheme } from "../../theme/theme";
 import { stroke } from "../../ui/geometry";
@@ -135,6 +136,7 @@ export function SkillsSettingsPanel() {
               style={{ minHeight: 36, justifyContent: "center" }}
             >
               <Text
+                {...focus.label}
                 style={{ color: theme.colors.ink, fontSize: theme.type.row, fontWeight: "600" }}
               >
                 {skill.name}
@@ -176,7 +178,10 @@ export function SkillsSettingsPanel() {
           }}
           style={{ minHeight: 36, justifyContent: "center", marginTop: 8 }}
         >
-          <Text style={{ color: theme.colors.pine, fontSize: theme.type.meta, fontWeight: "600" }}>
+          <Text
+            {...focus.label}
+            style={{ color: theme.colors.pine, fontSize: theme.type.meta, fontWeight: "600" }}
+          >
             New skill
           </Text>
         </Pressable>
@@ -268,6 +273,7 @@ function CountedField(props: {
         </Text>
       </View>
       <TextInput
+        {...focus.underline}
         value={props.value}
         onChangeText={props.onChangeText}
         maxLength={props.max}

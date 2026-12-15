@@ -2,6 +2,7 @@ import type { Task } from "@yatma/core";
 import { useEffect, useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
+import { focus } from "../../ui/focus";
 import { useTheme } from "../../theme/theme";
 import { writeClipboard } from "../../ui/clipboard";
 import { radius } from "../../ui/geometry";
@@ -35,6 +36,7 @@ export function TaskLinkButton({ task }: { task: Task }) {
     >
       <Text
         numberOfLines={1}
+        {...focus.mark}
         adjustsFontSizeToFit
         accessibilityLiveRegion="polite"
         style={[

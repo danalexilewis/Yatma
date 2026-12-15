@@ -3,6 +3,7 @@ import { Ionicons } from "@expo/vector-icons";
 import type { Task } from "@yatma/core";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { focus } from "../../ui/focus";
 import type { TaskReviewScope, ReviewReceiptSnapshot } from "./taskReview";
 import { parseReviewReceipt } from "./taskReview";
 import { ActivityHeading } from "./ActivityHeading";
@@ -77,6 +78,7 @@ export function TaskReview(props: {
               />
             </Pressable>
             <TextInput
+              {...focus.underline}
               accessibilityLabel={`Task title: ${task.title}`}
               multiline
               submitBehavior="blurAndSubmit"
@@ -155,6 +157,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     borderRadius: radius.control,
   },
-  check: { minWidth: 48, minHeight: 48, alignItems: "center", justifyContent: "center" },
+  check: { borderRadius: radius.round, minWidth: 48, minHeight: 48, alignItems: "center", justifyContent: "center" },
   input: { flex: 1, minHeight: 48, fontSize: 16, lineHeight: 22, paddingVertical: 12 },
 });

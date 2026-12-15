@@ -11,6 +11,8 @@ import {
   View,
 } from "react-native";
 
+import { focus } from "../../ui/focus";
+import { ModalBackdrop } from "../../ui/ModalBackdrop";
 import type { AddPlacement } from "../../application/morningReview";
 import { useTheme } from "../../theme/theme";
 import { DateEditor } from "../../ui/DateEditor";
@@ -59,6 +61,7 @@ export function ReviewMoveDialog(
     return (
       <Pressable
         accessibilityRole="button"
+        {...focus.inset}
         accessibilityLabel={label}
         onPress={onPress}
         style={({ pressed }) => ({
@@ -206,12 +209,7 @@ export function ReviewMoveDialog(
           alignItems: "center",
         }}
       >
-        <Pressable
-          accessible={false}
-          focusable={false}
-          onPress={close}
-          style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0 }}
-        />
+        <ModalBackdrop onPress={close} />
         <View
           role="dialog"
           aria-label={headings[confirming ? "cancel" : mode]}

@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { focus } from "../../ui/focus";
 import { useTaskInteraction } from "./useTaskInteraction";
 import { useTheme } from "../../theme/theme";
 import { radius, stroke } from "../../ui/geometry";
@@ -40,6 +41,7 @@ export function TaskStatusCircle(props: {
       style={styles.checkTarget}
     >
       <View
+        {...focus.mark}
         style={[
           styles.circle,
           {

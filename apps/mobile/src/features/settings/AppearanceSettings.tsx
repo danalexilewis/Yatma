@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Alert, Platform, Pressable, StyleSheet, Text, View, type ViewProps } from "react-native";
 
+import { focus } from "../../ui/focus";
 import { accentById, accents } from "../../theme/accents";
 import type { AppearanceMode, SurfacePreference } from "../../theme/appearance";
 import { createTheme, useAppearance } from "../../theme/theme";
@@ -103,6 +104,7 @@ export function AppearanceSettings() {
               style={styles.surfaceChoice}
             >
               <View
+                {...focus.mark}
                 style={[
                   styles.surfaceSwatch,
                   {

@@ -13,6 +13,7 @@ import {
 import { useEffect, useState, type ReactNode } from "react";
 import { Alert, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 
+import { focus } from "../../ui/focus";
 import { storeWorkspaceKey } from "../auth/workspaceKey";
 import { usePersonalCloud } from "../auth/workspaceContext";
 import { resolveClerkPublishableKey } from "../auth/cloudConfig";
@@ -150,7 +151,7 @@ function SettingsBody(props: {
                       paddingVertical: 14,
                     }}
                   >
-                    Account settings
+                    <Text {...focus.label}>Account settings</Text>
                   </Link>
                 </>
               ) : (
@@ -255,7 +256,10 @@ function UsageSettings() {
         onPress={() => void onRefreshUsage()}
         style={{ minHeight: 48, justifyContent: "center" }}
       >
-        <Text style={{ color: theme.colors.pine, fontSize: theme.type.meta, fontWeight: "600" }}>
+        <Text
+          {...focus.label}
+          style={{ color: theme.colors.pine, fontSize: theme.type.meta, fontWeight: "600" }}
+        >
           Refresh usage
         </Text>
       </Pressable>
@@ -265,7 +269,7 @@ function UsageSettings() {
         rel="noopener noreferrer"
         style={{ color: theme.colors.pine, lineHeight: 20, paddingVertical: 14, fontWeight: "500" }}
       >
-        Set a spending limit on your OpenRouter key ↗
+        <Text {...focus.label}>Set a spending limit on your OpenRouter key ↗</Text>
       </Link>
     </Subsection>
   );
@@ -358,7 +362,10 @@ function ConnectionSettings() {
         onPress={() => void onPing()}
         style={{ minHeight: 48, justifyContent: "center" }}
       >
-        <Text style={{ color: theme.colors.ink, fontSize: theme.type.row, fontWeight: "500" }}>
+        <Text
+          {...focus.label}
+          style={{ color: theme.colors.ink, fontSize: theme.type.row, fontWeight: "500" }}
+        >
           Ping sync server
         </Text>
       </Pressable>

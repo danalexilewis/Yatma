@@ -316,10 +316,11 @@ test(
   "Home exposes both planning dialogs on the full day without starting review",
   { tag: "@storyboard" },
   async ({ page }) => {
-    await page.clock.setFixedTime(new Date(2026, 11, 14, 9));
+    // Keep time moving so the focused panel can finish its entrance before each capture.
+    await page.clock.install({ time: new Date(2026, 11, 14, 9) });
     await page.goto("/tasks");
     await scheduleToday(page, plan);
-    await page.clock.setFixedTime(new Date(2026, 11, 15, 9));
+    await page.clock.setSystemTime(new Date(2026, 11, 15, 9));
     await page.goto("/tasks");
     await scheduleToday(page, welcome);
     await page.goto("/");
@@ -327,14 +328,18 @@ test(
     await expect(page.getByLabel("Open details: " + welcome)).toBeVisible();
     const rest = page.getByLabel("Open details: Break").first();
     const remove = button(page, "Remove " + plan + " from today");
+    const addDialog = page.getByRole("dialog", { name: "Add to today" });
+    const removeDialog = page.getByRole("dialog", { name: "Remove from today" });
     await storyboard(page, "Plan a day with breaks", async (click) => {
       await click(button(page, "Insert break"), "Insert a break", "A break joins the plan", rest);
       await click(
         button(page, "Add " + plan + " to today"),
         "Click + on a suggestion",
         "Choose when to start",
-        page.getByRole("dialog", { name: "Add to today" }),
+        addDialog,
         async () => {
+          await expect(addDialog).toHaveCSS("opacity", "1");
+          await expect(addDialog.locator(":focus")).toHaveCount(1);
           await expect(button(page, "Start now")).toBeVisible();
         },
       );
@@ -348,8 +353,10 @@ test(
         remove,
         "Click − on the task",
         "Defer or cancel the task",
-        page.getByRole("dialog", { name: "Remove from today" }),
+        removeDialog,
         async () => {
+          await expect(removeDialog).toHaveCSS("opacity", "1");
+          await expect(removeDialog.locator(":focus")).toHaveCount(1);
           await expect(button(page, "Cancel task")).toBeVisible();
         },
       );

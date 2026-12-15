@@ -12,6 +12,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 
+import { focus } from "../../ui/focus";
 import { useTheme } from "../../theme/theme";
 import { SelectionMark } from "./SelectionMark";
 import { IconButton } from "../../ui";
@@ -132,7 +133,10 @@ export function TaskToolbar(props: {
       ],
     });
   const search = (
-    <View style={[styles.search, { backgroundColor: theme.colors.wash }, compact && { flex: 1 }]}>
+    <View
+      {...focus.frame}
+      style={[styles.search, { backgroundColor: theme.colors.wash }, compact && { flex: 1 }]}
+    >
       <Ionicons name="search-outline" size={16} color={theme.colors.muted} />
       <TextInput
         autoFocus={compact}

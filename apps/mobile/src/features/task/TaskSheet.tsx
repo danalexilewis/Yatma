@@ -5,6 +5,7 @@ import { ProjectId as ProjectIdSchema, TaskId as TaskIdSchema } from "@yatma/cor
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState, type ReactNode } from "react";
 
+import { focus } from "../../ui/focus";
 import {
   addCalendarDays,
   hasReply,
@@ -602,7 +603,7 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
             onPress={() => navigation.openProject(project.id)}
             style={{ minHeight: 44, justifyContent: "center" }}
           >
-            <Text style={{ color: theme.colors.pine, fontSize: theme.type.meta }}>
+            <Text {...focus.label} style={{ color: theme.colors.pine, fontSize: theme.type.meta }}>
               Open project: {project.title}
               {project.archivedAt ? " (archived)" : ""}
             </Text>

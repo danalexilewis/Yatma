@@ -481,7 +481,14 @@ const styles = StyleSheet.create({
     borderRadius: radius.overlay,
     marginHorizontal: 16,
     marginBottom: 4,
+    padding: 3,
     overflow: "hidden",
   },
-  suggestion: { minHeight: 48, paddingHorizontal: 12, paddingVertical: 7, gap: 3 },
+  suggestion: {
+    borderRadius: radius.card,
+    minHeight: 48,
+    paddingHorizontal: 9,
+    paddingVertical: 7,
+    gap: 3,
+  },
 });

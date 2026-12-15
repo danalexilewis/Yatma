@@ -4,6 +4,8 @@ import { useRouter } from "expo-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
+import { focus } from "../../ui/focus";
+import { ModalBackdrop } from "../../ui/ModalBackdrop";
 import { Action, PlanControl } from "./TodayControls";
 import { EntryDetailsDialog } from "../player/EntryDetailsDialog";
 import { useStackPlayer } from "../player/PlayerProvider";
@@ -150,6 +152,7 @@ export function TodayEntryRow(props: {
       >
         <View style={styles.row}>
           <Pressable
+            {...focus.inset}
             accessibilityRole="adjustable"
             accessibilityLabel={`Reorder ${title}`}
             accessibilityHint="Drag to reorder, or use the up and down arrow keys"
@@ -201,6 +204,7 @@ export function TodayEntryRow(props: {
             style={styles.copy}
           >
             <Text
+              {...focus.label}
               selectable={false}
               style={{
                 color: theme.colors.ink,
@@ -277,11 +281,7 @@ export function TodayEntryRow(props: {
               backgroundColor: theme.colors.overlay,
             }}
           >
-            <Pressable
-              accessible={false}
-              style={StyleSheet.absoluteFill}
-              onPress={() => setRemoving(false)}
-            />
+            <ModalBackdrop onPress={() => setRemoving(false)} />
             <View
               role="dialog"
               aria-label={removeLabel}
@@ -303,6 +303,7 @@ export function TodayEntryRow(props: {
               <Text style={{ color: theme.colors.muted }}>
                 {title} · {entry.allocationMinutes} min
               </Text>
+              <Action label="Keep in Today" onPress={() => setRemoving(false)} />
               <Action
                 label={removeLabel}
                 disabled={disabled || time.running || remote}
@@ -311,7 +312,6 @@ export function TodayEntryRow(props: {
                   void player.runtime.execute([{ type: "day.remove", entryId: entry.id }]);
                 }}
               />
-              <Action label="Keep in Today" onPress={() => setRemoving(false)} />
             </View>
           </View>
         </Modal>

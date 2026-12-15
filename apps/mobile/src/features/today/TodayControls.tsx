@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ComponentRef, type Ref } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { useTheme } from "../../theme/theme";
@@ -62,6 +62,7 @@ export function MinutesField(props: {
 }
 
 export function Action(props: {
+  readonly buttonRef?: Ref<ComponentRef<typeof View>>;
   readonly label: string;
   readonly accessibilityLabel?: string;
   readonly disabled?: boolean;
@@ -72,6 +73,7 @@ export function Action(props: {
   const theme = useTheme();
   return (
     <Pressable
+      ref={props.buttonRef}
       accessibilityRole="button"
       accessibilityLabel={props.accessibilityLabel ?? props.label}
       accessibilityState={{

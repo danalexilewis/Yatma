@@ -5,6 +5,8 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 
+import { focus } from '../../ui/focus';
+import { ModalBackdrop } from '../../ui/ModalBackdrop';
 import { ChangeCard } from '../chat/ChangeCard';
 import {
 	captureThreadTask,
@@ -347,8 +349,8 @@ export function CaptureSheet(props: CaptureSheetProps) {
 				onRequestClose={() => void requestClose()}
 			>
 				<View style={styles.modalRoot}>
-					<Pressable
-						style={[styles.backdrop, { backgroundColor: theme.colors.overlay }]}
+					<ModalBackdrop
+						backgroundColor={theme.colors.overlay}
 						onPress={() => void requestClose()}
 					/>
 					<View
@@ -468,6 +470,7 @@ export function CaptureSheet(props: CaptureSheetProps) {
 						) : null}
 						<Pressable
 							accessibilityRole='button'
+							{...focus.inset}
 							accessibilityLabel='Save capture as a task'
 							disabled={busy || !draft.trim()}
 							onPress={() => void saveAsTask()}
@@ -507,9 +510,6 @@ const styles = StyleSheet.create({
 	modalRoot: {
 		flex: 1,
 		justifyContent: 'flex-end'
-	},
-	backdrop: {
-		...StyleSheet.absoluteFill
 	},
 	sheet: {
 		borderTopLeftRadius: radius.overlay,

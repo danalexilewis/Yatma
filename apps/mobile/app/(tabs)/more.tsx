@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter, type Href } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { focus } from "../../src/ui/focus";
 import { useTheme } from "../../src/theme/theme";
 import { Screen, ScreenHeader } from "../../src/ui";
 import { radius, stroke } from "../../src/ui/geometry";
@@ -21,6 +22,7 @@ export default function MoreScreen() {
     <Screen>
       <ScreenHeader title="More" subtitle="Projects, contacts, routines and settings" />
       <View
+        {...focus.chrome}
         style={[
           styles.group,
           {
@@ -39,6 +41,10 @@ export default function MoreScreen() {
               flexDirection: "row",
               alignItems: "center",
               minHeight: 56,
+              borderTopLeftRadius: index === 0 ? radius.card : 0,
+              borderTopRightRadius: index === 0 ? radius.card : 0,
+              borderBottomLeftRadius: index === destinations.length - 1 ? radius.card : 0,
+              borderBottomRightRadius: index === destinations.length - 1 ? radius.card : 0,
               gap: 14,
               paddingHorizontal: 14,
               backgroundColor: pressed ? theme.colors.chromeHover : theme.colors.chrome,

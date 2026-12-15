@@ -3,6 +3,7 @@ import * as ImagePicker from "expo-image-picker";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, Text } from "react-native";
 
+import { focus } from "../../ui/focus";
 import { useAppStore } from "../../state/atoms";
 import { uploadStoredImage } from "../../sync/imageClient";
 import { useTheme } from "../../theme/theme";
@@ -76,7 +77,7 @@ export function ImageUploadButton(props: {
         onPress={() => void chooseImage()}
         style={{ minHeight: 44, justifyContent: "center" }}
       >
-        <Text style={{ color: theme.colors.pine, fontWeight: "600" }}>
+        <Text {...focus.label} style={{ color: theme.colors.pine, fontWeight: "600" }}>
           {busy ? "Uploading…" : "Upload image"}
         </Text>
       </Pressable>

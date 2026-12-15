@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { useTheme } from "../theme/theme";
 import { radius, stroke } from "./geometry";
+import { ModalBackdrop } from "./ModalBackdrop";
 
 type Option = { label: string; selected?: boolean; onPress: () => void };
 // React Native Web supplies hover state; native Pressable only supplies pressed.
@@ -98,11 +99,10 @@ export function ChoiceMenu(props: {
         onRequestClose={close}
         onShow={() => firstChoice.current?.focus()}
       >
-        <Pressable
-          tabIndex={-1}
+        <ModalBackdrop
           accessibilityLabel="Close menu"
           onPress={close}
-          style={[StyleSheet.absoluteFill, { backgroundColor: compact ? "#0005" : "transparent" }]}
+          backgroundColor={compact ? "#0005" : "transparent"}
         />
         <View
           accessibilityViewIsModal

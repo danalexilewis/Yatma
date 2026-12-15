@@ -2,6 +2,8 @@ import type { DayEntry } from "@yatma/core";
 import { useState } from "react";
 import { Modal, Pressable, Text, TextInput, View } from "react-native";
 
+import { focus } from "../../ui/focus";
+import { ModalBackdrop } from "../../ui/ModalBackdrop";
 import { useStackPlayer } from "./PlayerProvider";
 import { useTheme } from "../../theme/theme";
 import { radius, stroke } from "../../ui/geometry";
@@ -49,12 +51,7 @@ export function EntryDetailsDialog(props: {
           backgroundColor: theme.colors.overlay,
         }}
       >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Close entry details"
-          onPress={props.onClose}
-          style={{ position: "absolute", inset: 0 }}
-        />
+        <ModalBackdrop accessibilityLabel="Close entry details" onPress={props.onClose} />
         <View
           role="dialog"
           aria-label="Entry details"
@@ -72,6 +69,7 @@ export function EntryDetailsDialog(props: {
           </Text>
           <TextInput
             autoFocus
+            {...focus.underline}
             accessibilityLabel="Entry title"
             value={title}
             onChangeText={setTitle}
@@ -87,6 +85,7 @@ export function EntryDetailsDialog(props: {
             Daily allocation in minutes
           </Text>
           <TextInput
+            {...focus.underline}
             accessibilityLabel="Entry allocation in minutes"
             keyboardType="decimal-pad"
             value={minutes}
