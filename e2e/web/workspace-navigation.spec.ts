@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { storyboard } from "./storyboard";
 
 test("mobile navigation gives all four tabs equal space and keeps More routes reachable", async ({
   page,
@@ -144,3 +145,88 @@ test("Home keeps breaks and appended templates in the Today plan", async ({ page
   await expect(mindfulness).toHaveCount(before + 1);
   await expect(page.getByText("Break", { exact: true }).first()).toBeVisible();
 });
+
+test(
+  "Today opens rows directly and confirms removal on a phone",
+  { tag: "@storyboard" },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    const button = (name: string) => page.getByRole("button", { name, exact: true });
+    await button("Insert break").click();
+    const rest = button("Open details: Break");
+    const activity = button("Open details: Mindfulness");
+    const remove = button("Remove Mindfulness from today");
+    await expect(rest).toBeVisible();
+    await expect(button("Open Mindfulness")).toHaveCount(0);
+    await expect(button("Open Break")).toHaveCount(0);
+    await storyboard(page, "Remove activities and breaks", async (click) => {
+      const editor = page.getByRole("dialog", { name: "Entry details" });
+      await click(
+        activity,
+        "Click the activity row",
+        "Edit the activity directly",
+        editor,
+        async () => {
+          await expect(page.getByLabel("Entry title")).toHaveValue("Mindfulness");
+        },
+      );
+      await click(
+        button("Cancel"),
+        "Close without saving",
+        "The activity stays in place",
+        activity,
+        async () => {
+          await expect(editor).toBeHidden();
+        },
+      );
+      await click(
+        remove,
+        "Click − on Mindfulness",
+        "Confirm before removing",
+        button("Remove activity"),
+      );
+      await click(
+        button("Keep in Today"),
+        "Keep the activity",
+        "Mindfulness stays in Today",
+        activity,
+      );
+      await click(
+        button("Remove Break from today"),
+        "Click − on the break",
+        "Choose whether to skip it",
+        button("Skip break"),
+      );
+      await click(
+        button("Skip break"),
+        "Skip the break",
+        "Only the three activities remain",
+        page.getByText("Your stack · 3"),
+        async () => {
+          await expect(rest).toHaveCount(0);
+          await expect(activity).toBeVisible();
+        },
+      );
+      await click(
+        remove,
+        "Click − on Mindfulness",
+        "The activity needs confirmation",
+        button("Remove activity"),
+      );
+      await click(
+        button("Remove activity"),
+        "Remove the activity",
+        "Two activities remain",
+        page.getByText("Your stack · 2"),
+        async () => {
+          await expect(activity).toHaveCount(0);
+        },
+      );
+    });
+    await page.reload();
+    await expect(page.getByText("Your stack · 2")).toBeVisible();
+    await expect(activity).toHaveCount(0);
+    await expect(rest).toHaveCount(0);
+  },
+);

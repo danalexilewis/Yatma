@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { storyboard } from "./storyboard";
 import { scheduleToday } from "./task-rows";
 
 const welcome = "Welcome to Yatma";
@@ -311,27 +312,66 @@ test("minus defers to the first of next month or cancels with a reason saved to 
   await expect(page.getByLabel("Open task: " + welcome)).toContainText("Scheduled 2027-01-01");
 });
 
-test("Home exposes both planning dialogs on the full day without starting review", async ({ page }) => {
-  await page.clock.setFixedTime(new Date(2026, 11, 14, 9));
-  await page.goto("/tasks");
-  await scheduleToday(page, plan);
-  await page.clock.setFixedTime(new Date(2026, 11, 15, 9));
-  await page.goto("/tasks");
-  await scheduleToday(page, welcome);
-  await page.goto("/");
-  await expect(page).toHaveURL(/\/today$/);
-  await button(page, "Insert break").click();
-  await expect(page.getByLabel("Open details: Break").first()).toBeVisible();
-  await button(page, "Add " + plan + " to today").click();
-  await expect(button(page, "Start now")).toBeVisible();
-  await button(page, "Add to end").click();
-  await button(page, "Remove " + plan + " from today").click();
-  await expect(button(page, "Cancel task")).toBeVisible();
-  await button(page, "Tomorrow").click();
-  await expect(page.getByLabel("Open details: " + plan)).toHaveCount(0);
-  await expect(page.getByLabel("Open details: Break").first()).toBeVisible();
-  await button(page, "Review today's tasks").click();
-  await expect(page).toHaveURL(/\/today$/);
-  await expect(page.getByLabel("Open details: Break").first()).toBeVisible();
-  await expect(button(page, "Remove " + welcome + " from today")).toHaveCount(1);
-});
+test(
+  "Home exposes both planning dialogs on the full day without starting review",
+  { tag: "@storyboard" },
+  async ({ page }) => {
+    await page.clock.setFixedTime(new Date(2026, 11, 14, 9));
+    await page.goto("/tasks");
+    await scheduleToday(page, plan);
+    await page.clock.setFixedTime(new Date(2026, 11, 15, 9));
+    await page.goto("/tasks");
+    await scheduleToday(page, welcome);
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/today$/);
+    await expect(page.getByLabel("Open details: " + welcome)).toBeVisible();
+    const rest = page.getByLabel("Open details: Break").first();
+    const remove = button(page, "Remove " + plan + " from today");
+    await storyboard(page, "Plan a day with breaks", async (click) => {
+      await click(button(page, "Insert break"), "Insert a break", "A break joins the plan", rest);
+      await click(
+        button(page, "Add " + plan + " to today"),
+        "Click + on a suggestion",
+        "Choose when to start",
+        page.getByRole("dialog", { name: "Add to today" }),
+        async () => {
+          await expect(button(page, "Start now")).toBeVisible();
+        },
+      );
+      await click(
+        button(page, "Add to end"),
+        "Add to the end",
+        "The task joins Today",
+        page.getByLabel("Open details: " + plan),
+      );
+      await click(
+        remove,
+        "Click − on the task",
+        "Defer or cancel the task",
+        page.getByRole("dialog", { name: "Remove from today" }),
+        async () => {
+          await expect(button(page, "Cancel task")).toBeVisible();
+        },
+      );
+      await click(
+        button(page, "Tomorrow"),
+        "Choose tomorrow",
+        "The task moves to Dec 16",
+        page.getByText(plan + " moved to 2026-12-16.", { exact: true }),
+        async () => {
+          await expect(page.getByLabel("Open details: " + plan)).toHaveCount(0);
+          await expect(rest).toBeVisible();
+        },
+      );
+      await click(
+        button(page, "Review today's tasks"),
+        "Start the review",
+        "Edit the budget in Today",
+        page.getByText("Time available for tasks"),
+      );
+    });
+    await expect(page).toHaveURL(/\/today$/);
+    await expect(rest).toBeVisible();
+    await expect(button(page, "Remove " + welcome + " from today")).toHaveCount(1);
+  },
+);

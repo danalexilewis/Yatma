@@ -8,6 +8,8 @@
     "test": "vp test run",
     "check:features": "node scripts/check-feature-index.mjs && node scripts/check-feature-index.test.mjs",
     "test:web": "playwright test",
+    "check:web": "tsc --noEmit --strictNullChecks --allowImportingTsExtensions --skipLibCheck --module preserve --moduleResolution bundler --target es2023 --types node playwright.config.ts e2e/web/*.ts",
+    "storyboard": "node scripts/storyboard.mjs",
     "typecheck": "pnpm -r run typecheck",
     "check:boundaries": "node scripts/check-boundaries.mjs",
     "check:specs": "gurki lint docs/specs/thread-task-widgets.spec.md docs/specs/daily-stack-player.spec.md docs/specs/conversation-prioritisation.spec.md docs/specs/chat-deliverables.spec.md docs/specs/chat-prioritisation.spec.md",

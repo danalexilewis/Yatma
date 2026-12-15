@@ -21,7 +21,7 @@ pnpm install --frozen-lockfile
 pnpm exec playwright install --only-shell chromium
 pnpm test
 pnpm -r typecheck
-pnpm exec tsc --noEmit --allowJs --skipLibCheck --module preserve --moduleResolution bundler --target es2023 --types node playwright.config.ts e2e/web/*.ts
+pnpm check:web
 pnpm check:boundaries
 pnpm check:specs
 pnpm check:features
@@ -33,6 +33,49 @@ On clean Linux runners add `--with-deps` to the browser install. For the [local 
 If bundling stalls, check port ownership, OpenSSL and the project-local certificate files. If an expected element is missing, inspect the first failure's accessibility snapshot and screenshot under `test-results/`. Confirm the correct viewport and check for a save error before increasing a timeout. Preserve the first result when rerunning. A negative control can replace the last expected title in a temporary copy of the task test with a nonexistent one. Run that copy alone, verify it fails at the reload assertion, remove it and rerun the original. Never reset a personal database to obtain a clean run.
 
 The credentials and sync environment variables are blanked. The missing-key case visits the actual local proxy without a key. Scripted responses replace OpenRouter in the tool and multi-round Undo cases. These cases verify local writes, change reasons, Undo after reload and JSONL file contents. The key test saves synthetic strings and exports without sending a model request. The local profile does not exercise Clerk, real provider quality, OS dialogs or multi-device sync. Use a separate opt-in development session with a disposable, budgeted key for a live round trip. Send one short instruction, inspect one committed task and one reply, check usage and remove the key.
+
+## Annotated E2E storyboards
+
+For a PR that changes a multi-step web interaction, show one storyboard per affected journey under **Screenshots**. Use a fresh local profile and synthetic data. The sheet pairs each action with the state the test observed. Orange marks the control and actual pointer position. Green marks the checked result. Keep a full-screen capture alongside the sheet when layout or navigation matters.
+
+Run the [storyboard script](../../scripts/storyboard.mjs) after the local setup above.
+
+```sh
+pnpm storyboard
+pnpm storyboard review-drag.spec.ts
+pnpm storyboard --render path/to/manifest.json
+```
+
+The first command runs all tagged cases, the second selects a spec and the third rebuilds an existing sheet without opening the app. The command prints absolute PNG paths under `artifacts/storyboards/<run>/<test>/storyboard/`. Each folder has full viewport PNGs, a JSON manifest and the cropped, annotated `storyboard.png`. Ordinary `pnpm test:web` runs the same clicks and assertions without recording. A failing run exits before rendering. Inspect the Playwright error context and any partial frames in that run.
+
+### Add a journey
+
+Use the [Playwright helper](../../e2e/web/storyboard.ts) in the existing test. Mark the test with `@storyboard`, set the viewport, prepare the fixture, and wait for a stable starting state. Use one storyboard per case. The [task flow](../../e2e/web/review-drag.spec.ts) and [phone flow](../../e2e/web/workspace-navigation.spec.ts) are runnable examples.
+
+```ts
+import { expect, test } from "@playwright/test";
+import { storyboard } from "./storyboard";
+
+test("skip a break", { tag: "@storyboard" }, async ({ page }) => {
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.goto("/today");
+  const rest = button("Open details: Break");
+  await storyboard(page, "Skip a break", async (click) => {
+    await click(button("Insert break"), "Insert a break", "The break appears", rest);
+    await click(button("Remove Break from today"), "Click −", "Confirm the skip", button("Skip break"));
+    await click(button("Skip break"), "Skip the break", "Three items remain",
+      page.getByText("Your stack · 3"), async () => {
+        await expect(rest).toHaveCount(0);
+      });
+  });
+});
+```
+
+- Name the action and its visible consequence in plain language. Prefer two to eight steps. Split longer flows at a meaningful boundary.
+- The fourth argument is a unique result locator. The helper asserts visibility and marks it on the right. Use the optional fifth argument for additional checks, especially disappearance, changed values or navigation. Keep persistence checks after the flow.
+- Use top-level page clicks. Drag, keyboard, iframe and native gestures need their own evidence. The phone example is a narrow Chromium viewport. A screenshot cannot establish timing, persistence or native behavior.
+- Inspect the sheet and original frames before sharing. Check the ring, target, result and captions. Fix and rerun stale or misleading captures. Caption edits can be rendered from the manifest. Never change coordinates or results to imply different behavior.
+- Publish only approved synthetic images with durable links. Keep raw frames and manifests local. Record the tested revision, command and any gaps in the PR.
 
 ## Conversation screenshots
 

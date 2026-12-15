@@ -724,7 +724,7 @@ test("each quadrant has a top-left heading and every placed task has its own tit
       expect(heading.y - box.y).toBeLessThan(32);
     }
     const cell = (await board.getByLabel(cells[0]!, { exact: true }).locator("..").boundingBox())!;
-    const boxes = [];
+    const boxes: (typeof cell)[] = [];
     for (const title of titles) {
       const tile = mini(title);
       const box = (await tile.boundingBox())!;
