@@ -261,6 +261,7 @@ export function createLocalMutationWriter(deps: LocalMutationWriterDeps) {
 }
 
 function withUndoReason(command: BatchCommand, reason: string): BatchCommand {
+  if (command.type === "contact.change") return { ...command, reason: reason.trim() };
   if (!("input" in command)) return command;
   return { ...command, input: { ...command.input, reason: reason.trim() } } as BatchCommand;
 }
@@ -331,6 +332,8 @@ async function executeFromSnapshot(
 
 function commandFromRevert(revert: UndoRevert): BatchCommand {
   switch (revert.type) {
+    case "contact.changed":
+      return { type: "contact.change", contactId: revert.contactId, change: revert.change };
     case "review.updated":
       return { type: "review.restore", id: revert.itemId, set: revert.set };
     case "day.updated":
@@ -353,7 +356,10 @@ function commandFromRevert(revert: UndoRevert): BatchCommand {
         seconds: revert.set.correctedSeconds,
       };
     case "task.updated":
-      return { type: "task.update", input: { taskId: revert.taskId, ...revert.set } };
+      return {
+        type: "task.update", input: { taskId: revert.taskId, ...revert.set },
+        ...("position" in revert.set && revert.set.position ? { restorePosition: revert.set.position } : {}),
+      };
     case "project.updated":
       return { type: "project.update", input: { projectId: revert.projectId, ...revert.set } };
     case "page.updated":

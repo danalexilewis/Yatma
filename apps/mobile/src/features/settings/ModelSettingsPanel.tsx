@@ -143,7 +143,7 @@ export function ModelSettingsPanel() {
 					? 'Personal key removed.'
 					: engine
 						? 'Key saved. New chat requests will use it.'
-						: 'Key saved on this device for local development.'
+						: 'Key saved on this device.'
 			);
 		} catch {
 			if (generation.current === current)
@@ -184,7 +184,7 @@ export function ModelSettingsPanel() {
 				{localOnly
 					? settings?.source === 'personal'
 						? 'Using an OpenRouter key stored on this device.'
-						: 'Save an OpenRouter key on this device for local development.'
+						: 'Save an OpenRouter key on this device.'
 					: !connected
 						? 'Connecting to the Worker to configure AI chat.'
 						: settings?.source === 'personal'
@@ -197,7 +197,7 @@ export function ModelSettingsPanel() {
 			</Text>
 			<Text style={{ color: theme.colors.muted, fontSize: theme.type.meta }}>
 				{localOnly
-					? 'Local development keeps the key on this device. Set EXPO_PUBLIC_SYNC_URL to a STAGE=dev Worker to send chat without signing in.'
+					? 'Chat sends your messages, workspace context and requested tool results to OpenRouter. Your key stays out of task files and exports. OpenRouter bills your account.'
 					: 'Your Cloudflare Worker encrypts your key and keeps it out of synced tasks and exports. OpenRouter processes your requests and bills you directly.'}
 			</Text>
 			<TextInput

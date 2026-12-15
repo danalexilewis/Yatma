@@ -6,7 +6,7 @@ and handbook curation are not yet accepted. The
 [private-alpha plan](../plans/private-alpha.md) and
 [interface register](interfaces.md) define the work and required evidence.
 
-How turns, tools, context, undo, budget, and curation work inside `UserSpace`.
+For unsigned Conversation and Capture, see [Internal workspace tools](interfaces.md#internal-workspace-tools). The following sections describe the separate `UserSpace` design.
 
 ## Detached turns
 

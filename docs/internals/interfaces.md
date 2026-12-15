@@ -483,7 +483,7 @@ Worker and its reader gate before enabling connected writers. Older events
 need no migration. A contact ID identifies one person across project links.
 `contact.change` commands address individual links and entries so independent
 notes survive replay. Each entry has a nullable project ID. An expectation
-has a nullable calendar due date, and receiving it records the event time.
+has a nullable calendar due date and optional local `reminderTime` in HH:MM format. Receiving it records the event time. Agent edits carry a reason and preserve the previous expectation for Undo.
 No task, day entry or review event is implied.
 
 The mobile workspace renders read-only `contacts/ct_*.md` projections outside
@@ -619,9 +619,39 @@ use authenticated host byte routes and a stage-owned R2 bucket; configuration is
 described in [Cloudflare image setup](../development/cloudflare-images.md).
 Generated tiles require no remote image storage.
 
+## Internal workspace tools
+
+The [workspace contract](../../packages/contracts/src/workspace.ts) is mounted
+only on the [in-process MCP dispatcher](../../apps/mobile/src/sync/workspaceMcp.ts).
+Conversation and Capture in unsigned workspaces discover `tools/list` and invoke
+`tools/call` through the same per-turn instance. The model gets function schemas
+derived from the contract. The device binds the account, actor and batch. There
+is no HTTP or stdio listener. A development browser on HTTPS loopback uses Metro.
+Other unsigned clients require a personal key and use OpenRouter directly.
+
+Read tools list projects, tasks, contacts and expectations. Contact lookups
+return names, IDs and project links. Private notes, addresses, Gmail settings
+and full journal records are excluded. The existing skill tools share this
+dispatcher. The agent can create a name-only contact, link it to a project,
+add or edit a dated expectation and mark it received. The journal schema and
+batch writer both limit agent contact changes.
+
+`apply_changes` takes a reason and 1–30 ordered operations. The [planner](../../packages/core/src/workspaceTools.ts)
+resolves references such as `$garden` from earlier operations in the same call
+under the local writer lock. An invalid operation rejects the whole call.
+Task placement and scheduling use the existing task and day rules. On phones,
+[optional alerts](../../apps/mobile/src/application/expectationReminders.ts)
+refresh on changes and foreground. The nearest 32 distinct future times are
+queued. A received, undone or archived reminder drops out of the queue.
+
+[Dispatcher tests](../../apps/mobile/src/sync/workspaceMcp.test.ts) cover validation,
+visibility and Undo. A [scripted browser journey](../../e2e/web/workspace-agent.spec.ts)
+checks setup, reload and offline Undo. Live inference and phone notification
+delivery require separate verification.
+
 ## Recovering a change card
 
-The [local development turn](../../apps/mobile/src/sync/localDevChat.ts) assigns one agent actor and batch ID to all tool writes from that turn. Each tool uses the existing mutation writer. Separate writes remain separate transactions. They share the Undo boundary. The [Conversation selector](../../apps/mobile/src/features/chat/agentChange.ts) reads the current account's ordered committed events. It finds the latest agent mutation for this thread, collects its batch and distinct reasons, and excludes chat bootstrap and message records. A committed undo suppresses the batch. Manual changes remain subject to the normal field provenance checks. The UI only offers Undo when the turn is idle.
+The [local workspace turn](../../apps/mobile/src/sync/localDevChat.ts) assigns one agent actor and batch ID to all tool writes from that turn. Each tool uses the existing mutation writer. Separate writes remain separate transactions. They share the Undo boundary. The [Conversation selector](../../apps/mobile/src/features/chat/agentChange.ts) reads the current account's ordered committed events. It finds the latest agent mutation for this thread, collects its batch and distinct reasons, and excludes chat bootstrap and message records. A committed undo suppresses the batch. Manual changes remain subject to the normal field provenance checks. The UI only offers Undo when the turn is idle.
 
 These changes reuse existing event fields. Older local-development events written as a user stay readable and are never reclassified by guessing from a timestamp. They cannot retroactively recover an agent card. This view shows the latest batch only. The connected supervisor and two-client recovery still require staging verification.
 

@@ -14,7 +14,7 @@ vi.mock("../features/settings/localModelSettings", () => ({
   readLocalOpenRouterCredentials: (...args: unknown[]) => readLocal(...args),
 }));
 
-import { parseOpenRouterSseDelta, sendLocalDevChatTurn } from "./localDevChat";
+import { localChatEndpoint, parseOpenRouterSseDelta, sendLocalDevChatTurn } from "./localDevChat";
 import type { LocalDevWorkspace } from "./localDevTools";
 
 const projectId = ProjectId.make("p_01234567");
@@ -58,12 +58,139 @@ describe("local-dev OpenRouter chat", () => {
     });
   });
 
+  it("only uses the proxy on a loopback development origin and requires a personal key elsewhere", () => {
+    const api = "https://openrouter.ai/api/v1/chat/completions";
+    expect(localChatEndpoint(false, undefined, true)).toBe(api);
+    expect(localChatEndpoint(false, "https://localhost:8081", true)).toBe(api);
+    expect(localChatEndpoint(true, "https://localhost.invalid", true)).toBe(api);
+    expect(localChatEndpoint(true, "https://localhost:8081", false)).toContain("/_yatma/dev/");
+    expect(() => localChatEndpoint(false, undefined, false)).toThrow("Settings");
+  });
+
+  it("never sends a signed-in workspace to local tools or to a personal model key", async () => {
+    await expect(
+      sendLocalDevChatTurn({
+        accountId: "other",
+        chatId: PERSONAL_THREAD_ID,
+        text: "plan",
+        history: [],
+        workspace: workspace(),
+        executeLocalCommands: vi.fn(),
+        handlers: { onItem: vi.fn() },
+      }),
+    ).rejects.toThrow("local workspace");
+    expect(readLocal).not.toHaveBeenCalled();
+  });
+
+  it("ignores calls arriving after Stop and never reports rejected writes as successful", async () => {
+    const controller = new AbortController();
+    const executeLocalCommands = vi.fn(async (_commands: readonly BatchCommand[]) => {});
+    const input = {
+      accountId: null,
+      chatId: PERSONAL_THREAD_ID,
+      text: "plan",
+      history: [],
+      workspace: workspace(),
+      executeLocalCommands,
+      handlers: { onItem: vi.fn() },
+    };
+    let stop = true;
+    let round = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        const ops = stop
+          ? [{ op: "create_task", title: "Late" }]
+          : [{ op: "create_task", title: "First" }, null];
+        if (stop) controller.abort();
+        return Response.json({
+          choices: [
+            {
+              message: {
+                role: "assistant",
+                content: "Saving...",
+                tool_calls: [
+                  {
+                    id: "c" + ++round,
+                    type: "function",
+                    function: {
+                      name: "apply_changes",
+                      arguments: JSON.stringify({ reason: "Plan", ops }),
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+        });
+      }),
+    );
+    try {
+      await sendLocalDevChatTurn({ ...input, signal: controller.signal });
+      expect(executeLocalCommands).not.toHaveBeenCalled();
+      stop = false;
+      await sendLocalDevChatTurn(input);
+      expect(executeLocalCommands).toHaveBeenCalledOnce();
+      expect(executeLocalCommands.mock.calls[0]?.[0]?.[0]).toMatchObject({
+        type: "chat.message",
+        text: "No changes were saved.",
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("parses streamed content and ignores the terminal frame", () => {
-    expect(
-      parseOpenRouterSseDelta('data: {"choices":[{"delta":{"content":"Hello"}}]}'),
-    ).toBe("Hello");
+    expect(parseOpenRouterSseDelta('data: {"choices":[{"delta":{"content":"Hello"}}]}')).toBe(
+      "Hello",
+    );
     expect(parseOpenRouterSseDelta("data: [DONE]")).toBe("");
     expect(parseOpenRouterSseDelta("event: ping")).toBe("");
+  });
+
+  it("stops a retired local model before sending any workspace data", async () => {
+    readLocal.mockResolvedValue({ apiKey: "fake-key", model: "retired-model" });
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    try {
+      await expect(
+        sendLocalDevChatTurn({
+          accountId: null,
+          chatId: PERSONAL_THREAD_ID,
+          text: "hello",
+          history: [],
+          workspace: workspace(),
+          executeLocalCommands: vi.fn(),
+          handlers: { onItem: vi.fn() },
+        }),
+      ).rejects.toThrow("Settings → AI chat");
+      expect(fetch).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("explains an unavailable route without retrying a more expensive model", async () => {
+    const fetch = vi.fn(async () =>
+      Response.json({ error: { message: "No endpoints found" } }, { status: 404 }),
+    );
+    vi.stubGlobal("fetch", fetch);
+    try {
+      await expect(
+        sendLocalDevChatTurn({
+          accountId: null,
+          chatId: PERSONAL_THREAD_ID,
+          text: "hello",
+          history: [],
+          workspace: workspace(),
+          executeLocalCommands: vi.fn(),
+          handlers: { onItem: vi.fn() },
+        }),
+      ).rejects.toThrow("Try another model in Settings → AI chat");
+      expect(fetch).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("sends the live task list and commits the assistant reply", async () => {
@@ -100,8 +227,13 @@ describe("local-dev OpenRouter chat", () => {
       handlers: { onItem: (item) => items.push(item) },
     });
     const request = bodies[0] as { messages: Array<{ content: string }>; tools: unknown[] };
+    expect(request).toMatchObject({
+      model: "openai/gpt-4o-mini",
+    });
     expect(request.messages[0]?.content).toContain("Welcome to Yatma");
-    expect(request.tools).toEqual(expect.arrayContaining([expect.objectContaining({ type: "function" })]));
+    expect(request.tools).toEqual(
+      expect.arrayContaining([expect.objectContaining({ type: "function" })]),
+    );
     expect(items).toContainEqual({
       kind: "text_delta",
       text: "You have [Welcome to Yatma](task:t_AAAAAAA1).",
@@ -126,7 +258,7 @@ describe("local-dev OpenRouter chat", () => {
       vi.fn(async () => {
         round += 1;
         const message =
-          round === 1
+          round <= 2
             ? {
                 role: "assistant",
                 content: "",
@@ -158,6 +290,9 @@ describe("local-dev OpenRouter chat", () => {
       executeLocalCommands,
       handlers: { onItem: () => {} },
     });
+    // The model sent the same tool call twice. Only the task and final reply are written.
+    expect(round).toBe(3);
+    expect(executeLocalCommands).toHaveBeenCalledTimes(2);
     expect(executeLocalCommands.mock.calls[0]?.[0]?.[0]).toMatchObject({
       type: "task.create",
       input: { title: "Cook", reason: "Add the afternoon plan" },

@@ -1,12 +1,16 @@
-import { DeviceId, ProjectId, TaskId, emptyFolded, type Task } from "@yatma/core";
+import {
+  BatchId,
+  type BatchCommand,
+  DeviceId,
+  ProjectId,
+  TaskId,
+  emptyFolded,
+  type Task,
+} from "@yatma/core";
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-  listLocalTasks,
-  localDevSystemPrompt,
-  planLocalTaskChanges,
-  runLocalDevTool,
-} from "./localDevTools";
+import { localDevSystemPrompt } from "./localDevTools";
+import { createWorkspaceMcp } from "./workspaceMcp";
 import type { LocalDevWorkspace } from "./localDevTools";
 
 const projectId = ProjectId.make("p_01234567");
@@ -89,26 +93,34 @@ describe("local task tools", () => {
     expect(create).toContain("Call save_skill only after they agree");
   });
 
-  it("lists open tasks and plans a create plus a completion", () => {
+  it("lists open tasks and plans a create plus a completion", async () => {
     const current = workspace([task("Welcome to Yatma")]);
-    expect(listLocalTasks(current, {}).tasks.map((item) => item.title)).toEqual([
-      "Welcome to Yatma",
-    ]);
-    const planned = planLocalTaskChanges(
-      "Plan the afternoon",
-      [
-        { op: "create_task", title: "Cook", estimateMinutes: 60 },
-        { op: "complete_task", taskId: "t_AAAAAAA1" },
-      ],
-      current.tasks,
-    );
-    expect("commands" in planned).toBe(true);
-    if (!("commands" in planned)) return;
-    expect(planned.commands[0]).toMatchObject({
+    let commands: readonly BatchCommand[] = [];
+    const mcp = createWorkspaceMcp({
+      workspace: current,
+      batchId: BatchId.make("local:test"),
+      execute: async (plan) => {
+        commands = plan(current);
+      },
+    });
+    const list = await mcp["tools/call"]({ name: "list_tasks" });
+    expect(list.structuredContent).toMatchObject({ tasks: [{ title: "Welcome to Yatma" }] });
+    const write = await mcp["tools/call"]({
+      name: "apply_changes",
+      arguments: {
+        reason: "Plan the afternoon",
+        ops: [
+          { op: "create_task", title: "Cook", estimateMinutes: 60 },
+          { op: "complete_task", taskId: "t_AAAAAAA1" },
+        ],
+      },
+    });
+    expect(write.isError).toBe(false);
+    expect(commands[0]).toMatchObject({
       type: "task.create",
       input: { title: "Cook", estimateMinutes: 60, reason: "Plan the afternoon" },
     });
-    expect(planned.commands[1]).toMatchObject({
+    expect(commands[1]).toMatchObject({
       type: "task.update",
       input: { taskId: "t_AAAAAAA1", status: "done", reason: "Plan the afternoon" },
     });
@@ -116,32 +128,30 @@ describe("local task tools", () => {
 
   it("saves a skill through the local writer and rejects an over-length body", async () => {
     const current = workspace();
-    const saved = await runLocalDevTool(
-      "save_skill",
-      {
-        name: "evenings",
-        description: "Protects evenings. Use when scheduling.",
-        body: "Leave evenings free.",
-        reason: "Agreed",
+    let writes = 0;
+    const mcp = createWorkspaceMcp({
+      workspace: current,
+      batchId: BatchId.make("local:test"),
+      execute: async (plan) => {
+        expect(plan(current)[0]).toMatchObject({ type: "skill.save" });
+        writes++;
+        return { events: [], folded: { ...emptyFolded(), ...current } };
       },
-      current,
-      async () => ({ events: [], folded: { ...emptyFolded(), ...current } }),
-    );
-    expect(JSON.parse(saved.content)).toMatchObject({ ok: true, summary: "save_skill" });
-
-    const rejected = await runLocalDevTool(
-      "save_skill",
-      {
-        name: "evenings",
-        description: "Protects evenings. Use when scheduling.",
-        body: "x".repeat(1001),
-        reason: "Agreed",
-      },
-      current,
-      async () => {
-        throw new Error("should not write");
-      },
-    );
-    expect(JSON.parse(rejected.content).error).toContain("1000");
+    });
+    const input = {
+      name: "evenings",
+      description: "Protects evenings. Use when scheduling.",
+      body: "Leave evenings free.",
+      reason: "Agreed",
+    };
+    const saved = await mcp["tools/call"]({ name: "save_skill", arguments: input });
+    expect(saved.structuredContent).toMatchObject({ ok: true, summary: "save_skill" });
+    const rejected = await mcp["tools/call"]({
+      name: "save_skill",
+      arguments: { ...input, body: "x".repeat(1001) },
+    });
+    expect(rejected.isError).toBe(true);
+    expect(rejected.structuredContent).toMatchObject({ error: expect.stringContaining("1000") });
+    expect(writes).toBe(1);
   });
 });

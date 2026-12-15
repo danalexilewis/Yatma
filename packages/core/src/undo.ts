@@ -1,9 +1,13 @@
 // Copyright (c) T3 Tools / MIT — adapted for Yatma
-import type { Contact } from "./contacts.ts";
-import type { ContactId } from "./ids.ts";
+import {
+  applyContactChange,
+  contactConflict,
+  type Contact,
+  type ContactChange,
+} from "./contacts.ts";
 import { compareEvents } from "./fold.ts";
 import type { Event, PageUpdatedEvent, ProjectUpdatedEvent, TaskUpdatedEvent } from "./events.ts";
-import type { ChatId, PageId, ProjectId, SkillId, TaskId } from "./ids.ts";
+import type { ChatId, ContactId, PageId, ProjectId, SkillId, TaskId } from "./ids.ts";
 import type { EventId } from "./ids.ts";
 import type {
   Chat,
@@ -53,6 +57,11 @@ export type UndoSkip = {
 };
 
 export type UndoRevert =
+  | {
+      readonly type: "contact.changed";
+      readonly contactId: ContactId;
+      readonly change: ContactChange;
+    }
   | {
       readonly type: "day.updated";
       readonly dayId: string;
@@ -146,6 +155,9 @@ export function latestWritesFromEvents(events: readonly Event[]): LatestWrites {
   const ordered = [...events].toSorted(compareEvents);
   for (const event of ordered) {
     switch (event.type) {
+      case "contact.changed":
+        write("contact", event.contactId, [contactField(event.change)], event.id);
+        break;
       case "review.received": {
         const revision = reviewRevisions.get(event.item.id);
         if (revision !== undefined && BigInt(event.item.sourceRevision) <= revision) break;
@@ -224,7 +236,17 @@ export function latestWritesFromEvents(events: readonly Event[]): LatestWrites {
         write(
           "project",
           event.projectId,
-          ["title", "color", "description", "taskPrefix", "targetDate", "bookmarks", "emailRules", "imageUrl", "archived"],
+          [
+            "title",
+            "color",
+            "description",
+            "taskPrefix",
+            "targetDate",
+            "bookmarks",
+            "emailRules",
+            "imageUrl",
+            "archived",
+          ],
           event.id,
         );
         break;
@@ -280,10 +302,21 @@ function valuesEqual(a: unknown, b: unknown): boolean {
 
 function readTaskField(task: Task, field: keyof TaskUpdatedFields): unknown {
   if (field === "deleted") return task.deletedAt !== null;
-  if (field === "priority" || field === "scheduledDate" || field === "actualMinutes" || field === "replyFollowUp") return task[field] ?? null;
+  if (
+    field === "priority" ||
+    field === "scheduledDate" ||
+    field === "actualMinutes" ||
+    field === "replyFollowUp"
+  )
+    return task[field] ?? null;
   if (field === "todos") return task.todos ?? [];
   if (field === "tags") return task.tags ?? [];
-  if (field === "estimateMinutes" || field === "place" || field === "mentalMode" || field === "imageUrl")
+  if (
+    field === "estimateMinutes" ||
+    field === "place" ||
+    field === "mentalMode" ||
+    field === "imageUrl"
+  )
     return task[field] ?? null;
   return task[field as keyof Task];
 }
@@ -358,7 +391,12 @@ function planTaskUpdateUndo(
     skipped.push({ entityId: event.taskId, field: "scheduledDate", reason: "changed_since" });
   }
   // Reopening clears the report, so a newer correction also protects the completion.
-  if (set.status && set.status !== "done" && task.actualMinutes != null && set.actualMinutes === undefined) {
+  if (
+    set.status &&
+    set.status !== "done" &&
+    task.actualMinutes != null &&
+    set.actualMinutes === undefined
+  ) {
     delete set.status;
     skipped.push({ entityId: event.taskId, field: "status", reason: "changed_since" });
   }
@@ -692,7 +730,33 @@ export function planUndo(
     }
   }
 
+  const remainingContacts = new Map(currentEntities.contacts);
+  const contactReverts = planContactUndo(
+    batchEvents,
+    currentEntities,
+    remainingContacts,
+    latestWrites,
+    skipped,
+  );
+  // Archiving a newly-created project would hide a later manual reminder or task from Home.
+  for (const id of createdProjects) {
+    if (!projectReverts.has(id)) continue;
+    const linked = [...remainingContacts.values()].some((contact) =>
+      contact.projectIds.includes(id),
+    );
+    const used = [...currentEntities.tasks.values()].some((task) => {
+      if (task.deletedAt || task.projectId !== id) return false;
+      const revert = taskReverts.get(task.id);
+      if (revert?.type !== "task.updated") return true;
+      return !revert.set.deleted && !("projectId" in revert.set);
+    });
+    if (linked || used) {
+      projectReverts.delete(id);
+      skipped.push({ entityId: id, field: "archived", reason: "changed_since" });
+    }
+  }
   reverts.push(
+    ...contactReverts,
     ...taskReverts.values(),
     ...projectReverts.values(),
     ...pageReverts.values(),
@@ -705,6 +769,87 @@ export function planUndo(
 }
 
 /** Restore or remove a skill so the batch's first preimage is the live record again. */
+function contactField(change: ContactChange) {
+  if ("entry" in change) return "entry:" + change.entry.id;
+  if ("entryId" in change) return "entry:" + change.entryId;
+  if (change.kind === "project") return "project:" + change.projectId;
+  return "profile";
+}
+
+/** Unwind entries before links and links before people. Preserve later edits, even equal writes. */
+function planContactUndo(
+  events: readonly Event[],
+  current: Entities,
+  contacts: Map<ContactId, Contact>,
+  latest: LatestWrites | undefined,
+  skipped: UndoSkip[],
+): UndoRevert[] {
+  const changes = events.filter((event) => event.type === "contact.changed");
+  if (!changes.length) return [];
+  const ids = new Set(changes.map((event) => event.id));
+  const reverts: UndoRevert[] = [];
+  for (const event of changes.reverse()) {
+    const { contactId, change } = event;
+    const field = contactField(change);
+    const writes = latest?.get("contact:" + contactId);
+    const intervening =
+      change.kind === "create"
+        ? writes && [...writes.values()].some((id) => !ids.has(id))
+        : writes?.has(field) && !ids.has(writes.get(field)!);
+    const contact = contacts.get(contactId);
+    if (!contact || intervening) {
+      skipped.push({
+        entityId: contactId,
+        field,
+        reason: contact ? "changed_since" : "missing_entity",
+      });
+      continue;
+    }
+    let inverse: ContactChange | undefined;
+    switch (change.kind) {
+      case "create":
+        if (
+          !contact.emails.length &&
+          !contact.projectIds.length &&
+          !contact.entries.length &&
+          contact.name === change.name
+        )
+          inverse = { kind: "remove" };
+        break;
+      case "project":
+        if (change.linked) inverse = { ...change, linked: false };
+        break;
+      case "addEntry":
+        inverse = { kind: "removeEntry", entryId: change.entry.id };
+        break;
+      case "editEntry":
+        if (event.previousEntry) inverse = { kind: "editEntry", entry: event.previousEntry };
+        break;
+      case "fulfill":
+        if (change.fulfilled) inverse = { ...change, fulfilled: false };
+        break;
+    }
+    if (
+      !inverse ||
+      contactConflict(contacts, current.projects, {
+        type: "contact.change",
+        contactId,
+        change: inverse,
+      }) ||
+      !applyContactChange(contacts, { contactId, change: inverse, at: event.at })
+    ) {
+      skipped.push({
+        entityId: contactId,
+        field,
+        reason: inverse ? "changed_since" : "missing_preimage",
+      });
+      continue;
+    }
+    reverts.push({ type: "contact.changed", contactId, change: inverse });
+  }
+  return reverts;
+}
+
 function planSkillUndo(
   events: readonly Event[],
   current: Entities,
@@ -785,12 +930,24 @@ function planDailyUndo(
     // Reverting the schedule handles membership. Undo its position and allocation normally.
     if (event.type === "dayEntry.created" && event.entry.origin !== "schedule")
       created.add(event.entry.id);
-    if (event.type !== "dayEntry.updated" && event.type !== "stackPreferences.updated" &&
-        event.type !== "day.updated") continue;
-    const kind = event.type === "day.updated" ? "day" :
-      event.type === "dayEntry.updated" ? "entry" : "preferences";
-    const id = event.type === "day.updated" ? event.dayId :
-      event.type === "dayEntry.updated" ? event.entryId : "default";
+    if (
+      event.type !== "dayEntry.updated" &&
+      event.type !== "stackPreferences.updated" &&
+      event.type !== "day.updated"
+    )
+      continue;
+    const kind =
+      event.type === "day.updated"
+        ? "day"
+        : event.type === "dayEntry.updated"
+          ? "entry"
+          : "preferences";
+    const id =
+      event.type === "day.updated"
+        ? event.dayId
+        : event.type === "dayEntry.updated"
+          ? event.entryId
+          : "default";
     const key = `${kind}:${id}`;
     const aggregate: {
       kind: "day" | "entry" | "preferences";
@@ -825,11 +982,18 @@ function planDailyUndo(
   for (const aggregate of updates.values()) {
     if (aggregate.kind === "entry" && created.has(aggregate.id)) continue;
     const day = aggregate.kind === "day" ? current.days?.get(aggregate.id) : undefined;
-    const entity = aggregate.kind === "day" ? day : aggregate.kind === "entry"
-      ? current.dayEntries?.get(aggregate.id)
-      : current.stackPreferences?.get("default");
-    const key = aggregate.kind === "day" ? `day:${aggregate.id}` :
-      aggregate.kind === "entry" ? `dayEntry:${aggregate.id}` : "stackPreferences:default";
+    const entity =
+      aggregate.kind === "day"
+        ? day
+        : aggregate.kind === "entry"
+          ? current.dayEntries?.get(aggregate.id)
+          : current.stackPreferences?.get("default");
+    const key =
+      aggregate.kind === "day"
+        ? `day:${aggregate.id}`
+        : aggregate.kind === "entry"
+          ? `dayEntry:${aggregate.id}`
+          : "stackPreferences:default";
     const set: Record<string, unknown> = {};
     for (const [field, value] of Object.entries(aggregate.set)) {
       if (!entity) {
@@ -837,7 +1001,9 @@ function planDailyUndo(
         continue;
       }
       if (
-        (field === "status" && value === "done" && "taskId" in entity &&
+        (field === "status" &&
+          value === "done" &&
+          "taskId" in entity &&
           skipped.some((skip) => skip.entityId === entity.taskId && skip.field === "status")) ||
         (latestWrites && latestWrites.get(key)?.get(field) !== aggregate.ids.get(field)) ||
         !valuesEqual(Reflect.get(entity, field), value)

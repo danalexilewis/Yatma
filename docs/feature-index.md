@@ -177,6 +177,7 @@ Each Expo route and contract module has a primary owner below. Layout and redire
 | [review.ts](../packages/contracts/src/review.ts) | REVIEW-002 |
 | [sync.ts](../packages/contracts/src/sync.ts) | SYNC-001, SYNC-002 |
 | [turn.ts](../packages/contracts/src/turn.ts) | CHAT-006 |
+| [workspace.ts](../packages/contracts/src/workspace.ts) | LOCAL-001, PROJECT-001 |
 
 ## Evidence
 

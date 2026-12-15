@@ -23,10 +23,7 @@ import {
 	stopChatTurn
 } from '../../sync/chatClient';
 import { getSyncEngine } from '../../sync/engine';
-import {
-	canSendLocalDevChat,
-	sendLocalDevChatTurn
-} from '../../sync/localDevChat';
+import { sendLocalDevChatTurn } from '../../sync/localDevChat';
 import { useTheme } from '../../theme/theme';
 import { Composer, IconButton } from '../../ui';
 import { UndoReasonDialog } from '../../ui/UndoReasonDialog';
@@ -61,6 +58,7 @@ export function CaptureSheet(props: CaptureSheetProps) {
 	const [error, setError] = useState<string | null>(null);
 	const [activeChatId, setActiveChatId] = useState<string | null>(null);
 	const [turnId, setTurnId] = useState<string | null>(null);
+	const localTurn = useRef<AbortController | null>(null);
 	const observedTurnIds = useRef(new Set<string>());
 	const captureIdentity = useRef<{
 		text: string;
@@ -92,6 +90,10 @@ export function CaptureSheet(props: CaptureSheetProps) {
 		}
 		if (item.kind === 'done') setTurnId(null);
 	}
+
+	useEffect(() => {
+		localTurn.current?.abort();
+	}, [store.state.accountId]);
 
 	useEffect(() => {
 		if (!visible) return;
@@ -182,7 +184,7 @@ export function CaptureSheet(props: CaptureSheetProps) {
 		const text = (explicitText ?? draft).trim();
 		if (!text || busy) return;
 		const engine = getSyncEngine();
-		if (!engine && !canSendLocalDevChat()) {
+		if (!engine && store.state.accountId) {
 			setError('Connect to send this change, or save it as a task below.');
 			return;
 		}
@@ -221,8 +223,13 @@ export function CaptureSheet(props: CaptureSheetProps) {
 					role: 'user',
 					text
 				});
+				const controller = new AbortController();
+				localTurn.current = controller;
 				await store.executeLocalCommands(commands);
+				if (controller.signal.aborted) return;
 				await sendLocalDevChatTurn({
+					signal: controller.signal,
+					executeCurrentLocalCommands: store.executeCurrentLocalCommands,
 					accountId: store.state.accountId,
 					chatId: PERSONAL_THREAD_ID,
 					text,
@@ -280,7 +287,11 @@ export function CaptureSheet(props: CaptureSheetProps) {
 	}
 
 	async function onStop() {
-		if (!activeChatId) return;
+		localTurn.current?.abort();
+		if (!activeChatId || !getSyncEngine()) {
+			setTurnId(null);
+			return;
+		}
 		try {
 			await stopChatTurn({ chatId: activeChatId, turnId: turnId ?? undefined });
 			setBusy(false);
@@ -450,8 +461,8 @@ export function CaptureSheet(props: CaptureSheetProps) {
 								<ChangeCard
 									summary={summarizeChangeEvents(liveChange.events, [
 										{ label: liveChange.summaryLabel }
-									])}
-									onUndo={() => setUndoDialogOpen(true)}
+									], store.state.folded)}
+									onUndo={busy ? undefined : () => setUndoDialogOpen(true)}
 								/>
 							</View>
 						) : null}
