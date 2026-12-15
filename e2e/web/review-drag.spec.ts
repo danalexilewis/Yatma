@@ -305,7 +305,6 @@ test("minus defers to the first of next month or cancels with a reason saved to 
   await page.reload();
   await button(page, "Undo").click();
   await page.getByLabel("Open details: " + plan).click();
-  await button(page, "Open " + plan).click();
   await expect(page.getByText(/We agreed on a new plan/)).toBeVisible();
   await expect(page.getByText(/Discard this draft/)).toHaveCount(0);
   await page.goto("/tasks");

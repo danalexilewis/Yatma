@@ -167,7 +167,7 @@ Select **+** beside a suggestion to choose its place in Today.
 - **Add to end** puts it last in the stack.
 
 Select **−** on a planned task to choose **Tomorrow**, **Next week** (Monday)
-or **Next month** (the first day of the following month). **Cancel task**
+or **Next month** (the first day of the following month). **Unschedule** keeps the task open without a date. **Cancel task**
 lets you enter an optional reason before confirming. The reason is saved in
 task History. **Keep task** discards the draft. Pause a running task in Today
 before deferring or cancelling it.
@@ -209,14 +209,14 @@ The review compares estimates with reported time for tasks that have both.
 Hover over a row or focus it with the keyboard to reveal desktop shortcuts.
 On touchscreens a swipe reveals buttons. Tap a button to act, or tap the
 shifted row to close it. Review rows and Tasks also have a **…** button. In Today,
-tap the title to see the full set of controls. Drag the handle to reorder.
+tap a row to open details or **…** for playback controls. Use **−** to skip a break or remove an activity after confirmation. Drag the handle to reorder.
 
 | Row | Swipe right | Swipe left |
 | --- | --- | --- |
 | Suggested for today | Done, Cancel | Tomorrow, Next week |
 | Today's tasks in morning review | Move up, Move down | Suggest |
 | Open task in Tasks | Today or Off today | Tomorrow, Next week |
-| Today stack | Play or Pause, plus Finish for the current item or Open details for another | Later, Tomorrow |
+| Today stack | Play or Pause, plus Finish for the current item | Later, Tomorrow |
 
 Use the row controls to change the order or take a commitment off today.
 Use **Talk through your list** with

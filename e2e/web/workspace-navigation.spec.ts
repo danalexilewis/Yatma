@@ -106,6 +106,9 @@ test.describe("touch tablet", () => {
     await page.goto("/today");
     await expect(page.getByRole("navigation", { name: "Workspace navigation" })).toBeVisible();
     await page.getByLabel("Open details: Mindfulness").tap();
+    await expect(page.getByRole("dialog", {name: "Entry details"})).toBeVisible();
+    await page.getByLabel("Close entry details").tap({position: {x: 8, y: 8}});
+    await page.getByLabel("Playback actions for Mindfulness").tap();
     await expect(page.getByLabel("Start Mindfulness", { exact: true })).toBeVisible();
     await page.setViewportSize({ width: 820, height: 1180 });
     await page.getByLabel("Open workspace navigation").tap();

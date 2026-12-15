@@ -36,6 +36,7 @@ export function ReviewMoveDialog(
     move: (slot: ReviewSlot) => void;
     add: (placement: AddPlacement) => void;
     defer: (date: string | null) => void;
+    remove: () => void;
     cancelTask: (reason: string) => void;
     close: () => void;
   },
@@ -175,7 +176,10 @@ export function ReviewMoveDialog(
         {option("Next week", () => defer(monday), format.format(new Date(monday)))}
         {option("Next month", () => defer(month), format.format(new Date(month)))}
         {mode === "remove" ? (
-          option("Cancel task", () => setConfirming(true), undefined, true)
+          <>
+            {option("Unschedule", props.remove, "Keep in Tasks")}
+            {option("Cancel task", () => setConfirming(true), undefined, true)}
+          </>
         ) : (
           <View style={{ paddingHorizontal: 8, marginVertical: 6 }}>
             <DateEditor

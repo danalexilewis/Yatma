@@ -2,8 +2,9 @@ import { Ionicons } from "@expo/vector-icons";
 import { deriveEntryTime, type DayEntry } from "@yatma/core";
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Animated, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
+import { Action, PlanControl } from "./TodayControls";
 import { EntryDetailsDialog } from "../player/EntryDetailsDialog";
 import { useStackPlayer } from "../player/PlayerProvider";
 import { formatDuration } from "../player/time";
@@ -38,6 +39,7 @@ export function TodayEntryRow(props: {
   const desktop = useDesktopLayout();
   const [hovered, setHovered] = useState(false);
   const [keyboardFocused, setKeyboardFocused] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const [editing, setEditing] = useState(false);
   const reducedMotion = useReducedMotion();
   const actionsVisible = desktop ? hovered || keyboardFocused : !!props.focused;
@@ -111,14 +113,7 @@ export function TodayEntryRow(props: {
     disabled,
     onPress: () => void player.runtime.tomorrow(entry.id, extraMinutes),
   };
-  const open: RowAction = {
-    label: "Open details",
-    icon: "open-outline",
-    accessibilityLabel: `Open ${title}`,
-    disabled: props.dragging,
-    onPress: openDetails,
-  };
-  const removeLabel = entry.kind === "break" ? "Skip break" : "Remove from Today";
+  const removeLabel = entry.kind === "break" ? "Skip break" : "Remove activity";
   const actions: RowAction[] = [playback];
   if (current)
     actions.push(finish, {
@@ -128,18 +123,11 @@ export function TodayEntryRow(props: {
       disabled,
       onPress: () => router.push("/focus"),
     });
-  actions.push(later, tomorrow, {
-    label: removeLabel,
-    icon: "close-outline",
-    accessibilityLabel: `${removeLabel}: ${title}`,
-    disabled,
-    onPress: () => void player.runtime.execute([{ type: "day.remove", entryId: entry.id }]),
-  });
-  if (!desktop) actions.push(open);
+  actions.push(later, tomorrow);
 
   return (
     <SwipeRow
-      swipeRight={[playback, current ? finish : open]}
+      swipeRight={current ? [playback, finish] : [playback]}
       swipeLeft={[later, tomorrow]}
       disabled={disabled}
       onSwipe={props.onSwipe}
@@ -150,7 +138,7 @@ export function TodayEntryRow(props: {
         onPointerEnter={() => setHovered(desktop)}
         onPointerMove={desktop && !hovered ? () => setHovered(true) : undefined}
         onPointerLeave={() => setHovered(false)}
-        onPress={desktop ? undefined : props.onFocusRow}
+        onPress={props.dragging ? undefined : openDetails}
         style={[
           styles.entry,
           {
@@ -209,7 +197,7 @@ export function TodayEntryRow(props: {
             delayLongPress={250}
             onLongPress={disabled ? undefined : props.drag}
             disabled={props.dragging}
-            onPress={desktop ? openDetails : props.onFocusRow}
+            onPress={openDetails}
             style={styles.copy}
           >
             <Text
@@ -258,19 +246,76 @@ export function TodayEntryRow(props: {
               </Animated.View>
             ) : null}
           </View>
-          {desktop ? (
+          {!desktop ? (
             <IconButton
-              name={open.icon}
-              tooltip={open.label}
-              accessibilityLabel={open.accessibilityLabel}
-              disabled={open.disabled}
-              onPress={open.onPress}
+              name="ellipsis-horizontal"
+              tooltip="Playback actions"
+              accessibilityLabel={`Playback actions for ${title}`}
+              onPress={() => props.onFocusRow?.()}
             />
           ) : null}
-          {props.planButton}
+          {props.planButton ?? (
+            <PlanControl
+              title={title}
+              add={false}
+              running={time.running}
+              disabled={disabled || time.running || remote}
+              onPress={() => setRemoving(true)}
+            />
+          )}
         </View>
-        {editing ? <EntryDetailsDialog entry={entry} onClose={() => setEditing(false)} /> : null}
       </Pressable>
+      {editing ? <EntryDetailsDialog entry={entry} onClose={() => setEditing(false)} /> : null}
+      {removing ? (
+        <Modal visible transparent onRequestClose={() => setRemoving(false)}>
+          <View
+            style={{
+              flex: 1,
+              alignItems: "center",
+              justifyContent: "center",
+              padding: 20,
+              backgroundColor: theme.colors.overlay,
+            }}
+          >
+            <Pressable
+              accessible={false}
+              style={StyleSheet.absoluteFill}
+              onPress={() => setRemoving(false)}
+            />
+            <View
+              role="dialog"
+              aria-label={removeLabel}
+              style={{
+                width: "100%",
+                maxWidth: 420,
+                padding: 24,
+                gap: 12,
+                borderRadius: radius.overlay,
+                backgroundColor: theme.colors.surface,
+              }}
+            >
+              <Text
+                role="heading"
+                style={{ fontSize: 22, fontWeight: "600", color: theme.colors.ink }}
+              >
+                {removeLabel}?
+              </Text>
+              <Text style={{ color: theme.colors.muted }}>
+                {title} · {entry.allocationMinutes} min
+              </Text>
+              <Action
+                label={removeLabel}
+                disabled={disabled || time.running || remote}
+                onPress={() => {
+                  setRemoving(false);
+                  void player.runtime.execute([{ type: "day.remove", entryId: entry.id }]);
+                }}
+              />
+              <Action label="Keep in Today" onPress={() => setRemoving(false)} />
+            </View>
+          </View>
+        </Modal>
+      ) : null}
     </SwipeRow>
   );
 }

@@ -140,7 +140,7 @@ for (const width of [1280, 390]) {
     await scheduleToday(page, "Plan lunch");
     await page.goto("/today");
     const row = page.getByLabel("Open details: Plan lunch");
-    if (width === 390) await row.click();
+    if (width === 390) await page.getByLabel("Playback actions for Plan lunch").click();
     else await row.hover();
     await page.getByLabel("Start Plan lunch", { exact: true }).click();
     await expect(page.getByLabel("Pause Plan lunch")).toBeVisible();

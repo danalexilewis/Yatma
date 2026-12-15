@@ -215,7 +215,7 @@ test("a timed task still needs an explicit report during training on a phone", a
   await page.getByLabel("Save planned minutes for Welcome to Yatma").click();
   await expect(page.getByText("15 min planned · 465 min left")).toBeVisible();
   await page.goto("/today");
-  await page.getByLabel("Open details: Welcome to Yatma").click();
+  await page.getByLabel("Playback actions for Welcome to Yatma").click();
   await page.getByLabel("Start Welcome to Yatma", { exact: true }).click();
   await expect(page.getByLabel("Pause Welcome to Yatma")).toBeVisible();
   await page.clock.setFixedTime(new Date(2026, 11, 15, 9, 12));

@@ -506,6 +506,13 @@ export function useTodayReview() {
       date={player.date}
       playing={player.active?.dayId === player.dayId ? player.active.title : undefined}
       add={(placement) => add(menu.task, placement)}
+      remove={() => {
+        setMenu(null);
+        void run(
+          () => review.apply([{ kind: "remove", taskId: menu.task.id }], menu.task.reviewKey),
+          "Task unscheduled.",
+        );
+      }}
       cancelTask={(reason) => cancelTask(menu.task, reason)}
       rows={menu.task.section === "today" ? tasks : suggestions}
       move={(slot) => move(menu.task, slot)}

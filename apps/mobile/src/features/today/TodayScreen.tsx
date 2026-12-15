@@ -144,7 +144,7 @@ export function TodayScreen() {
           planButton={task ? review.planButton(task) : null}
           hasUpdates={!!task && review.updates.has(task.id)}
           focused={focusedEntryId === item.id}
-          onFocusRow={() => setFocusedEntryId(item.id)}
+          onFocusRow={() => setFocusedEntryId(focusedEntryId === item.id ? null : item.id)}
           onSwipe={() => setFocusedEntryId(null)}
           drag={drag}
           dragging={isActive}

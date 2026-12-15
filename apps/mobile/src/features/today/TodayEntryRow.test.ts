@@ -192,7 +192,7 @@ describe("minimal Today rows", () => {
     expect(container.querySelector('[aria-label="Start Plan the day"]')).toBeNull();
   });
 
-  it("keeps metadata minimal and puts one-click actions beside Play and Open", async () => {
+  it("keeps metadata minimal and opens details directly from the row", async () => {
     await render();
     expect(container.textContent).toBe(task.title);
     expect(container.querySelector("input")).toBeNull();
@@ -201,9 +201,8 @@ describe("minimal Today rows", () => {
     expect(later).toHaveBeenCalledExactlyOnceWith(entry.id, undefined);
     await press(control(`Tomorrow: ${task.title}`));
     expect(tomorrow).toHaveBeenCalledExactlyOnceWith(entry.id, undefined);
-    await press(control(`Remove from Today: ${task.title}`));
-    expect(execute).toHaveBeenCalledExactlyOnceWith([{ type: "day.remove", entryId: entry.id }]);
-    await press(control(`Open ${task.title}`));
+    expect(container.querySelector(`[aria-label="Open ${task.title}"]`)).toBeNull();
+    await press(control(`Open details: ${task.title}`));
     expect(openTask).toHaveBeenCalledExactlyOnceWith(task.id);
   });
 
