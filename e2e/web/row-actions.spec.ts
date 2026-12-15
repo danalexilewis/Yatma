@@ -33,6 +33,7 @@ test("desktop shortcuts follow hover and keyboard focus without moving rows", as
   await page.screenshot({ path: test.info().outputPath("task-actions.png"), animations: "disabled" });
   expect(await title.boundingBox()).toEqual(before);
   expect(await code.boundingBox()).toEqual(right);
+  const shortcut = await schedule.boundingBox();
   const nextWeek = (await page
     .getByLabel("Schedule Welcome to Yatma for next week")
     .boundingBox())!;
@@ -43,6 +44,9 @@ test("desktop shortcuts follow hover and keyboard focus without moving rows", as
   await title.focus();
   await page.keyboard.press("Tab");
   await expect(schedule).toBeFocused();
+  await expect(schedule).toHaveCSS("outline-offset", "1px");
+  expect(await schedule.boundingBox()).toEqual(shortcut);
+  expect(await code.boundingBox()).toEqual(right);
   await page.keyboard.press("Enter");
   await expect(title).toContainText("Scheduled");
   await page.goto("/today");
@@ -77,6 +81,23 @@ test("desktop shortcuts follow hover and keyboard focus without moving rows", as
 
 test.describe("touch rows", () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test("opening playback keeps the title and trailing buttons in place", async ({ page }) => {
+    await page.goto("/today");
+    const more = page.getByLabel("Playback actions for Mindfulness");
+    const remove = page.getByLabel("Remove Mindfulness from today");
+    const title = page.getByLabel("Open details: Mindfulness");
+    await expect(more).toBeVisible();
+    const positions = () => Promise.all([title, more, remove].map((item) => item.boundingBox()));
+    const before = await positions();
+    await more.tap();
+    const start = page.getByLabel("Start Mindfulness", { exact: true });
+    await expect(start).toBeVisible();
+    expect(await positions()).toEqual(before);
+    await more.tap();
+    await expect(start).toHaveCount(0);
+    expect(await positions()).toEqual(before);
+  });
 
   test("swiping reveals task, Today and morning actions without performing them", async ({
     page,

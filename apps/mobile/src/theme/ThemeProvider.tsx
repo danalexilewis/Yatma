@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useColorScheme } from "react-native";
+import { Platform, useColorScheme } from "react-native";
 
 import {
   APPEARANCE_STORAGE_KEY,
@@ -34,7 +34,7 @@ export function ThemeProvider(props: { readonly children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (Platform.OS !== "web" || typeof window === "undefined") return;
     function onStorage(event: StorageEvent) {
       if (event.key !== APPEARANCE_STORAGE_KEY || event.newValue === null) return;
       const next = parseAppearance(event.newValue);

@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
+import { SpringMark } from "../../ui/Motion";
 import { useTheme } from "../../theme/theme";
 import { IconButton } from "../../ui";
 import { radius, stroke } from "../../ui/geometry";
@@ -126,11 +127,13 @@ export function TaskTodosEditor(props: {
               }
               style={{ width: 36, minHeight: 44, justifyContent: "center", alignItems: "center" }}
             >
-              <Ionicons
-                name={todo.done ? "checkbox" : "square-outline"}
-                size={21}
-                color={todo.done ? theme.colors.pine : theme.colors.muted}
-              />
+              <SpringMark active={todo.done}>
+                <Ionicons
+                  name={todo.done ? "checkbox" : "square-outline"}
+                  size={21}
+                  color={todo.done ? theme.colors.pine : theme.colors.muted}
+                />
+              </SpringMark>
             </Pressable>
             <Pressable
               accessibilityRole="button"

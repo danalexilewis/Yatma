@@ -28,6 +28,7 @@ import { ConnectedAgentsSettings } from "./ConnectedAgentsSettings";
 import { Link } from "expo-router";
 import { useAppStore } from "../../state/atoms";
 import { AppearanceSettings } from "./AppearanceSettings";
+import { NotificationSettings } from "./NotificationSettings";
 import { MorningReviewSettings } from "./MorningReviewSettings";
 import { ModelSettingsPanel } from "./ModelSettingsPanel";
 import { SkillsSettingsPanel } from "./SkillsSettingsPanel";
@@ -105,6 +106,7 @@ function SettingsBody(props: {
       panels={{
         appearance: <AppearanceSettings />,
         "morning-review": <MorningReviewSettings />,
+        notifications: <NotificationSettings />,
         prioritisation: <PrioritisationSettings />,
         "ai-chat": (
           <>

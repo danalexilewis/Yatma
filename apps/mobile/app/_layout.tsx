@@ -6,13 +6,13 @@ import { RegistryProvider } from "@effect/atom-react";
 import * as Linking from "expo-linking";
 import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { Platform, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AuthProvider } from "../src/features/auth/AuthProvider";
-import { ExpectationReminders } from "../src/features/contacts/ExpectationReminders";
+import { NotificationProvider } from "../src/features/notifications/NotificationProvider";
 import { requestCaptureOpen } from "../src/features/capture/captureIntent";
 import { WorkspaceFolderGate } from "../src/features/settings/WorkspaceFolderGate";
 import { reconnectFolder } from "../src/db/phoneFolder";
@@ -26,6 +26,7 @@ import { GmailProvider } from "../src/features/gmail/GmailProvider";
 import { PlayerProvider } from "../src/features/player/PlayerProvider";
 import { useSyncStatus } from "../src/state/syncStatusAtom";
 import { HoverTooltips } from "../src/ui/HoverTooltips";
+import { useReducedMotion } from "../src/ui/useReducedMotion";
 import { WorkspaceShell } from "../src/ui/WorkspaceShell";
 
 function useDictateShortcut() {
@@ -66,6 +67,7 @@ export default function RootLayout() {
 
 function ThemedApp() {
   const theme = useTheme();
+  const reducedMotion = useReducedMotion();
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.canvas }}>
@@ -79,7 +81,6 @@ function ThemedApp() {
                 <GmailProvider>
                   <DictateShortcutBridge />
                   <TimeReportPrompt />
-                  {Platform.OS !== "web" && <ExpectationReminders />}
                   <StorageErrorNotice />
                   <SyncUpgradeNotice />
                   <WorkspaceShell>
@@ -104,7 +105,10 @@ function ThemedApp() {
                       <Stack.Screen name="(tabs)" />
                       <Stack.Screen
                         name="focus"
-                        options={{ presentation: "modal", animation: "fade" }}
+                        options={{
+                          presentation: "modal",
+                          animation: reducedMotion ? "none" : "fade",
+                        }}
                       />
                       <Stack.Screen name="(auth)/sign-in" options={{ presentation: "modal" }} />
                       <Stack.Screen
@@ -114,7 +118,7 @@ function ThemedApp() {
                           headerShown: false,
                           title: "Task",
                           contentStyle: { backgroundColor: "transparent" },
-                          animation: "fade",
+                          animation: reducedMotion ? "none" : "fade",
                         }}
                       />
                       <Stack.Screen
@@ -186,7 +190,12 @@ function StorageGate(props: { readonly children: ReactNode }) {
     );
   }
 
-  return <WorkspaceFolderGate key={state.accountId ?? "personal"}>{props.children}</WorkspaceFolderGate>;
+  const Reminders = Platform.OS === "web" ? Fragment : NotificationProvider;
+  return (
+    <WorkspaceFolderGate key={state.accountId ?? "personal"}>
+      <Reminders>{props.children}</Reminders>
+    </WorkspaceFolderGate>
+  );
 }
 
 function StorageErrorNotice() {

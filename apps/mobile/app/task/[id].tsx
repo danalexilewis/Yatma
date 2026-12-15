@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ComponentRef } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
+import { LiftIn } from "../../src/ui/Motion";
 import { TaskSheet } from "../../src/features/task/TaskSheet";
 import { useTaskNavigation } from "../../src/features/task/useTaskNavigation";
 import { useTheme } from "../../src/theme/theme";
@@ -55,7 +56,7 @@ export default function TaskRoute() {
         accessibilityLabel="Close task details"
         accessibilityRole="button"
       />
-      <View
+      <LiftIn
         accessibilityViewIsModal
         role="dialog"
         aria-label="Task details"
@@ -74,7 +75,7 @@ export default function TaskRoute() {
             </Pressable>
           }
         />
-      </View>
+      </LiftIn>
     </View>
   );
 }

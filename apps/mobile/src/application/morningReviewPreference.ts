@@ -15,17 +15,20 @@ export type MorningSchedule = {
   readonly enabled: boolean;
   readonly time: string;
   readonly futureSide: FutureSide;
-  readonly expectationAlerts: boolean;
 };
-type Preference = MorningSchedule & {
-  readonly completedDates: readonly string[];
-  readonly budget?: { readonly date: string; readonly minutes: number };
-};
+export type AlertKey = "reviewAlerts" | "expectationAlerts" | "timeAlerts";
+export type Preference = MorningSchedule &
+  Readonly<Record<AlertKey, boolean>> & {
+    readonly completedDates: readonly string[];
+    readonly budget?: { readonly date: string; readonly minutes: number };
+  };
 const defaults: Preference = {
   enabled: true,
   time: "08:00",
   futureSide: "right",
+  reviewAlerts: false,
   expectationAlerts: false,
+  timeAlerts: false,
   completedDates: [],
 };
 
@@ -53,7 +56,9 @@ function readPreference(raw: string | null): Preference {
     enabled: value.enabled,
     time: value.time,
     completedDates: value.completedDates,
+    reviewAlerts: value.reviewAlerts === true,
     expectationAlerts: value.expectationAlerts === true,
+    timeAlerts: value.timeAlerts === true,
     futureSide: value.futureSide === "left" ? "left" : "right",
     ...(budget ? { budget } : {}),
   };
@@ -118,7 +123,12 @@ export function useMorningReviewPreference() {
     const id = lifetime.current;
     const raw = await workspacePreference(accountId, key, (current) => {
       const next = apply(readPreference(current));
-      return JSON.stringify({ ...next, expectationAlerts: next.expectationAlerts || undefined });
+      return JSON.stringify({
+        ...next,
+        reviewAlerts: next.reviewAlerts || undefined,
+        expectationAlerts: next.expectationAlerts || undefined,
+        timeAlerts: next.timeAlerts || undefined,
+      });
     });
     if (lifetime.current === id)
       setSnapshot({ accountId, value: readPreference(raw), error: null });
@@ -132,7 +142,6 @@ export function useMorningReviewPreference() {
       enabled: schedule.enabled,
       time: schedule.time,
       futureSide: schedule.futureSide,
-      expectationAlerts: schedule.expectationAlerts,
     }));
   }
 
@@ -154,6 +163,8 @@ export function useMorningReviewPreference() {
     error: active?.error ?? null,
     retry: () => setRefresh((counter) => counter + 1),
     save,
+    setAlert: (name: AlertKey, enabled: boolean) =>
+      mutate((current) => ({ ...current, [name]: enabled })),
     saveBudget,
     markComplete,
   };

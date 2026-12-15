@@ -4,6 +4,7 @@ import { Modal, Pressable, Text, TextInput, View } from "react-native";
 
 import { focus } from "../../ui/focus";
 import { ModalBackdrop } from "../../ui/ModalBackdrop";
+import { LiftIn } from "../../ui/Motion";
 import { useStackPlayer } from "./PlayerProvider";
 import { useTheme } from "../../theme/theme";
 import { radius, stroke } from "../../ui/geometry";
@@ -41,7 +42,7 @@ export function EntryDetailsDialog(props: {
       props.onClose();
   }
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={props.onClose}>
+    <Modal visible transparent onRequestClose={props.onClose}>
       <View
         style={{
           flex: 1,
@@ -52,7 +53,7 @@ export function EntryDetailsDialog(props: {
         }}
       >
         <ModalBackdrop accessibilityLabel="Close entry details" onPress={props.onClose} />
-        <View
+        <LiftIn
           role="dialog"
           aria-label="Entry details"
           style={{
@@ -117,7 +118,7 @@ export function EntryDetailsDialog(props: {
               <Text style={{ color: theme.colors.pine, fontWeight: "600" }}>Save</Text>
             </Pressable>
           </View>
-        </View>
+        </LiftIn>
       </View>
     </Modal>
   );

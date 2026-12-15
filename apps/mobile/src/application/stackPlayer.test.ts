@@ -31,7 +31,7 @@ vi.mock("expo-notifications", () => ({
     readonly content: { readonly body: string };
   }) => {
     nativeNotifications.startedBodies.push(request.content.body);
-    if (request.content.body.includes("Previous account") && nativeNotifications.scheduleGate) {
+    if (request.content.body.includes("back to your day") && nativeNotifications.scheduleGate) {
       await nativeNotifications.scheduleGate;
     }
     nativeNotifications.pending.set(request.identifier, request.content.body);
@@ -95,6 +95,7 @@ function deferred() {
 
 function harness(
   options: {
+    timeAlerts?: boolean;
     readonly reminders?: ReminderPort;
     readonly execute?: (commands: readonly BatchCommand[]) => Promise<unknown>;
   } = {},
@@ -134,6 +135,7 @@ function harness(
     generation: () => generation,
     now: () => now,
     newId: () => `interval-${++nextId}`,
+    timeAlerts: () => options.timeAlerts ?? true,
     reminders: options.reminders ?? { replace },
   });
   return {
@@ -164,11 +166,11 @@ describe("account-owned stack player runtime", () => {
     nativeNotifications.pending.clear();
     const previousAccount = createReminderAdapter();
     const currentAccount = createReminderAdapter();
-    await previousAccount.replace({ title: "Previous account", at: "2026-11-10T00:10:00.000Z" });
-    await currentAccount.replace({ title: "Current account", at: "2026-11-10T00:20:00.000Z" });
+    await previousAccount.replace({ isBreak: true, at: "2026-11-10T00:10:00.000Z" });
+    await currentAccount.replace({ isBreak: false, at: "2026-11-10T00:20:00.000Z" });
     await previousAccount.replace(null);
     expect(
-      [...nativeNotifications.pending.values()].some((body) => body.includes("Current account")),
+      [...nativeNotifications.pending.values()].some((body) => body.includes("Your planned time")),
     ).toBe(true);
     await currentAccount.replace(null);
     expect(nativeNotifications.pending.size).toBe(0);
@@ -181,13 +183,13 @@ describe("account-owned stack player runtime", () => {
     nativeNotifications.scheduleGate = gate.promise;
     const previousAccount = createReminderAdapter();
     const previous = previousAccount.replace({
-      title: "Previous account",
+      isBreak: true,
       at: "2026-11-10T00:10:00.000Z",
     });
     await vi.waitFor(() => expect(nativeNotifications.startedBodies).toHaveLength(1));
     const currentAccount = createReminderAdapter();
     const current = currentAccount.replace({
-      title: "Current account",
+      isBreak: false,
       at: "2026-11-10T00:20:00.000Z",
     });
     const staleCleanup = previousAccount.replace(null);
@@ -196,7 +198,7 @@ describe("account-owned stack player runtime", () => {
     expect(await current).toBe("scheduled");
     await staleCleanup;
     expect([...nativeNotifications.pending.values()]).toHaveLength(1);
-    expect([...nativeNotifications.pending.values()][0]).toContain("Current account");
+    expect([...nativeNotifications.pending.values()][0]).toContain("Your planned time");
     nativeNotifications.scheduleGate = null;
     await currentAccount.replace(null);
   });
@@ -253,7 +255,21 @@ describe("account-owned stack player runtime", () => {
     expect(time.actualSeconds).toBe(180);
     expect(time.remainingSeconds).toBe(420);
     expect(h.folded.workIntervals.size).toBe(2);
-    expect(h.replace).toHaveBeenLastCalledWith({ title: "Focus", at: "2026-11-10T00:20:01.000Z" });
+    expect(h.replace).toHaveBeenLastCalledWith({ isBreak: false, at: "2026-11-10T00:20:01.000Z" });
+  });
+
+  it("requires timer opt-in even when another notification has permission", async () => {
+    const options = { timeAlerts: false };
+    const h = harness(options);
+    await h.runtime.play("entry-a");
+    expect(h.replace).toHaveBeenLastCalledWith(null);
+    options.timeAlerts = true;
+    await h.runtime.reconcile();
+    expect(h.replace).toHaveBeenLastCalledWith({ isBreak: false, at: "2026-11-10T00:10:01.000Z" });
+    options.timeAlerts = false;
+    await h.runtime.reconcile();
+    expect(h.replace).toHaveBeenLastCalledWith(null);
+    expect(h.runtime.getSnapshot().reminder).toBe("off");
   });
 
   it("keeps committed playback successful when reminders are unavailable", async () => {
@@ -309,7 +325,7 @@ describe("account-owned stack player runtime", () => {
     h.now = "2026-11-10T00:04:01.000Z";
     await h.runtime.reconcile();
     expect(h.folded.events).toHaveLength(eventCount);
-    expect(h.replace).toHaveBeenLastCalledWith({ title: "Focus", at: "2026-11-10T00:10:01.000Z" });
+    expect(h.replace).toHaveBeenLastCalledWith({ isBreak: false, at: "2026-11-10T00:10:01.000Z" });
     const restored = [...h.folded.workIntervals.values()][0]!;
     expect(restored.deviceId).toBe(DeviceId.make(deviceId));
     expect(restored.endedAt).toBeNull();

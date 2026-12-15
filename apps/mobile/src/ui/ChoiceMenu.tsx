@@ -11,6 +11,7 @@ import {
   type PressableStateCallbackType,
 } from "react-native";
 import { useTheme } from "../theme/theme";
+import { useReducedMotion } from "./useReducedMotion";
 import { radius, stroke } from "./geometry";
 import { ModalBackdrop } from "./ModalBackdrop";
 
@@ -38,6 +39,7 @@ export function ChoiceMenu(props: {
   const trigger = useRef<ComponentRef<typeof View>>(null);
   const [anchor, setAnchor] = useState<{ x: number; top: number; y: number } | null>(null);
   const [open, setOpen] = useState(false);
+  const reduced = useReducedMotion();
   const compact = width < 700;
   const below = height - (anchor?.y ?? 0);
   const above = !compact && anchor && below < 184 && anchor.top > below;
@@ -95,7 +97,7 @@ export function ChoiceMenu(props: {
       <Modal
         visible={open}
         transparent
-        animationType="fade"
+        animationType={reduced ? "none" : "fade"}
         onRequestClose={close}
         onShow={() => firstChoice.current?.focus()}
       >

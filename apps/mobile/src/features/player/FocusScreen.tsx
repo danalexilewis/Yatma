@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { focus } from "../../ui/focus";
 import { ModalBackdrop } from "../../ui/ModalBackdrop";
+import { SpringMark, TimeBar } from "../../ui/Motion";
 import { TaskMetadata } from "../task/TaskMetadata";
 import { useTaskNavigation } from "../task/useTaskNavigation";
 import { createTheme, useTheme, withAlpha } from "../../theme/theme";
@@ -194,22 +195,13 @@ export function FocusScreen() {
             </Text>
             <Ionicons name="open-outline" size={14} color={controlColors.muted} />
           </Pressable>
-          <View
-            style={{
-              height: 5,
-              borderRadius: radius.round,
-              backgroundColor: controlColors.line,
-              overflow: "hidden",
-            }}
-          >
-            <View
-              style={{
-                height: "100%",
-                width: `${progress * 100}%`,
-                backgroundColor: time.overtimeSeconds ? controlColors.danger : controlColors.pine,
-              }}
-            />
-          </View>
+          <TimeBar
+            key={entry.id}
+            fraction={progress}
+            height={5}
+            track={controlColors.line}
+            fill={time.overtimeSeconds ? controlColors.danger : controlColors.pine}
+          />
           <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
             <TaskMetadata task={task} entry={entry} color={controlColors.muted} />
             <Text style={{ color: controlColors.muted, fontSize: 12 }}>
@@ -258,11 +250,13 @@ export function FocusScreen() {
                 opacity: player.runtimeState.pending || remote ? 0.5 : 1,
               }}
             >
-              <Ionicons
-                name={time.running ? "pause" : "play"}
-                size={28}
-                color={controlColors.onPine}
-              />
+              <SpringMark active={time.running}>
+                <Ionicons
+                  name={time.running ? "pause" : "play"}
+                  size={28}
+                  color={controlColors.onPine}
+                />
+              </SpringMark>
             </Pressable>
             <IconButton
               name="add-outline"
@@ -382,7 +376,7 @@ export function FocusScreen() {
         <Text style={{ color: theme.colors.muted, padding: 12, lineHeight: 22 }}>
           Nothing queued after this. Finish at your own pace.
         </Text>
-      ) : null}{" "}
+      ) : null}
     </>
   );
   const dayForecast = (
@@ -665,7 +659,7 @@ export function FocusScreen() {
       <Modal
         visible={scenesOpen}
         transparent
-        animationType="fade"
+        animationType={reducedMotion ? "none" : "fade"}
         onRequestClose={closeScenes}
         onShow={() => sceneClose.current?.focus()}
       >

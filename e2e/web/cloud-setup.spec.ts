@@ -20,8 +20,8 @@ test("local storage welcome and account settings remain available", async ({ pag
   await page.reload();
   await expect(page.getByLabel("Message Yatma")).toBeVisible();
   await expect(welcome).toHaveCount(0);
-  await page.goto("/settings");
+  await page.goto("/settings?section=account");
   await setup.click();
   await page.getByRole("button", { name: "Close cloud setup" }).click();
-  await expect(page).toHaveURL(/\/settings$/);
+  await expect(page).toHaveURL(/\/settings\?section=account$/);
 });

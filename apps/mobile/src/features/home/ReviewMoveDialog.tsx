@@ -13,6 +13,7 @@ import {
 
 import { focus } from "../../ui/focus";
 import { ModalBackdrop } from "../../ui/ModalBackdrop";
+import { LiftIn } from "../../ui/Motion";
 import type { AddPlacement } from "../../application/morningReview";
 import { useTheme } from "../../theme/theme";
 import { DateEditor } from "../../ui/DateEditor";
@@ -210,7 +211,7 @@ export function ReviewMoveDialog(
         }}
       >
         <ModalBackdrop onPress={close} />
-        <View
+        <LiftIn
           role="dialog"
           aria-label={headings[confirming ? "cancel" : mode]}
           style={{
@@ -247,7 +248,7 @@ export function ReviewMoveDialog(
               )}
             </View>
           </ScrollView>
-        </View>
+        </LiftIn>
       </KeyboardAvoidingView>
     </Modal>
   );

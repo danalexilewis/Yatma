@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from "rea
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Swipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 
+import { LiftIn } from "./Motion";
 import { useTheme } from "../theme/theme";
 import { IconButton } from "./IconButton";
 import { useDesktopLayout } from "./useDesktopLayout";
@@ -202,6 +203,7 @@ export function ActionRow(
               {visible
                 ? actions.map((action) => (
                     <IconButton
+                      outsideFocus
                       key={action.label}
                       name={action.icon}
                       tooltip={action.label}
@@ -232,11 +234,11 @@ export function ActionRow(
         </View>
       ) : null}
       {!desktop && expanded ? (
-        <View style={styles.row}>
+        <LiftIn style={styles.row}>
           {actions.map((action) => (
             <ActionTile key={action.label} action={action} onClose={() => setExpanded(false)} />
           ))}
-        </View>
+        </LiftIn>
       ) : null}
     </SwipeRow>
   );

@@ -22,6 +22,7 @@ import { createDailyStack, localPlanningDay } from "../../application/dailyStack
 import { createReminderAdapter } from "../../application/reminders";
 import { createStackPlayerRuntime, type PlayerRuntimeState } from "../../application/stackPlayer";
 import { useAppStore, type AppState } from "../../state/atoms";
+import { useNotifications } from "../notifications/NotificationProvider";
 import { AmbientMedia } from "./AmbientMedia";
 
 type StackPlayerContext = {
@@ -53,6 +54,9 @@ export function PlayerProvider(props: { readonly children: ReactNode }) {
 
 function AccountPlayerProvider(props: { readonly children: ReactNode }) {
   const store = useAppStore();
+  const timeAlerts = useNotifications()?.preference.value?.timeAlerts === true;
+  const alerts = useRef(timeAlerts);
+  alerts.current = timeAlerts;
   const storeRef = useRef(store);
   storeRef.current = store;
   const generation = useRef(0);
@@ -69,6 +73,7 @@ function AccountPlayerProvider(props: { readonly children: ReactNode }) {
       generation: () => generation.current,
       now: () => new Date().toISOString(),
       newId: randomUUID,
+      timeAlerts: () => alerts.current,
       reminders: createReminderAdapter(),
     });
   }
@@ -132,7 +137,7 @@ function AccountPlayerProvider(props: { readonly children: ReactNode }) {
 
   useEffect(() => {
     void runtime.reconcile();
-  }, [folded, runtime]);
+  }, [folded, runtime, timeAlerts]);
 
   const value: StackPlayerContext = {
     state: store.state,

@@ -89,7 +89,7 @@ test("a scripted model tool saves one task and exports the journal", async ({ pa
   expect(calls).toBe(2);
   await page.goto("/tasks");
   await expect(page.getByLabel("Open task: Buy tī bags")).toHaveCount(1);
-  await page.goto("/settings");
+  await page.goto("/settings?section=account");
   const pending = page.waitForEvent("download");
   await page.getByText("Export JSONL", { exact: true }).click();
   const download = await pending;
@@ -250,6 +250,7 @@ test("duplicate task mentions insert the chosen committed ID", async ({ page }) 
 test("theme and skill changes survive reload", async ({ page }) => {
   await page.goto("/settings");
   await page.getByLabel("Dark appearance").click();
+  await page.getByRole("tab", { name: "Skills" }).click();
   await page.getByText("New skill", { exact: true }).click();
   await page.getByPlaceholder("evenings").fill("Weekend");
   await page.getByPlaceholder("What it does and when to use it").fill("On Saturdays");
@@ -260,7 +261,9 @@ test("theme and skill changes survive reload", async ({ page }) => {
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("weekend", { exact: true })).toBeVisible();
   await page.reload();
+  await page.getByRole("tab", { name: "Appearance" }).click();
   await expect(page.getByLabel("Dark appearance")).toBeChecked();
+  await page.getByRole("tab", { name: "Skills" }).click();
   await page.getByText("weekend", { exact: true }).click();
   await expect(page.getByPlaceholder("Short instruction")).toHaveValue("Start with a walk.");
   await page.getByRole("button", { name: "Delete", exact: true }).click();
@@ -270,11 +273,13 @@ test("theme and skill changes survive reload", async ({ page }) => {
 test("local credentials can be replaced and removed without entering the export", async ({
   page,
 }) => {
-  await page.goto("/settings");
+  await page.goto("/settings?section=ai-chat");
   await page.getByText("Refresh usage", { exact: true }).click();
   await expect(page.getByText(/Connect to your account to load usage/)).toBeVisible();
+  await page.getByRole("tab", { name: "Account" }).click();
   await page.getByText("Ping sync server", { exact: true }).click();
-  await expect(page.getByText(/sync engine not running/)).toBeVisible();
+  await expect(page.getByText("Connect your workspace to check sync.")).toBeVisible();
+  await page.getByRole("tab", { name: "AI chat" }).click();
   for (const key of ["fake-yatma-test-key-one", "fake-yatma-test-key-two"]) {
     await page.getByLabel("OpenRouter API key").fill(key);
     await page.getByText("Save API key", { exact: true }).click();
@@ -282,10 +287,12 @@ test("local credentials can be replaced and removed without entering the export"
     await page.reload();
     await expect(page.getByText(/Using an OpenRouter key stored/)).toBeVisible();
   }
+  await page.getByRole("tab", { name: "Account" }).click();
   const pending = page.waitForEvent("download");
   await page.getByText("Export JSONL", { exact: true }).click();
   const body = await readFile(await (await pending).path(), "utf8");
   expect(body).not.toContain("fake-yatma-test-key");
+  await page.getByRole("tab", { name: "AI chat" }).click();
   await page.getByText("Remove personal key", { exact: true }).click();
   await expect(page.getByText("Personal key removed.")).toBeVisible();
   await page.reload();
@@ -406,7 +413,7 @@ test("loading the same opening twice preserves one copy and a manual reorder", a
 });
 
 test("disabling a method requires approval before starting", async ({ page }) => {
-  await page.goto("/settings");
+  await page.goto("/settings?section=prioritisation");
   await page.getByLabel("Allow Rank").click();
   await expect(page.getByLabel("Allow Rank")).not.toBeChecked();
   await page.goto("/chat");
@@ -487,7 +494,7 @@ test("one recovered Undo reverses all tool rounds and protects a later edit", as
 });
 
 test("dictation auto-send is opt-in and survives reload", async ({ page }) => {
-  await page.goto("/settings");
+  await page.goto("/settings?section=dictation");
   const setting = page.getByLabel("Auto-send after dictate");
   await expect(setting).toBeEnabled();
   await expect(setting).not.toBeChecked();

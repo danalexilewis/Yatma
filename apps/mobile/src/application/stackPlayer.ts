@@ -2,7 +2,7 @@ import { deriveEntryTime, DeviceId, type BatchCommand, type FoldedEntities } fro
 
 export type ReminderPort = {
   readonly replace: (
-    reminder: { readonly title: string; readonly at: string } | null,
+    reminder: { readonly isBreak: boolean; readonly at: string } | null,
   ) => Promise<"scheduled" | "unavailable" | "off">;
 };
 export type PlayerRuntimeState = {
@@ -20,6 +20,7 @@ export function createStackPlayerRuntime(deps: {
   readonly now: () => string;
   readonly newId: () => string;
   readonly reminders: ReminderPort;
+  readonly timeAlerts: () => boolean;
 }) {
   let state: PlayerRuntimeState = { pending: false, error: null, reminder: "off" };
   let generation = deps.generation();
@@ -62,10 +63,9 @@ export function createStackPlayerRuntime(deps: {
     const entry = active ? snapshot.dayEntries.get(active.entryId) : undefined;
     const time = entry ? deriveEntryTime(entry, intervals, deps.now()) : undefined;
     const reminder =
-      entry && time && time.remainingSeconds > 0 && !time.needsClockReview
+      deps.timeAlerts() && entry && time && time.remainingSeconds > 0 && !time.needsClockReview
         ? {
-            title:
-              (entry.taskId ? snapshot.tasks.get(entry.taskId)?.title : undefined) ?? entry.title,
+            isBreak: entry.kind === "break",
             at: new Date(Date.parse(deps.now()) + time.remainingSeconds * 1000).toISOString(),
           }
         : null;

@@ -13,6 +13,9 @@ const harness = vi.hoisted(() => ({
   write: vi.fn(),
   workspacePreference: vi.fn(),
 }));
+vi.mock("../player/PlayerProvider", () => ({
+  useStackPlayer: () => ({ runtimeState: { reminder: "off" } }),
+}));
 vi.mock("../auth/workspaceKey", () => ({ storeWorkspaceKey: vi.fn() }));
 vi.mock("@clerk/expo", () => ({}));
 vi.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));

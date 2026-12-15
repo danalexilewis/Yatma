@@ -1,14 +1,16 @@
 import { Ionicons } from "@expo/vector-icons";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet } from "react-native";
 
 import { focus } from "../../ui/focus";
+import { SpringMark } from "../../ui/Motion";
 import { useTheme } from "../../theme/theme";
 import { radius, stroke } from "../../ui/geometry";
 
 export function SelectionMark({ checked }: { checked: boolean | "mixed" }) {
   const theme = useTheme();
   return (
-    <View
+    <SpringMark
+      active={checked === true}
       {...focus.mark}
       style={[
         styles.mark,
@@ -25,7 +27,7 @@ export function SelectionMark({ checked }: { checked: boolean | "mixed" }) {
           color={theme.colors.onPine}
         />
       ) : null}
-    </View>
+    </SpringMark>
   );
 }
 

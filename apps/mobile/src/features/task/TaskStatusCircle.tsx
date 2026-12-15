@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { focus } from "../../ui/focus";
+import { SpringMark } from "../../ui/Motion";
 import { useTaskInteraction } from "./useTaskInteraction";
 import { useTheme } from "../../theme/theme";
 import { radius, stroke } from "../../ui/geometry";
@@ -40,7 +41,8 @@ export function TaskStatusCircle(props: {
       accessibilityState={{ checked: completed, disabled, busy: interaction.pending }}
       style={styles.checkTarget}
     >
-      <View
+      <SpringMark
+        active={task?.status === "done"}
         {...focus.mark}
         style={[
           styles.circle,
@@ -58,7 +60,7 @@ export function TaskStatusCircle(props: {
             color={theme.colors.onPine}
           />
         ) : null}
-      </View>
+      </SpringMark>
     </Pressable>
   );
 }
