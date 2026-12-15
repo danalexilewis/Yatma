@@ -55,6 +55,10 @@ test("navigation enters the selected screen and skips inactive tabs", async ({ p
   await nav.getByRole("link", { name: "Settings" }).click();
   await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeFocused();
   await nav.getByRole("link", { name: "Settings" }).focus();
+  const gmail = page.getByRole("button", { name: "Sign in with Google" });
+  await expect(gmail).toBeEnabled();
+  await page.keyboard.press("Tab");
+  await expect(gmail).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByLabel("Pine accent")).toBeFocused();
   await nav.getByRole("link", { name: "Conversation" }).click();
@@ -80,6 +84,10 @@ test("a drawer opens at the current page and returns focus on Escape", async ({ 
 test("settings groups are one Tab stop each", async ({ page }) => {
   await page.goto("/settings");
   await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeFocused();
+  const gmail = page.getByRole("button", { name: "Sign in with Google" });
+  await expect(gmail).toBeEnabled();
+  await page.keyboard.press("Tab");
+  await expect(gmail).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByLabel("Pine accent")).toBeFocused();
   await page.keyboard.press("ArrowRight");
