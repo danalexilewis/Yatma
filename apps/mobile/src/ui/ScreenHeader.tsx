@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
 
+import { workspaceLayout } from "./workspaceLayout";
 import { useTheme } from "../theme/theme";
 
 type ScreenHeaderProps = {
+  readonly tabTitle?: boolean;
   readonly title: string;
   readonly trailing?: ReactNode;
   readonly subtitle?: string;
@@ -12,16 +14,20 @@ type ScreenHeaderProps = {
 /** Large left-aligned screen title with optional trailing actions. */
 export function ScreenHeader(props: ScreenHeaderProps) {
   const theme = useTheme();
+  const { width, height } = useWindowDimensions();
+  const hidden = props.tabTitle && workspaceLayout(width, height) === "tabs";
 
   return (
     <View
       style={[
         styles.header,
-        {
-          paddingHorizontal: theme.space.screenX,
-          paddingTop: 8,
-          paddingBottom: 12,
-        },
+        hidden
+          ? styles.hidden
+          : {
+              paddingHorizontal: theme.space.screenX,
+              paddingTop: 8,
+              paddingBottom: 12,
+            },
       ]}
     >
       <View style={styles.textCol}>
@@ -57,6 +63,7 @@ export function ScreenHeader(props: ScreenHeaderProps) {
 }
 
 const styles = StyleSheet.create({
+  hidden: { position: "absolute", width: 1, height: 1, opacity: 0, overflow: "hidden" },
   header: {
     flexDirection: "row",
     alignItems: "center",

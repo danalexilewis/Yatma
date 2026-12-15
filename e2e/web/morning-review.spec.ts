@@ -94,7 +94,7 @@ test("a morning review resolves yesterday and fills today from saved priorities"
       .click();
     await page.getByPlaceholder("Dictate or type a change…").fill("Reply to customer");
     await page.getByLabel("Save capture as a task").click();
-    await expect(page.getByLabel("Needs review, 1 items")).toBeVisible();
+    await expect(page.getByLabel("Review 1 item")).toBeVisible();
   });
 
   await test.step("Start Tuesday with suggestions and set aside two hours for tasks", async () => {
@@ -192,7 +192,7 @@ test("a morning review resolves yesterday and fills today from saved priorities"
     await expect(page.getByLabel("Add Review designs to today")).toHaveCount(0);
     await expect(page.getByText(/Planned yesterday/)).toHaveCount(0);
     await page.goto("/chat");
-    await expect(page.getByLabel("Needs review, 0 items")).toBeVisible();
+    await expect(page.getByLabel("Review inbox")).toBeVisible();
     await page.goto("/tasks");
     await expect(page.getByLabel("Open task: Call printer")).toContainText("Scheduled 2026-12-16");
     await expect(page.getByLabel("Open task: File receipts")).toContainText("Scheduled 2026-12-21");

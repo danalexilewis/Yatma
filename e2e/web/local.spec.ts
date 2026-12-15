@@ -328,7 +328,7 @@ test("offline review leaves the draft and commitments untouched", async ({ page,
   const draft = page.getByLabel("Message Cogsworth");
   await draft.fill("Resume this later");
   await context.setOffline(true);
-  await page.getByLabel(/^Needs review,/).click();
+  await page.getByLabel("Review inbox").click();
   await page.getByRole("button", { name: "Dismissed", exact: true }).click();
   await expect(page.getByText(/No items here/)).toBeVisible();
   await page.getByLabel("Review settings", { exact: true }).click();

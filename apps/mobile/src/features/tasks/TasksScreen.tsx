@@ -8,7 +8,14 @@ import {
   type TaskCatalogFilter,
 } from "@yatma/core";
 import { type ComponentRef, useRef, useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, TextInput, useWindowDimensions } from "react-native";
+import {
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  useWindowDimensions,
+} from "react-native";
 
 import { useAppStore } from "../../state/atoms";
 import { useTheme } from "../../theme/theme";
@@ -127,7 +134,7 @@ export function TasksScreen(props: {
   }
   return (
     <Screen>
-      {!props.projectId ? <ScreenHeader title="Tasks" /> : null}
+      {!props.projectId ? <ScreenHeader tabTitle title="Tasks" /> : null}
       <TaskToolbar
         query={query}
         onQuery={setQuery}

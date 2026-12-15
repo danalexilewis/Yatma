@@ -346,8 +346,10 @@ export function ChatDetailScreen() {
   return (
     <Screen>
       <View style={styles.header}>
-        <ScreenHeader title={assistantName} />
-        {!activity.active && (
+        <ScreenHeader tabTitle title={assistantName} />
+      </View>
+      <TaskThread
+        reviewAction={
           <ReviewPanel
             key={store.state.accountId ?? "offline"}
             onDiscuss={(text) =>
@@ -360,9 +362,7 @@ ${text}`
               )
             }
           />
-        )}
-      </View>
-      <TaskThread
+        }
         activity={activity}
         key={store.state.accountId ?? "offline"}
         followRequest={followRequest}

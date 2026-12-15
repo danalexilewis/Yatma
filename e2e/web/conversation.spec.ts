@@ -3,21 +3,33 @@ import { expect, test, type Page } from "@playwright/test";
 import { foldEvents } from "../../packages/core/src/index.ts";
 import { scheduleToday } from "./task-rows";
 
-test("the tablet heading and review action share a gutter at every pane width", async ({
+test("tab titles stay accessible and empty review uses only an inbox icon", async ({
   page,
 }, info) => {
-  await page.goto("/chat");
-  for (const width of [390, 744, 768, 769, 1280]) {
-    await page.setViewportSize({ width, height: 900 });
-    const heading = page.getByRole("heading", { name: "Cogsworth" });
-    const action = page.getByText(/^Needs review ·/).first();
-    await expect(action).toBeVisible();
-    await expect
-      .poll(async () =>
-        Math.abs((await heading.boundingBox())!.x - (await action.boundingBox())!.x),
-      )
-      .toBeLessThanOrEqual(1);
-    await page.screenshot({ path: info.outputPath("chat-" + width + ".png") });
+  for (const [path, title] of [
+    ["chat", "Cogsworth"],
+    ["tasks", "Tasks"],
+    ["today", "Today"],
+  ] as const) {
+    await page.goto("/" + path);
+    for (const width of [320, 390, 744, 768, 769, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      const heading = page.getByRole("heading", { name: title, exact: true });
+      await expect(heading).toHaveCount(1);
+      await expect
+        .poll(async () =>
+          heading.evaluate(
+            (node) => node.closest('[role="heading"]')!.getBoundingClientRect().width > 1,
+          ),
+        )
+        .toBe(width > 768);
+      if (path === "chat") {
+        await expect(page.getByLabel("Review inbox")).toBeVisible();
+        await expect(page.getByText(/Needs review|Review \(0\)/)).toHaveCount(0);
+      }
+      if (width === 320 || width === 1280)
+        await page.screenshot({ path: info.outputPath(path + "-" + width + ".png") });
+    }
   }
 });
 
@@ -171,10 +183,10 @@ test("a saved Today review can finish and reopen its receipt from history", asyn
 
 test("Choose Today links a Gmail update and returns focus to its bubble", async ({ page }) => {
   await seedConversation(page, "gmail");
-  await page.getByLabel("Needs review, 1 items").click();
+  await page.getByLabel("Review 1 item").click();
   await page.getByLabel("Reason for reviewing Renew supplier quote").fill("Follow up");
   await page.getByText("Choose Today", { exact: true }).click();
-  await expect(page.getByLabel("Needs review, 0 items")).toBeAttached();
+  await expect(page.getByLabel("Review inbox")).toBeAttached();
   await page.getByLabel("Close review", { exact: true }).click();
   const bubble = page.getByLabel("Updates from Cogsworth for Renew supplier quote");
   await expect(page.getByLabel("Close review", { exact: true })).toHaveCount(0);
@@ -193,7 +205,7 @@ test("Link to task attaches imported mail to existing work without scheduling it
   page,
 }) => {
   await seedConversation(page, "gmail");
-  await page.getByLabel("Needs review, 1 items").click();
+  await page.getByLabel("Review 1 item").click();
   await page.getByText("Link to task", { exact: true }).click();
   await page.getByLabel("Search open tasks").fill("Welcome to Yatma");
   await page.getByRole("button", { name: /^Welcome to Yatma/ }).click();
@@ -219,7 +231,7 @@ test("two overnight replies replace a follow-up with one suggestion for the link
 }) => {
   await page.clock.setFixedTime(new Date(2026, 11, 14, 10));
   await seedConversation(page, "gmail");
-  await page.getByLabel("Needs review, 1 items").click();
+  await page.getByLabel("Review 1 item").click();
   await page.getByText("Link to task", { exact: true }).click();
   await page.getByLabel("Search open tasks").fill("Welcome to Yatma");
   await page.getByRole("button", { name: /^Welcome to Yatma/ }).click();

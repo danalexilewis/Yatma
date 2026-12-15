@@ -57,15 +57,28 @@ export function ReviewPanel(props: { readonly onDiscuss: (text: string) => void 
     props.onDiscuss(text);
   }
   return (
-    <View style={[styles.actions, { paddingHorizontal: theme.space.screenX, marginBottom: 16 }]}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Needs review, ${pending.length} items`}
-        onPress={() => setOpen(true)}
-        style={styles.button}
-      >
-        <Text style={{ color: theme.colors.pine }}>Needs review · {pending.length}</Text>
-      </Pressable>
+    <>
+      {pending.length ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Review ${pending.length} ${pending.length === 1 ? "item" : "items"}`}
+          onPress={() => setOpen(true)}
+          style={{ flexDirection: "row", gap: 6, minHeight: 44, alignItems: "center" }}
+        >
+          <Ionicons name="file-tray-outline" size={18} color={theme.colors.pine} />
+          <Text style={{ color: theme.colors.pine, fontWeight: "600" }}>
+            Review ({pending.length})
+          </Text>
+        </Pressable>
+      ) : (
+        <IconButton
+          name="file-tray-outline"
+          accessibilityLabel="Review inbox"
+          tooltip="Review inbox and settings"
+          color={theme.colors.muted}
+          onPress={() => setOpen(true)}
+        />
+      )}
       <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
         <View style={[styles.modal, { backgroundColor: theme.colors.canvas }]}>
           <View
@@ -186,7 +199,7 @@ export function ReviewPanel(props: { readonly onDiscuss: (text: string) => void 
           </ScrollView>
         </View>
       </Modal>
-    </View>
+    </>
   );
 }
 

@@ -32,8 +32,7 @@ import { useTheme } from "../../theme/theme";
 import { availableTemplates } from "../routines/availableTemplates";
 import { DueExpectations } from "../contacts/ContactsScreen";
 import { GmailControls } from "../gmail/GmailControls";
-import { workspaceLayout } from "../../ui/workspaceLayout";
-import { Screen } from "../../ui";
+import { Screen, ScreenHeader } from "../../ui";
 import { formatDuration } from "../player/time";
 import { radius, stroke } from "../../ui/geometry";
 
@@ -81,8 +80,6 @@ function QuickAction(props: {
 
 /** Today's independently ordered plan, routine assembly, editable allocations and actual history. */
 export function TodayScreen() {
-  const { width, height } = useWindowDimensions();
-  const tabs = workspaceLayout(width, height) === "tabs";
   const player = useStackPlayer();
   const router = useRouter();
   const review = useTodayReview();
@@ -195,21 +192,8 @@ export function TodayScreen() {
   }
   return (
     <Screen>
-      <View
-        style={
-          tabs
-            ? styles.hiddenTitle
-            : [styles.column, { paddingHorizontal: theme.space.screenX, paddingTop: 16 }]
-        }
-      >
-        <Text
-          role="heading"
-          aria-level={1}
-          {...{ dataSet: { workspaceTitle: "true" } }}
-          style={{ color: theme.colors.ink, fontSize: 30, fontWeight: "700", letterSpacing: -0.7 }}
-        >
-          Today
-        </Text>
+      <View style={styles.column}>
+        <ScreenHeader tabTitle title="Today" />
       </View>
       <View ref={reviewDrag.viewport} collapsable={false} style={{ flex: 1 }}>
         <TodayList
@@ -634,7 +618,6 @@ function IntervalRow(props: { readonly interval: WorkInterval }) {
 }
 const styles = StyleSheet.create({
   column: { width: "100%", maxWidth: 816, alignSelf: "center" },
-  hiddenTitle: { position: "absolute", width: 1, height: 1, overflow: "hidden", opacity: 0 },
   quickActions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
   quickAction: {
     flexGrow: 1,

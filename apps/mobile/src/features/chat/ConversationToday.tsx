@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { isTaskUpdate, selectTodayTasks } from "@yatma/core";
 import { Link } from "expo-router";
 import { Text, View } from "react-native";
@@ -9,7 +10,10 @@ import { useStackPlayer } from "../player/PlayerProvider";
 import { useTaskNavigation } from "../task/useTaskNavigation";
 
 /** Link to the full day and retain direct access to linked mail. */
-export function ConversationToday(props: { onHeight: (height: number) => void }) {
+export function ConversationToday(props: {
+  reviewAction: ReactNode;
+  onHeight: (height: number) => void;
+}) {
   const theme = useTheme();
   const assistantName = useAssistantName();
   const { state, date, dayId } = useStackPlayer();
@@ -26,13 +30,23 @@ export function ConversationToday(props: { onHeight: (height: number) => void })
       style={{ paddingHorizontal: 8, marginTop: 12 }}
       onLayout={(event) => props.onHeight(event.nativeEvent.layout.height)}
     >
-      <Link
-        href="/today"
-        accessibilityLabel="Open Today"
-        style={{ color: theme.colors.pine, fontWeight: "600", paddingVertical: 12 }}
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          flexWrap: "wrap",
+        }}
       >
-        <Text {...focus.label}>Open Today →</Text>
-      </Link>
+        <Link
+          href="/today"
+          accessibilityLabel="Open Today"
+          style={{ color: theme.colors.pine, fontWeight: "600", paddingVertical: 12 }}
+        >
+          <Text {...focus.label}>Open Today →</Text>
+        </Link>
+        {props.reviewAction}
+      </View>
       {!tasks.length && (
         <Text style={{ color: theme.colors.muted }}>No tasks planned for today</Text>
       )}

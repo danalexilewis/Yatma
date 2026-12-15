@@ -33,6 +33,7 @@ export function TaskThread(props: {
     readonly messageId: string;
     readonly request: number;
   } | null;
+  readonly reviewAction: ReactNode;
   readonly footer?: ReactNode;
   readonly onSelectFollowup?: (question: string) => void;
 }) {
@@ -453,6 +454,7 @@ export function TaskThread(props: {
             {emptyLocalThread && !props.busy && <CloudWelcome />}
             {!active && !props.busy && (
               <ConversationToday
+                reviewAction={props.reviewAction}
                 onHeight={(height) => {
                   todayHeight.current = height;
                   if ((!emptyLocalThread || props.followRequest) && timeline.isFollowing())
