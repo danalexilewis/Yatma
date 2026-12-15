@@ -263,7 +263,7 @@ export function EisenhowerBoard(props: {
     <View style={styles.board}>
       {current ? (
         <View style={{ gap: 8, zIndex: 1 }}>
-          <View style={[styles.currentControls, { justifyContent: "center", gap: 8 }]}>
+          <View style={[styles.currentControls, { justifyContent: "center", gap: 8, zIndex: 1 }]}>
             <Action
               caption="‹"
               label="Previous task"
