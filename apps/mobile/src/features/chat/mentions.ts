@@ -48,9 +48,11 @@ export function selectMentionSuggestions(
       const status =
         task.status === "done"
           ? "Completed"
-          : task.status === "in_progress"
-            ? "In progress"
-            : "To do";
+          : task.status === "cancelled"
+            ? "Cancelled"
+            : task.status === "in_progress"
+              ? "In progress"
+              : "To do";
       suggestions.push({
         kind: "task",
         id: task.id,

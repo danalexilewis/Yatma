@@ -48,6 +48,7 @@ import {
   type LocalMutationResult,
   type LocalUndoResult,
 } from "../application/mutations";
+import type { TimeReport, TimeRequest } from "../application/completionTime";
 import { createTaskInteractions, type TaskInteractions } from "../application/taskInteractions";
 
 export type AppState = {
@@ -136,6 +137,8 @@ type LocalCommandContext = {
 type AppStore = {
   readonly state: AppState;
   readonly taskInteractions: TaskInteractions;
+  readonly timeRequest: TimeRequest | null;
+  readonly closeTimeRequest: (reports?: readonly TimeReport[]) => void;
   readonly dispatchLocalEvent: (event: Event) => Promise<void>;
   readonly executeLocalCommands: (
     commands: readonly BatchCommand[],
@@ -269,6 +272,27 @@ export function AppStateProvider(props: { readonly children: ReactNode }) {
   stateRef.current = state;
   const generationRef = useRef(0);
   const switchingAccountRef = useRef(false);
+  const [timeRequest, setTimeRequest] = useState<TimeRequest | null>(null);
+  const pendingTime = useRef<{
+    resolve: (reports: readonly TimeReport[]) => void;
+    reject: (error: Error) => void;
+  } | null>(null);
+
+  function requestTimes(request: TimeRequest) {
+    return new Promise<readonly TimeReport[]>((resolve, reject) => {
+      if (pendingTime.current) return reject(new Error("Finish the current time report first."));
+      pendingTime.current = { resolve, reject };
+      setTimeRequest(request);
+    });
+  }
+
+  function closeTimeRequest(reports?: readonly TimeReport[]) {
+    if (reports) pendingTime.current?.resolve(reports);
+    else pendingTime.current?.reject(new Error("Completion cancelled. Tasks left open."));
+    pendingTime.current = null;
+    setTimeRequest(null);
+  }
+
   const taskInteractionsRef = useRef<TaskInteractions | null>(null);
   if (!taskInteractionsRef.current) {
     taskInteractionsRef.current = createTaskInteractions({
@@ -280,6 +304,7 @@ export function AppStateProvider(props: { readonly children: ReactNode }) {
   const mutationWriterRef = useRef<ReturnType<typeof createLocalMutationWriter> | null>(null);
   if (!mutationWriterRef.current) {
     mutationWriterRef.current = createLocalMutationWriter({
+      requestTimes,
       readSnapshot: hydrateLocalState,
       commitBatch: commitLocalBatch,
       sessionGeneration: () => generationRef.current,
@@ -452,6 +477,7 @@ export function AppStateProvider(props: { readonly children: ReactNode }) {
 
   async function resetState(): Promise<void> {
     generationRef.current += 1;
+    closeTimeRequest();
     taskInteractionsRef.current!.reset();
     await mutationWriterRef.current!.serialize(async () => {
       await wipeLocalData();
@@ -464,6 +490,7 @@ export function AppStateProvider(props: { readonly children: ReactNode }) {
     if (switchingAccountRef.current && stateRef.current.accountId === accountId) return;
     if (stateRef.current.accountId === accountId && stateRef.current.ready) return;
     const generation = ++generationRef.current;
+    closeTimeRequest();
     taskInteractionsRef.current!.reset();
     switchingAccountRef.current = true;
     stateRef.current = {
@@ -570,6 +597,8 @@ export function AppStateProvider(props: { readonly children: ReactNode }) {
   const store: AppStore = {
     state: bootstrapped ? state : { ...state, ready: false },
     taskInteractions: taskInteractionsRef.current,
+    timeRequest,
+    closeTimeRequest,
     dispatchLocalEvent,
     executeLocalCommands,
     executeCurrentLocalCommands: executeLocalCommands,

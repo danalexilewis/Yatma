@@ -21,6 +21,13 @@ export function addCalendarDays(day: string, amount: number): string {
   return date.toISOString().slice(0, 10);
 }
 
+/** The first day of the following calendar month, including across a year boundary. */
+export function startOfNextMonth(day: string): string {
+  const date = new Date(day + "T12:00:00.000Z");
+  date.setUTCMonth(date.getUTCMonth() + 1, 1);
+  return date.toISOString().slice(0, 10);
+}
+
 export type SchedulePreset = "today" | "this_week" | "next_week" | "later";
 
 /** Monday-based weeks: this week's Sunday, next week's Monday; Later is unscheduled. */

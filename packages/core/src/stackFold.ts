@@ -1,3 +1,4 @@
+import type { TaskStatus } from "./schemas.ts";
 import type { Event } from "./events.ts";
 import type {
   Day,
@@ -135,28 +136,32 @@ export function applyStackEvent(state: StackMaps, event: Event): void {
 
 /** Clamp unseen offline runs at historical task terminals, including a later Undo. */
 export function reconcileTerminalIntervals(state: StackMaps, events: readonly Event[]): void {
-  const histories = new Map<string, { at: string; done: boolean; deleted: boolean }[]>();
+  type Point = { at: string; status: TaskStatus; deleted: boolean };
+  function terminalAt(point: Point) {
+    return point.deleted || point.status === "done" || point.status === "cancelled";
+  }
+  const histories = new Map<string, Point[]>();
   for (const event of events) {
     if (event.type !== "task.created" && event.type !== "task.updated") continue;
     const history = histories.get(event.taskId) ?? [];
-    const before = history.at(-1) ?? { done: false, deleted: false };
+    const before = history.at(-1);
     const next =
       event.type === "task.created"
-        ? { at: event.at, done: event.status === "done", deleted: false }
+        ? { at: event.at, status: event.status, deleted: false }
         : {
             at: event.at,
-            done: event.set.status !== undefined ? event.set.status === "done" : before.done,
-            deleted: event.set.deleted ?? before.deleted,
+            status: event.set.status ?? before?.status ?? "todo",
+            deleted: event.set.deleted ?? before?.deleted ?? false,
           };
     history.push(next);
     histories.set(event.taskId, history);
   }
   for (const entry of state.dayEntries.values()) {
     const end = entry.taskId ? histories.get(entry.taskId)?.at(-1) : undefined;
-    if (entry.status === "pending" && end && (end.done || end.deleted))
+    if (entry.status === "pending" && end && terminalAt(end))
       state.dayEntries.set(entry.id, {
         ...entry,
-        status: end.deleted ? "removed" : "done",
+        status: end.deleted || end.status === "cancelled" ? "removed" : "done",
         updatedAt: end.at,
       });
   }
@@ -167,9 +172,9 @@ export function reconcileTerminalIntervals(state: StackMaps, events: readonly Ev
     const startMs = Date.parse(interval.startedAt);
     const atStart = history.filter((point) => Date.parse(point.at) <= startMs).at(-1);
     const terminal =
-      atStart && (atStart.done || atStart.deleted)
+      atStart && terminalAt(atStart)
         ? atStart
-        : history.find((point) => Date.parse(point.at) > startMs && (point.done || point.deleted));
+        : history.find((point) => Date.parse(point.at) > startMs && terminalAt(point));
     if (!terminal) continue;
     // Device clock skew may put an offline start after the terminal: retain it with zero effective duration.
     const stop = Date.parse(terminal.at) < startMs ? interval.startedAt : terminal.at;

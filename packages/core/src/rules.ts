@@ -32,11 +32,11 @@ type ReadonlyRecord<K extends string, V> = { readonly [P in K]: V };
 export type OpenTask = Task & { readonly deletedAt: null };
 
 export function isOpenTask(task: Task): task is OpenTask {
-  return task.deletedAt === null && task.status !== "done";
+  return task.deletedAt === null && task.status !== "done" && task.status !== "cancelled";
 }
 
 export function isVisibleInSnapshot(task: Task, nowMs: number, recentMs: number): boolean {
-  if (task.deletedAt === null && task.status !== "done") return true;
+  if (isOpenTask(task)) return true;
   const stamp = task.deletedAt ?? task.completedAt ?? task.updatedAt;
   const ms = Date.parse(stamp);
   if (!Number.isFinite(ms)) return false;
@@ -261,6 +261,8 @@ export function planUpdate(
     notes?: string;
     todos?: TaskUpdateInput["todos"];
     estimateMinutes?: number | null;
+    actualMinutes?: number | null;
+    replyFollowUp?: TaskUpdateInput["replyFollowUp"];
     place?: string | null;
     mentalMode?: string | null;
     priority?: TaskUpdateInput["priority"];
@@ -302,6 +304,15 @@ export function planUpdate(
   if (input.dueDate !== undefined && input.dueDate !== current.dueDate) set.dueDate = input.dueDate;
 
   const nextStatus = input.status ?? current.status;
+  const followUp =
+    nextStatus === "done" || nextStatus === "cancelled" || input.scheduledDate != null
+      ? null
+      : input.replyFollowUp;
+  if (followUp !== undefined && JSON.stringify(followUp) !== JSON.stringify(current.replyFollowUp ?? null))
+    set.replyFollowUp = followUp;
+  if (followUp && current.scheduledDate) set.scheduledDate = null;
+  const actual = nextStatus === "done" ? input.actualMinutes : null;
+  if (actual !== undefined && actual !== (current.actualMinutes ?? null)) set.actualMinutes = actual;
   if (input.status !== undefined && input.status !== current.status) {
     set.status = input.status;
   }
@@ -334,6 +345,8 @@ export function planUpdate(
 
   const next: Task = {
     ...current,
+    ...(set.actualMinutes !== undefined ? { actualMinutes: set.actualMinutes } : {}),
+    ...(set.replyFollowUp !== undefined ? { replyFollowUp: set.replyFollowUp } : {}),
     projectId: set.projectId !== undefined ? set.projectId : current.projectId,
     title: set.title ?? current.title,
     tags: set.tags ?? current.tags ?? [],

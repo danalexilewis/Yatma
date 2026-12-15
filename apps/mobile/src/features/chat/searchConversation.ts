@@ -72,9 +72,11 @@ function taskContext(input: {
     ? "Deleted"
     : input.status === "done"
       ? "Completed"
-      : input.status === "in_progress"
-        ? "In progress"
-        : "To do";
+      : input.status === "cancelled"
+        ? "Cancelled"
+        : input.status === "in_progress"
+          ? "In progress"
+          : "To do";
   return [status, input.project ?? "No project", input.notesExcerpt].filter(Boolean).join(" · ");
 }
 

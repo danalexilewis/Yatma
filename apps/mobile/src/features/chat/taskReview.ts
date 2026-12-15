@@ -125,7 +125,7 @@ export function parseReviewReceipt(text: string): ReviewReceiptSnapshot | null {
 function isChange(value: unknown): value is ReviewTaskChange {
   if (!value || typeof value !== "object") return false;
   const task = value as Partial<ReviewTaskChange>;
-  const statuses = ["todo", "in_progress", "done"];
+  const statuses = ["todo", "in_progress", "done", "cancelled"];
   return (
     typeof task.id === "string" &&
     typeof task.title === "string" &&

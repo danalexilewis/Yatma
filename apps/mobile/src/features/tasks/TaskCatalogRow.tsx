@@ -1,4 +1,4 @@
-import type { Task } from "@yatma/core";
+import { addCalendarDays, scheduledDateForPreset, type Task } from "@yatma/core";
 import type { ReactNode } from "react";
 import { SelectionMark } from "./SelectionMark";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -7,7 +7,7 @@ import { TaskLinkButton, TaskLinkSkeleton } from "../task/TaskLinkButton";
 import { TaskMetadata } from "../task/TaskMetadata";
 import { TaskStatusCircle, TaskStatusSkeleton } from "../task/TaskStatusCircle";
 import { useTheme } from "../../theme/theme";
-import { IconButton } from "../../ui";
+import { ActionRow } from "../../ui/ActionRow";
 import { stroke } from "../../ui/geometry";
 
 /** Catalog rows keep bulk select and completion as independent controls. */
@@ -19,15 +19,15 @@ export function TaskCatalogRow(props: {
   readonly scheduling: boolean;
   readonly onToggleSelect: () => void;
   readonly onOpen: () => void;
-  readonly onToggleToday: () => void;
+  readonly onSchedule: (date: string | null) => void;
 }) {
   const theme = useTheme();
   const task = props.task;
-  const done = task.status === "done";
+  const done = task.status === "done" || task.status === "cancelled";
   const line = taskStatusLine(task);
   const scheduledToday = task.scheduledDate === props.todayDate && !task.deletedAt && !done;
-  return (
-    <View style={[styles.row, { borderColor: theme.colors.line }]}>
+  const content = (
+    <View style={styles.row}>
       <Pressable
         disabled={props.busy}
         accessibilityRole="checkbox"
@@ -41,7 +41,6 @@ export function TaskCatalogRow(props: {
       </Pressable>
       <View style={[styles.divider, { backgroundColor: theme.colors.line }]} />
       <TaskStatusCircle taskId={task.id} fallbackLabel={task.title} />
-      <TaskLinkButton task={task} />
       <Pressable
         accessibilityRole="link"
         accessibilityLabel={`Open task: ${task.title}`}
@@ -71,22 +70,51 @@ export function TaskCatalogRow(props: {
           </Text>
         ) : null}
       </Pressable>
-      {!task.deletedAt && task.status !== "done" ? (
-        <IconButton
-          name="today-outline"
-          tooltip={
-            task.scheduledDate === props.todayDate ? "Unschedule from Today" : "Schedule for today"
-          }
-          accessibilityLabel={
-            task.scheduledDate === props.todayDate
-              ? `Unschedule ${task.title} from Today`
-              : `Schedule ${task.title} for today`
-          }
-          color={task.scheduledDate === props.todayDate ? theme.colors.pine : undefined}
+    </View>
+  );
+  return (
+    <View style={{ borderBottomColor: theme.colors.line, borderBottomWidth: stroke.divider }}>
+      {done || task.deletedAt ? (
+        <View style={styles.row}>
+          <View style={{ flex: 1 }}>{content}</View>
+          <TaskLinkButton task={task} />
+        </View>
+      ) : (
+        <ActionRow
+          title={task.title}
+          trailing={<TaskLinkButton task={task} />}
           disabled={props.scheduling}
-          onPress={props.onToggleToday}
-        />
-      ) : null}
+          swipeRight={[
+            {
+              label: scheduledToday ? "Off today" : "Today",
+              icon: scheduledToday ? "remove-circle-outline" : "today-outline",
+              accessibilityLabel: scheduledToday
+                ? `Unschedule ${task.title} from Today`
+                : `Schedule ${task.title} for today`,
+              disabled: props.scheduling,
+              onPress: () => props.onSchedule(scheduledToday ? null : props.todayDate),
+            },
+          ]}
+          swipeLeft={[
+            {
+              label: "Tomorrow",
+              icon: "calendar-outline",
+              accessibilityLabel: `Schedule ${task.title} for tomorrow`,
+              disabled: props.scheduling,
+              onPress: () => props.onSchedule(addCalendarDays(props.todayDate, 1)),
+            },
+            {
+              label: "Next week",
+              icon: "calendar-number-outline",
+              accessibilityLabel: `Schedule ${task.title} for next week`,
+              disabled: props.scheduling,
+              onPress: () => props.onSchedule(scheduledDateForPreset(props.todayDate, "next_week")),
+            },
+          ]}
+        >
+          {content}
+        </ActionRow>
+      )}
     </View>
   );
 }
@@ -95,14 +123,16 @@ export function TaskCatalogRow(props: {
 export function TaskDraftRow({ children }: { children: ReactNode }) {
   const theme = useTheme();
   return (
-    <View style={[styles.row, { borderColor: theme.colors.line }]}>
+    <View
+      style={[styles.row, { borderColor: theme.colors.line, borderBottomWidth: stroke.divider }]}
+    >
       <View style={[styles.check, { opacity: 0.65 }]}>
         <SelectionMark checked={false} />
       </View>
       <View style={[styles.divider, { backgroundColor: theme.colors.line }]} />
       <TaskStatusSkeleton />
-      <TaskLinkSkeleton />
       {children}
+      <TaskLinkSkeleton />
     </View>
   );
 }
@@ -113,7 +143,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    borderBottomWidth: stroke.divider,
     paddingRight: 8,
   },
   check: { width: 32, minHeight: 44, alignItems: "center", justifyContent: "center" },

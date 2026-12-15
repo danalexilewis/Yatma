@@ -1,9 +1,10 @@
 import { addCalendarDays, scheduledDateForPreset } from "./dates.ts";
+import { isOpenTask } from "./rules.ts";
 import type { Task } from "./schemas.ts";
 
 export type TaskCatalogFilter = {
   readonly query: string;
-  readonly status: "all" | "open" | "done" | "deleted";
+  readonly status: "all" | "open" | "done" | "cancelled" | "deleted";
   readonly projectId?: string | null;
   readonly due: "all" | "today" | "upcoming" | "overdue" | "undated";
   readonly scheduled?: "all" | "today" | "this_week" | "next_week" | "later";
@@ -36,9 +37,9 @@ export function selectTaskCatalog(tasks: readonly Task[], filter: TaskCatalogFil
       (task) =>
         (filter.status === "deleted" ? task.deletedAt !== null : task.deletedAt === null) &&
         (filter.status === "open"
-          ? task.status !== "done"
-          : filter.status === "done"
-            ? task.status === "done"
+          ? isOpenTask(task)
+          : filter.status === "done" || filter.status === "cancelled"
+            ? task.status === filter.status
             : true) &&
         (filter.projectId === undefined || task.projectId === filter.projectId) &&
         matchesSchedule(task) &&

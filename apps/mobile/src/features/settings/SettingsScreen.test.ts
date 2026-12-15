@@ -13,6 +13,7 @@ const harness = vi.hoisted(() => ({
   workspacePreference: vi.fn(),
 }));
 vi.mock("../auth/workspaceKey", () => ({ storeWorkspaceKey: vi.fn() }));
+vi.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
 vi.mock("@clerk/expo", () => ({}));
 vi.mock("react-native", () => vi.importActual<typeof import("react-native")>("react-native-web"));
 vi.mock("expo-router", () => ({ Link: () => null }));
@@ -110,6 +111,10 @@ it("shows the default time and only saves the morning review toggle on confirmat
   expect(container.textContent).toContain("Could not save Morning review settings");
   await press("Save morning review settings");
   expect(container.textContent).toContain("Morning review settings saved");
-  expect(await harness.workspacePreference(null, "preference.morningReview"))
-    .toBe('{"enabled":false,"time":"08:00","completedDates":[]}');
+  expect(JSON.parse(await harness.workspacePreference(null, "preference.morningReview"))).toEqual({
+    enabled: false,
+    time: "08:00",
+    completedDates: [],
+    futureSide: "right",
+  });
 });

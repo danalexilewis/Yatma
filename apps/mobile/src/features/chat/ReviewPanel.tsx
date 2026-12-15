@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import {
   formatRef,
   isCalendarDate,
+  isOpenTask,
   needsReview,
   selectTaskCatalog,
   type ReviewItem,
@@ -53,7 +54,7 @@ export function ReviewPanel(props: {
     const linked = item.taskId ? store.state.folded.tasks.get(item.taskId) : null;
     return (
       needsReview(item, date) &&
-      (!item.taskId || (linked && !linked.deletedAt && linked.status !== "done"))
+      (!item.taskId || (linked && isOpenTask(linked)))
     );
   });
   const selected =

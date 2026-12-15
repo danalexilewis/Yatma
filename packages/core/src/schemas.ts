@@ -16,7 +16,7 @@ import {
 export const IsoDateTime = Schema.String;
 export type IsoDateTime = typeof IsoDateTime.Type;
 
-export const TaskStatus = Schema.Literals(["todo", "in_progress", "done"]);
+export const TaskStatus = Schema.Literals(["todo", "in_progress", "done", "cancelled"]);
 export type TaskStatus = typeof TaskStatus.Type;
 
 export const Quadrant = Schema.Literals(["do", "schedule", "delegate", "eliminate"]);
@@ -172,6 +172,18 @@ export type Placement = typeof Placement.Type;
 export const TaskEstimateMinutes = Schema.NullOr(
   Schema.Number.check(Schema.isFinite(), Schema.isGreaterThan(0), Schema.isLessThanOrEqualTo(1440)),
 );
+/** Reported total across the whole task, which can span several days. */
+export const ReportedMinutes = Schema.Number.check(Schema.isFinite(), Schema.isGreaterThan(0));
+export const TaskActualMinutes = Schema.NullOr(ReportedMinutes);
+
+/** A reminder is separate from a scheduled commitment and from the task's deadline. */
+export const ReplyFollowUp = Schema.NullOr(
+  Schema.Struct({
+    since: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+    followUpOn: CalendarDate,
+    replied: Schema.optional(Schema.Boolean),
+  }),
+);
 export const TaskPriority = Schema.Literals(["high", "medium", "low"]);
 export type TaskPriority = typeof TaskPriority.Type;
 export const TaskContext = Schema.NullOr(Schema.String.check(Schema.isMaxLength(200)));
@@ -200,6 +212,8 @@ export const Task = Schema.Struct({
   priority: Schema.optional(Schema.NullOr(TaskPriority)),
   scheduledDate: Schema.optional(Schema.NullOr(DueDate)),
   dueDate: Schema.NullOr(DueDate),
+  actualMinutes: Schema.optional(TaskActualMinutes),
+  replyFollowUp: Schema.optional(ReplyFollowUp),
   status: TaskStatus,
   /** Null means Inbox (not yet triaged into a quadrant). */
   quadrant: Schema.NullOr(Quadrant),
@@ -299,6 +313,8 @@ export const TaskUpdateInput = Schema.Struct({
   priority: Schema.optional(Schema.NullOr(TaskPriority)),
   scheduledDate: Schema.optional(Schema.NullOr(CalendarDate)),
   dueDate: Schema.optional(Schema.NullOr(CalendarDate)),
+  actualMinutes: Schema.optional(TaskActualMinutes),
+  replyFollowUp: Schema.optional(ReplyFollowUp),
   status: Schema.optional(TaskStatus),
   quadrant: Schema.optional(Schema.NullOr(Quadrant)),
   placement: Schema.optional(Placement),
@@ -342,6 +358,8 @@ export const TaskUpdatedFields = Schema.Struct({
   priority: Schema.optional(Schema.NullOr(TaskPriority)),
   scheduledDate: Schema.optional(Schema.NullOr(DueDate)),
   dueDate: Schema.optional(Schema.NullOr(DueDate)),
+  actualMinutes: Schema.optional(TaskActualMinutes),
+  replyFollowUp: Schema.optional(ReplyFollowUp),
   status: Schema.optional(TaskStatus),
   quadrant: Schema.optional(Schema.NullOr(Quadrant)),
   position: Schema.optional(Position),

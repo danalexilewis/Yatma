@@ -7,10 +7,13 @@ import { useState, type ReactNode } from "react";
 
 import {
   addCalendarDays,
+  hasReply,
+  isOpenTask,
   localCalendarDate,
   scheduledDateForPreset,
   type SchedulePreset,
 } from "@yatma/core";
+import { planReplyFollowUp, type ReplyChoice } from "../../application/replyFollowUp";
 import { ChoiceMenu } from "../../ui/ChoiceMenu";
 import { TaskTodosEditor } from "./TaskTodosEditor";
 import { TaskCover } from "./TaskCover";
@@ -32,7 +35,7 @@ import { useTheme } from "../../theme/theme";
 import { DateEditor, IconButton, Row, Screen } from "../../ui";
 import { radius, stroke } from "../../ui/geometry";
 
-const STATUSES: readonly TaskStatus[] = ["todo", "in_progress", "done"];
+const STATUSES: readonly TaskStatus[] = ["todo", "in_progress", "done", "cancelled"];
 
 /** Task detail: editable fields, project, history, Discuss → chat. */
 export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
@@ -54,14 +57,18 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
   const [title, setTitle] = useState("");
   const [notes, setNotes] = useState("");
   const [imageUrl, setImageUrl] = useState("");
+  const [reported, setReported] = useState<string | null>(null);
   const [estimate, setEstimate] = useState("");
   const [fieldError, setFieldError] = useState<string | null>(null);
+  const [replyError, setReplyError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   if (task && draftKey !== task.id) {
     setDraftKey(task.id);
+    setReplyError(null);
+    setReported(null);
     setTitle(task.title);
     setNotes(task.notes ?? "");
     setImageUrl(task.imageUrl ?? "");
@@ -107,6 +114,20 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
           ? "next_week"
           : null;
 
+  const replied = hasReply(currentTask, folded.reviewItems.values());
+
+  async function setReplyFollowUp(choice: ReplyChoice) {
+    const now = Date.now();
+    setReplyError(null);
+    try {
+      await store.executeCurrentLocalCommands((snapshot) =>
+        planReplyFollowUp(snapshot, currentTask, choice, player.date, now),
+      );
+    } catch (cause) {
+      setReplyError(cause instanceof Error ? cause.message : "Could not update the follow-up.");
+    }
+  }
+
   async function saveScheduling(fields: {
     priority?: TaskPriority | null;
     scheduledDate?: string | null;
@@ -140,6 +161,31 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
       });
     } catch (cause) {
       setFieldError(cause instanceof Error ? cause.message : "Could not save task details.");
+    }
+  }
+
+  async function saveReportedTime() {
+    if (reported === null) return;
+    const actualMinutes = Number(reported.replace(",", "."));
+    if (!Number.isFinite(actualMinutes) || actualMinutes <= 0) {
+      setFieldError("Enter the actual time in minutes.");
+      return;
+    }
+    try {
+      await store.executeCurrentLocalCommands((snapshot) => {
+        const latest = snapshot.tasks.get(taskId);
+        if (
+          latest?.status !== "done" ||
+          latest.deletedAt ||
+          latest.actualMinutes !== currentTask.actualMinutes
+        )
+          throw new Error("Task changed. Check the latest time before saving.");
+        return [{ type: "task.update", input: { taskId, actualMinutes } }];
+      });
+      setReported(null);
+      setFieldError(null);
+    } catch (cause) {
+      setFieldError(cause instanceof Error ? cause.message : "Could not save reported time.");
     }
   }
 
@@ -248,9 +294,11 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
           name="chatbubble-outline"
           accessibilityLabel="Discuss task"
           tooltip="Discuss"
-          onPress={() => router.dismissTo({ pathname: "/chat", params: { taskId: currentTask.id } })}
+          onPress={() =>
+            router.dismissTo({ pathname: "/chat", params: { taskId: currentTask.id } })
+          }
         />
-        {!currentTask.deletedAt && currentTask.status !== "done" ? (
+        {isOpenTask(currentTask) ? (
           <IconButton
             name="today-outline"
             accessibilityLabel={
@@ -304,6 +352,48 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
         <View style={{ marginTop: 8 }}>
           <TaskMetadata task={currentTask} />
         </View>
+        {isOpenTask(currentTask) ? (
+          <View style={{ marginTop: 8 }}>
+            <ChoiceMenu
+              field
+              label={currentTask.replyFollowUp ? "Manage follow-up" : "Waiting for reply"}
+              groups={[
+                {
+                  title: "Take off today's plan and suggest a follow-up if there's no reply",
+                  options: [
+                    { label: "Follow up in 1 week", onPress: () => void setReplyFollowUp(7) },
+                    { label: "Follow up in 2 weeks", onPress: () => void setReplyFollowUp(14) },
+                  ],
+                },
+                ...(currentTask.replyFollowUp
+                  ? [
+                      {
+                        options: [
+                          ...(!replied
+                            ? [
+                                {
+                                  label: "Reply received",
+                                  onPress: () => void setReplyFollowUp("received"),
+                                },
+                              ]
+                            : []),
+                          {
+                            label: "Clear follow-up",
+                            onPress: () => void setReplyFollowUp("clear"),
+                          },
+                        ],
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+            {replyError ? (
+              <Text accessibilityRole="alert" style={{ color: theme.colors.danger }}>
+                {replyError}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
         {todayEntry ? (
           <MinutesField
             label="Today's allocation (minutes)"
@@ -321,7 +411,7 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
             {player.runtimeState.error}
           </Text>
         ) : null}
-        {currentTask.deletedAt || currentTask.status === "done" ? (
+        {!isOpenTask(currentTask) ? (
           <Pressable
             style={[styles.discuss, { backgroundColor: theme.colors.pine, marginTop: 16 }]}
             onPress={() => void recoverTask()}
@@ -389,6 +479,21 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
           placeholderTextColor={theme.colors.muted}
           style={inputStyle}
         />
+        {currentTask.status === "done" && !currentTask.deletedAt ? (
+          <>
+            <Text style={[styles.label, { color: theme.colors.ink }]}>Actual time (minutes)</Text>
+            <TextInput
+              accessibilityLabel="Reported task time in minutes"
+              value={reported ?? String(currentTask.actualMinutes ?? "")}
+              onChangeText={setReported}
+              keyboardType="decimal-pad"
+              onBlur={() => void saveReportedTime()}
+              placeholder="No time reported"
+              placeholderTextColor={theme.colors.muted}
+              style={inputStyle}
+            />
+          </>
+        ) : null}
         <Text style={[styles.label, { color: theme.colors.ink }]}>Priority</Text>
         <ChoiceMenu
           field

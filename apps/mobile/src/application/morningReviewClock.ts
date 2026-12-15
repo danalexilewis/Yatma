@@ -22,7 +22,7 @@ export function morningReviewCutoff(now: Date, time: string): number {
 /** Derive Home eligibility from the same date and foreground clock as Today. */
 export function useMorningReviewClock() {
   const { now, date } = useStackPlayer();
-  const { value, error, retry, markComplete } = useMorningReviewPreference();
+  const { value, error, retry, markComplete, saveBudget } = useMorningReviewPreference();
   const due = Boolean(value?.enabled && !value.completedDates.includes(date) &&
     Date.parse(now) >= morningReviewCutoff(new Date(now), value.time));
 
@@ -33,5 +33,10 @@ export function useMorningReviewClock() {
     await markComplete(date);
   }
 
-  return { ready: value !== null, due, finish, error, retry };
+  return {
+    ready: value !== null, due, finish, error, retry,
+    futureSide: value?.futureSide ?? "right",
+    budget: value?.budget?.date === date ? value.budget.minutes : 480,
+    setBudget: (minutes: number) => saveBudget(date, minutes),
+  };
 }

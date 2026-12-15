@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { foldEvents } from "../../packages/core/src/index.ts";
+import { scheduleToday } from "./task-rows";
 
 test("the tablet heading and review action share a gutter at every pane width", async ({
   page,
@@ -20,7 +21,7 @@ test("the tablet heading and review action share a gutter at every pane width", 
 });
 
 // Seed only the state that cannot be created through the offline UI anymore.
-async function seedConversation(page: Page, fixture: "backlog" | "today" | "gmail") {
+async function seedConversation(page: Page, fixture: "backlog" | "today" | "gmail" | "replies") {
   await page.goto("/chat");
   await expect(page.getByLabel("Message Yatma")).toBeVisible();
   const stored = await page.evaluate(async () => {
@@ -32,16 +33,46 @@ async function seedConversation(page: Page, fixture: "backlog" | "today" | "gmai
     return (await state.getFile()).text();
   });
   const history = JSON.parse(stored);
-  const welcome = [...foldEvents(history.events).tasks.values()].find(
-    (task) => task.title === "Welcome to Yatma",
-  );
-  if (fixture === "gmail") {
-    const at = new Date().toISOString();
+  const folded = foldEvents(history.events);
+  const welcome = [...folded.tasks.values()].find((task) => task.title === "Welcome to Yatma");
+  if (fixture === "replies") {
+    // Simulate two provider receipts on the thread the user linked in the preceding session.
+    const anchor = folded.reviewItems.get("review:gmail:quote")!;
+    expect(anchor.taskId).toBeTruthy();
+    const now = await page.evaluate(() => Date.now());
+    for (const n of [1, 2]) {
+      const at = new Date(now - (3 - n) * 3600000).toISOString();
+      history.events.push({
+        v: 1,
+        id: "01JBAAAAAABBBBBBBBBBBBBBB" + n,
+        type: "review.received",
+        at,
+        by: { kind: "user", deviceId: "fixture" },
+        item: {
+          ...anchor,
+          id: "review:gmail:reply" + n,
+          sourceId: "reply" + n,
+          gmailMatched: true,
+          gmailInternalDate: String(Date.parse(at)),
+          receivedAt: at,
+          updatedAt: at,
+          disposition: "pending",
+          reason: null,
+          revisitOn: null,
+          seenAt: null,
+          sourceText: n === 1 ? "We have revised the quote." : "Can you confirm today?",
+        },
+      });
+    }
+  } else if (fixture === "gmail") {
+    const at = await page.evaluate(() => new Date().toISOString());
     const item = {
       id: "review:gmail:quote",
       taskId: null,
       source: "gmail",
       sourceId: "quote",
+      gmailThreadId: "supplier-thread",
+      gmailInternalDate: String(Date.parse(at)),
       sourceRevision: "1",
       title: "Renew supplier quote",
       sourceText: "Our quote expires Friday.",
@@ -120,14 +151,15 @@ test("a staged review survives reload and discard leaves its task intact", async
 
 test("a saved Today review can finish and reopen its receipt from history", async ({ page }) => {
   await page.goto("/tasks");
-  await page.getByLabel("Schedule Welcome to Yatma for today").click();
-  await expect(page.getByLabel("Unschedule Welcome to Yatma from Today")).toBeVisible();
+  await scheduleToday(page, "Welcome to Yatma");
   await seedConversation(page, "today");
   await page.getByLabel("Complete Welcome to Yatma", { exact: true }).click();
   await page.getByLabel("Cancel activity").click();
   await page.getByText("Keep editing").click();
   await expect(page.getByLabel("Reopen Welcome to Yatma")).toBeVisible();
   await page.getByText("Confirm changes").click();
+  await page.getByLabel("Actual minutes for Welcome to Yatma").fill("5");
+  await page.getByRole("button", { name: "Save and complete" }).click();
   await expect(page.getByLabel("Message Yatma")).toBeVisible();
   await page.reload();
   await expect(page.getByText("No tasks planned for today")).toBeVisible();
@@ -168,11 +200,59 @@ test("Link to task attaches imported mail to existing work without scheduling it
   await page.getByLabel("Close review", { exact: true }).click();
   await expect(page.getByText("No tasks planned for today")).toBeVisible();
   await page.goto("/tasks");
-  await page.getByLabel("Schedule Welcome to Yatma for today").click();
-  await expect(page.getByLabel("Unschedule Welcome to Yatma from Today")).toBeVisible();
+  await scheduleToday(page, "Welcome to Yatma");
+  await page.goto("/");
+  const planned = page.getByRole("button", { name: /Welcome to Yatma.*New email/ });
+  await expect(planned).toHaveCount(1);
+  await expect(page.getByLabel("Review Welcome to Yatma", { exact: true })).toHaveCount(0);
+  await planned.click();
+  await expect(page.getByText("Our quote expires Friday.", { exact: true })).toBeInViewport();
   await page.goto("/chat");
   await page.getByLabel("Updates from Yatma for Welcome to Yatma").click();
   await expect(page.getByText("Our quote expires Friday.", { exact: true })).toBeInViewport();
+});
+
+test("two overnight replies replace a follow-up with one suggestion for the linked task", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 14, 10));
+  await seedConversation(page, "gmail");
+  await page.getByLabel("Needs review, 1 items").click();
+  await page.getByText("Link to task", { exact: true }).click();
+  await page.getByLabel("Search open tasks").fill("Welcome to Yatma");
+  await page.getByRole("button", { name: /^Welcome to Yatma/ }).click();
+  await expect(page.getByText("Decision saved.")).toBeVisible();
+  await page.getByLabel("Close review", { exact: true }).click();
+  await page.goto("/");
+  const row = page.getByLabel("Review Welcome to Yatma", { exact: true });
+  await expect(row).toContainText("New email");
+  await row.click();
+  await page.getByRole("button", { name: "Waiting for reply" }).click();
+  await page.getByRole("radio", { name: "Follow up in 2 weeks" }).click();
+  await expect(page.getByText(/Waiting for reply · Follow up 2026-12-28/).last()).toBeVisible();
+  await page.getByRole("dialog", { name: "Task details" }).getByLabel("Close task details").click();
+  await expect(row).toHaveCount(0);
+
+  await page.clock.setFixedTime(new Date(2026, 11, 15, 9));
+  await seedConversation(page, "replies");
+  await page.goto("/");
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText("2 new replies");
+  await page.screenshot({ path: test.info().outputPath("replies.png"), animations: "disabled" });
+  await expect(page.getByText("No tasks planned for today.")).toBeVisible();
+  await page.getByRole("button", { name: "Review today's tasks" }).click();
+  await row.click();
+  await expect(page.getByText("Can you confirm today?")).toBeInViewport();
+  await expect(page.getByText("We have revised the quote.")).toBeVisible();
+  await expect(page.getByText("Our quote expires Friday.")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByLabel("Add Welcome to Yatma to today").click();
+  await page.getByRole("button", { name: "Add to end", exact: true }).click();
+  await expect(row).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Welcome to Yatma", exact: true })).toHaveCount(1);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Welcome to Yatma", exact: true })).toHaveCount(1);
+  await expect(row).toHaveCount(0);
 });
 
 test("Today shows every scheduled task on entry, reload and both offline list commands", async ({
@@ -190,8 +270,7 @@ test("Today shows every scheduled task on entry, reload and both offline list co
     "Ask Yatma to plan your day",
     "Choose a task for Today and open focus mode",
   ]) {
-    await page.getByLabel(`Schedule ${title} for today`).click();
-    await expect(page.getByLabel(`Unschedule ${title} from Today`)).toBeVisible();
+    await scheduleToday(page, title);
   }
   await page.goto("/chat");
   const rows = page.getByRole("button", { name: /^Open task: / });

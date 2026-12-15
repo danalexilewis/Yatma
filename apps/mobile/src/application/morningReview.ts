@@ -1,4 +1,4 @@
-import { BatchId, generateEventId } from "@yatma/core";
+import { BatchId, generateEventId, selectMorningSuggestions } from "@yatma/core";
 
 import { useStackPlayer } from "../features/player/PlayerProvider";
 import { useAppStore } from "../state/atoms";
@@ -10,14 +10,21 @@ import {
 } from "./morningReviewPolicy";
 import { localUserActor } from "./mutations";
 
-export { selectMorningSuggestions, type MorningReviewAction } from "./morningReviewPolicy";
+export { type MorningReviewAction, type AddPlacement } from "./morningReviewPolicy";
 
 /** Expose one undoable batch for each confirmed set of morning review actions. */
-export function useMorningReviewActions() {
+export function useMorningReviewActions(reviewing: boolean) {
   const store = useAppStore();
   const { date, dayId, timezone } = useStackPlayer();
   const { accountId, deviceId, folded } = store.state;
-  const reviewKey = reviewFingerprint(folded, accountId, date, timezone);
+  const all = selectMorningSuggestions(folded, date);
+  const suggestions = reviewing
+    ? all
+    : all.filter(
+        (task) =>
+          task.signal === "reply" || task.signal === "followUp" || task.signal === "returned",
+      );
+  const reviewKey = reviewFingerprint(folded, accountId, date, timezone, all);
   const batchPrefix = `morning-review:${dayId}:`;
   const undone = new Set(folded.events.flatMap((event) => (event.undoes ? [event.undoes] : [])));
   const last = folded.events.findLast(
@@ -32,6 +39,9 @@ export function useMorningReviewActions() {
     if (!actions.length) return;
     const batchId = BatchId.make(batchPrefix + generateEventId());
     const actor = localUserActor(deviceId);
+    const startTimer = actions.some(
+      (action) => action.kind === "add" && action.placement === "now",
+    );
     await store.executeCurrentLocalCommands(
       (snapshot) => {
         const now = new Date();
@@ -46,6 +56,7 @@ export function useMorningReviewActions() {
           date,
           timezone,
           now: now.toISOString(),
+          ...(startTimer ? { intervalId: generateEventId() } : {}),
           actor,
         });
       },
@@ -63,5 +74,5 @@ export function useMorningReviewActions() {
     if (result.skipped.length) throw new Error("Later edits were kept while undoing this review.");
   }
 
-  return { apply, undo, canUndo: last !== undefined, reviewKey };
+  return { apply, undo, suggestions, canUndo: last !== undefined, reviewKey };
 }

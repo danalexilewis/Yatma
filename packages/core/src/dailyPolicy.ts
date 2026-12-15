@@ -15,7 +15,7 @@ import {
   taskDayEntryId,
 } from "./dailyStack.ts";
 import { generateSpreadOrderKeys, orderKeyBetween } from "./orderKey.ts";
-import { sortTasksByPosition } from "./rules.ts";
+import { isOpenTask, sortTasksByPosition } from "./rules.ts";
 import { applyStackEvent, copyStackMaps } from "./stackFold.ts";
 import { deriveEntryTime } from "./stackPlayer.ts";
 import { instantiateTemplate, reconcileAutomaticBreaks } from "./stackTemplates.ts";
@@ -151,7 +151,7 @@ export function planDailyCommand(
     },
   ): DayEntry | null {
     const task = values.taskId ? snapshot.tasks.get(values.taskId) : undefined;
-    if (values.kind === "task" && (!task || task.deletedAt !== null || task.status === "done"))
+    if (values.kind === "task" && (!task || !isOpenTask(task)))
       return null;
     const id = values.taskId
       ? taskDayEntryId(dayId, values.taskId)
@@ -189,21 +189,24 @@ export function planDailyCommand(
       emit({
         type: "task.updated",
         taskId,
-        set: { scheduledDate: date },
-        prev: { scheduledDate: task.scheduledDate ?? null },
+        set: { scheduledDate: date, ...(date && task.replyFollowUp ? { replyFollowUp: null } : {}) },
+        prev: {
+          scheduledDate: task.scheduledDate ?? null,
+          ...(date && task.replyFollowUp ? { replyFollowUp: task.replyFollowUp } : {}),
+        },
       });
   }
   function syncSchedule(day: Day) {
     for (const entry of selectDayEntries(state.dayEntries, day.id)) {
       if (!entry.taskId) continue;
       const task = snapshot.tasks.get(entry.taskId);
-      if (!task || task.scheduledDate !== day.date || task.deletedAt || task.status === "done") {
+      if (!task || task.scheduledDate !== day.date || !isOpenTask(task)) {
         closeEntry(entry.id);
         updateEntry(entry, { status: "removed" });
       }
     }
     for (const task of sortTasksByPosition([...snapshot.tasks.values()])) {
-      if (task.scheduledDate !== day.date || task.deletedAt || task.status === "done") continue;
+      if (task.scheduledDate !== day.date || !isOpenTask(task)) continue;
       const entry = addEntry(day.id, { kind: "task", taskId: task.id, origin: "schedule" });
       if (entry && ["removed", "deferred"].includes(entry.status))
         updateEntry(entry, { status: "pending" });
@@ -218,6 +221,23 @@ export function planDailyCommand(
       return invalid("Use a valid planning timezone");
     }
     syncSchedule(ensureDay(command.date, command.timezone));
+  } else if (command.type === "day.suggestions") {
+    const { order } = command;
+    if (new Set(order.map((item) => item.taskId)).size !== order.length)
+      return invalid("Each task can appear only once in the suggestions");
+    for (const item of order)
+      if (!snapshot.tasks.has(item.taskId)) return missing(item.taskId);
+    const current = state.days.get(stackDayId(command.date, command.timezone));
+    const previous = current?.suggestionOrder ?? [];
+    if (JSON.stringify(previous) !== JSON.stringify(order)) {
+      const day = current ?? ensureDay(command.date, command.timezone);
+      emit({
+        type: "day.updated",
+        dayId: day.id,
+        set: { suggestionOrder: order },
+        prev: { suggestionOrder: previous },
+      });
+    }
   } else if (command.type === "template.save") {
     const existing =
       state.stackTemplates.get(command.template.id) ??
@@ -318,7 +338,7 @@ export function planDailyCommand(
       for (const entry of instantiateTemplate(template, day.id, now)) {
         if (entry.taskId) {
           const task = snapshot.tasks.get(entry.taskId);
-          if (!task || task.status === "done" || task.deletedAt !== null) continue;
+          if (!task || !isOpenTask(task)) continue;
         }
         if (entry.taskId) scheduleLinkedTask(entry.taskId, day.date);
         if (!state.dayEntries.has(entry.id)) emit({ type: "dayEntry.created", entry });
@@ -336,8 +356,7 @@ export function planDailyCommand(
         ? []
         : sortTasksByPosition([...snapshot.tasks.values()]).filter(
             (task) =>
-              task.status !== "done" &&
-              task.deletedAt === null &&
+              isOpenTask(task) &&
               !futurePlanned.has(task.id) &&
               (!task.scheduledDate || task.scheduledDate === day.date),
           );
@@ -439,7 +458,7 @@ export function planDailyCommand(
         return invalid("Playback device must match the current user device");
       if (entry.status !== "pending") return invalid("Entry is not playable");
       const task = entry.taskId ? snapshot.tasks.get(entry.taskId) : undefined;
-      if (entry.taskId && (!task || task.status === "done" || task.deletedAt !== null))
+      if (entry.taskId && (!task || !isOpenTask(task)))
         return invalid("Linked task is unavailable");
       const existing = state.workIntervals.get(command.intervalId);
       if (existing)
@@ -491,12 +510,18 @@ export function planDailyCommand(
       updateEntry(entry, { status: "done" });
       if (entry.taskId) {
         const task = snapshot.tasks.get(entry.taskId);
-        if (task && task.status !== "done" && task.deletedAt === null) {
+        if (task && isOpenTask(task)) {
           emit({
             type: "task.updated",
             taskId: task.id,
-            set: { status: "done" },
-            prev: { status: task.status },
+            set: {
+              status: "done",
+              ...(command.actualMinutes != null ? { actualMinutes: command.actualMinutes } : {}),
+            },
+            prev: {
+              status: task.status,
+              ...(command.actualMinutes != null ? { actualMinutes: task.actualMinutes ?? null } : {}),
+            },
           });
           for (const other of state.dayEntries.values())
             if (other.taskId === task.id && other.status === "pending") {
@@ -640,7 +665,7 @@ export function planDailyCommand(
 export function taskTerminalDrafts(
   snapshot: BatchSnapshot,
   taskId: TaskId,
-  deleted: boolean,
+  removed: boolean,
   context: PlanBatchContext,
 ): readonly EventDraft[] {
   const drafts: EventDraft[] = [];
@@ -658,7 +683,7 @@ export function taskTerminalDrafts(
       ...envelope,
       type: "dayEntry.updated",
       entryId: entry.id,
-      set: { status: deleted ? "removed" : "done" },
+      set: { status: removed ? "removed" : "done" },
       prev: { status: entry.status },
     });
     for (const interval of snapshot.workIntervals?.values() ?? []) {

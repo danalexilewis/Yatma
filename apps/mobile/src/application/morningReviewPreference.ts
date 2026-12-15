@@ -10,18 +10,50 @@ const listeners = new Set<() => void>();
 const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 const datePattern = /^\d{4}-\d\d-\d\d$/;
 
-type Schedule = { readonly enabled: boolean; readonly time: string };
-type Preference = Schedule & { readonly completedDates: readonly string[] };
-const defaults: Preference = { enabled: true, time: "08:00", completedDates: [] };
+export type FutureSide = "left" | "right";
+export type MorningSchedule = {
+  readonly enabled: boolean;
+  readonly time: string;
+  readonly futureSide: FutureSide;
+};
+type Preference = MorningSchedule & {
+  readonly completedDates: readonly string[];
+  readonly budget?: { readonly date: string; readonly minutes: number };
+};
+const defaults: Preference = {
+  enabled: true,
+  time: "08:00",
+  futureSide: "right",
+  completedDates: [],
+};
 
 function readPreference(raw: string | null): Preference {
   if (raw === null) return defaults;
   const value: Partial<Preference> = JSON.parse(raw);
-  if (typeof value?.enabled !== "boolean" || typeof value.time !== "string" ||
-      !timePattern.test(value.time) || !Array.isArray(value.completedDates) ||
-      !value.completedDates.every((date) => typeof date === "string" && datePattern.test(date)))
+  if (
+    typeof value?.enabled !== "boolean" ||
+    typeof value.time !== "string" ||
+    !timePattern.test(value.time) ||
+    !Array.isArray(value.completedDates) ||
+    !value.completedDates.every((date) => typeof date === "string" && datePattern.test(date))
+  )
     throw Error("Invalid morning review preference");
-  return { enabled: value.enabled, time: value.time, completedDates: value.completedDates };
+  const budget = value.budget;
+  if (
+    budget &&
+    (!datePattern.test(budget.date) ||
+      !Number.isFinite(budget.minutes) ||
+      budget.minutes <= 0 ||
+      budget.minutes > 1440)
+  )
+    throw Error("Invalid task budget");
+  return {
+    enabled: value.enabled,
+    time: value.time,
+    completedDates: value.completedDates,
+    futureSide: value.futureSide === "left" ? "left" : "right",
+    ...(budget ? { budget } : {}),
+  };
 }
 
 /** Read and save device-local review settings through the selected workspace transaction. */
@@ -52,7 +84,11 @@ export function useMorningReviewPreference() {
         })
         .catch(() => {
           if (lifetime.current === id && request === current)
-            setSnapshot({ accountId, value: null, error: "Could not load Morning review settings." });
+            setSnapshot({
+              accountId,
+              value: null,
+              error: "Could not load Morning review settings.",
+            });
         });
     }
     function onVisible() {
@@ -70,7 +106,8 @@ export function useMorningReviewPreference() {
       unsubscribe();
       subscription.remove();
       listeners.delete(load);
-      if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onVisible);
+      if (typeof document !== "undefined")
+        document.removeEventListener("visibilitychange", onVisible);
     };
   }, [accountId, ready, refresh]);
 
@@ -84,9 +121,19 @@ export function useMorningReviewPreference() {
     for (const listener of listeners) listener();
   }
 
-  async function save(schedule: Schedule) {
+  async function save(schedule: MorningSchedule) {
     if (!timePattern.test(schedule.time)) throw Error("Enter a time in 24-hour HH:MM format.");
-    await mutate((current) => ({ ...current, ...schedule }));
+    await mutate((current) => ({
+      ...current,
+      enabled: schedule.enabled,
+      time: schedule.time,
+      futureSide: schedule.futureSide,
+    }));
+  }
+
+  async function saveBudget(date: string, minutes: number) {
+    if (!(minutes > 0 && minutes <= 1440)) throw Error("Enter up to 1440 available minutes.");
+    await mutate((current) => ({ ...current, budget: { date, minutes } }));
   }
 
   async function markComplete(date: string) {
@@ -102,6 +149,7 @@ export function useMorningReviewPreference() {
     error: active?.error ?? null,
     retry: () => setRefresh((counter) => counter + 1),
     save,
+    saveBudget,
     markComplete,
   };
 }

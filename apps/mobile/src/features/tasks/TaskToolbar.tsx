@@ -49,6 +49,7 @@ export function TaskToolbar(props: {
     open: "Open tasks",
     all: "All tasks",
     done: "Completed",
+    cancelled: "Cancelled",
     deleted: "Deleted",
   };
   const sortLabels = {

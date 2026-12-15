@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
+import { scheduleToday } from "./task-rows";
 
 async function createTask(page: Page, title: string) {
   await page.goto("/tasks");
@@ -22,8 +23,7 @@ test("task edits and completion survive switching views and reload", async ({ pa
   await page.getByLabel("Task name").blur();
   await page.keyboard.press("Escape");
   await expect(page.getByLabel(`Open task: ${title}`).last()).toBeVisible();
-  await page.getByLabel(`Schedule ${title} for today`).click();
-  await expect(page.getByLabel(`Unschedule ${title} from Today`)).toBeVisible();
+  await scheduleToday(page, title);
   await page.goto("/chat");
   await send(page, "/list");
   await expect(page.getByLabel("Message Yatma")).toHaveValue("");
@@ -33,6 +33,8 @@ test("task edits and completion survive switching views and reload", async ({ pa
   await expect(page.getByRole("dialog", { name: "Task details" })).toHaveCount(0);
   await page.goto("/tasks");
   await page.getByLabel(`Complete ${title}`).click();
+  await page.getByLabel(`Actual minutes for ${title}`).fill("12");
+  await page.getByRole("button", { name: "Save and complete" }).click();
   await expect(page.getByLabel(`Complete ${title}`)).toHaveCount(0);
   await page.goto("/chat");
   await expect(page.getByText("No tasks planned for today")).toBeVisible();
@@ -135,8 +137,7 @@ for (const width of [1280, 390]) {
   test(`Today to Focus at ${width}px preserves playback controls`, async ({ page }) => {
     await page.setViewportSize({ width, height: 850 });
     await createTask(page, "Plan lunch");
-    await page.getByLabel("Schedule Plan lunch for today").click();
-    await expect(page.getByLabel("Unschedule Plan lunch from Today")).toBeVisible();
+    await scheduleToday(page, "Plan lunch");
     await page.goto("/today");
     const row = page.getByLabel("Open details: Plan lunch");
     if (width === 390) await row.click();
@@ -372,8 +373,7 @@ test("deferring tomorrow keeps the task and its deadline", async ({ page }) => {
   await page.getByLabel("Save due date").click();
   await expect(page.getByLabel("Save due date")).toBeEnabled();
   await page.keyboard.press("Escape");
-  await page.getByLabel("Schedule Post letter for today").click();
-  await expect(page.getByLabel("Unschedule Post letter from Today")).toBeVisible();
+  await scheduleToday(page, "Post letter");
   await page.goto("/today");
   await page.getByLabel("Open details: Post letter").hover();
   await page.getByLabel(/^Tomorrow: Post letter/).click();

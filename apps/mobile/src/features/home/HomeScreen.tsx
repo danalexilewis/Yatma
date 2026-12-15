@@ -1,17 +1,22 @@
-import { selectTodayTasks } from "@yatma/core";
+import { addCalendarDays, isCalendarDate, taskDayEntryId, selectTodayTasks, taskTimingSummary, type MorningSuggestion, type Task } from "@yatma/core";
 import { Link, usePathname } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { selectMorningSuggestions, useMorningReviewActions, type MorningReviewAction } from "../../application/morningReview";
+import { useMorningReviewActions, type AddPlacement, type MorningReviewAction } from "../../application/morningReview";
 import { useMorningReviewClock } from "../../application/morningReviewClock";
 import { getSyncEngine } from "../../sync/engine";
 import { useTheme } from "../../theme/theme";
 import { IconButton } from "../../ui/IconButton";
+import { radius, stroke } from "../../ui/geometry";
 import { useDictation } from "../dictation";
 import { useStackPlayer } from "../player/PlayerProvider";
 import { useTaskNavigation } from "../task/useTaskNavigation";
+import { DayLoad, EmptyReviewArea, PlannedTaskRow, SuggestionRow } from "./ReviewPlanning";
+import { useReviewDrag, type MovingTask } from "./ReviewDrag";
+import { ReviewMoveDialog, type ReviewMenu } from "./ReviewMoveDialog";
+import type { ReviewSlot } from "./reviewDrop";
 import { interpretReview } from "./reviewSpeech";
 
 export function HomeScreen() {
@@ -20,13 +25,15 @@ export function HomeScreen() {
 }
 
 function HomeDay() {
-  const { colors, touch } = useTheme();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const {width} = useWindowDimensions();
+  const compact = width < 540;
   const player = useStackPlayer();
   const clock = useMorningReviewClock();
-  const review = useMorningReviewActions();
   const navigation = useTaskNavigation();
   const [reviewing, setReviewing] = useState(false);
+  const review = useMorningReviewActions(reviewing);
   const [text, setText] = useState("");
   const [preview, setPreview] = useState<{ actions: MorningReviewAction[]; key: string } | null>(null);
   const [status, setStatus] = useState("");
@@ -41,9 +48,34 @@ function HomeDay() {
     if (pathname !== "/") void cancel.current().catch(() => {});
   }, [pathname]);
 
-  if (!player.state.ready || (!clock.ready && !clock.error)) return <ActivityIndicator />;
   const tasks = selectTodayTasks(player.state.folded, player.date, player.dayId);
-  const suggestions = reviewing ? selectMorningSuggestions(player.state.folded, player.date) : [];
+  const { suggestions } = review;
+  const [menu, setMenu] = useState<ReviewMenu | null>(null);
+  const drag = useReviewDrag({
+    today: tasks,
+    suggested: suggestions,
+    side: clock.futureSide,
+    compact,
+    reviewKey: review.reviewKey,
+    disabled: busy || pathname !== "/",
+    menu: (task, mode = "move") => setMenu({ task, mode }),
+    drop(task, target) {
+      if (target.section === "future") setMenu({ task, mode: "future" });
+      else move(task, target);
+    },
+  });
+  if (!player.state.ready || (!clock.ready && !clock.error)) return <ActivityIndicator />;
+  const updates = new Set<string>();
+  for (const item of player.state.folded.reviewItems.values()) {
+    if (item.source === "gmail" && item.disposition === "pending" && item.taskId)
+      updates.add(item.taskId);
+  }
+  const yesterday = addCalendarDays(player.date, -1);
+  const allocations = new Map(player.entries.map((entry) => [entry.taskId, entry.allocationMinutes]));
+  function plannedMinutes(task: Task) {
+    return allocations.get(task.id) ?? task.estimateMinutes ?? player.preferences.defaultAllocationMinutes;
+  }
+  const planned = tasks.reduce((sum, task) => sum + plannedMinutes(task), 0);
   const voiceBusy = dictation.transcribing || dictation.recording;
   const hasDraft = Boolean(text.trim() || preview);
   const date = new Intl.DateTimeFormat(undefined, {
@@ -64,6 +96,43 @@ function HomeDay() {
       inFlight.current = false;
       setBusy(false);
     }
+  }
+
+  function move(task: MovingTask, { section, beforeTaskId }: ReviewSlot) {
+    setMenu(null);
+    const actions: MorningReviewAction[] = [];
+    if (section === "today" && task.section === "suggested") {
+      if (task.minutes === null) {
+        setError("Enter a valid estimate before adding this task to today.");
+        return;
+      }
+      actions.push({ kind: "add", taskId: task.id, minutes: task.minutes });
+    }
+    actions.push({ kind: section === "today" ? "before" : "suggest", taskId: task.id, beforeTaskId });
+    const message = section === task.section ? "Order updated." :
+      section === "today" ? "Task added to today." : "Task moved to suggestions.";
+    void run(() => review.apply(actions, task.reviewKey), message);
+  }
+
+  function add(task: MovingTask, placement: AddPlacement) {
+    if (task.minutes === null) return;
+    setMenu(null);
+    const action: MorningReviewAction = { kind: "add", taskId: task.id, minutes: task.minutes, placement };
+    const message = placement === "now" ? "Timer started." : placement === "next" ? "Task set next." : "Task added to today.";
+    void run(() => review.apply([action], task.reviewKey), message);
+  }
+
+  function cancelTask(task: MovingTask, reason: string) {
+    setMenu(null);
+    void run(() => review.apply([{ kind: "cancel", taskId: task.id, reason }], task.reviewKey),
+      task.title + " cancelled.");
+  }
+
+  function defer(task: MovingTask, date: string | null) {
+    if (!date || !isCalendarDate(date) || date <= player.date) throw new Error("Choose a date after today.");
+    setMenu(null);
+    void run(() => review.apply([{ kind: "defer", taskId: task.id, date }], task.reviewKey),
+      `${task.title} moved to ${date}.`);
   }
 
   async function onMic() {
@@ -110,23 +179,42 @@ function HomeDay() {
   function describe(action: MorningReviewAction) {
     const name = taskName(action.taskId);
     switch (action.kind) {
+      case "done": return `Complete ${name}`;
+      case "tomorrow": return `Move ${name} to tomorrow`;
+      case "next_week": return `Move ${name} to next Monday`;
+      case "cancel": return `Cancel ${name}`;
+      case "allocate": return `Plan ${action.minutes} min for ${name}`;
       case "add": return `Add ${name} to today`;
       case "remove": return `Remove ${name} from today`;
       case "first": return `Put ${name} first`;
-      case "before": return `Move ${name} before ${taskName(action.beforeTaskId)}`;
+      case "suggest": return `Move ${name} to Suggested for today`;
+      case "defer": return `Move ${name} to ${action.date}`;
+      case "before": return action.beforeTaskId === null ? `Put ${name} last` : `Move ${name} before ${taskName(action.beforeTaskId)}`;
       case "up": return `Move ${name} up`;
       case "down": return `Move ${name} down`;
     }
   }
 
+  function suggestion(task: MorningSuggestion) {
+    const entry = player.state.folded.dayEntries.get(taskDayEntryId(player.dayId, task.id));
+    return <SuggestionRow drag={drag} key={task.id + task.updatedAt} task={task} yesterday={yesterday} available={clock.budget - planned}
+      initialMinutes={entry?.allocationMinutes ?? task.estimateMinutes ?? player.preferences.defaultAllocationMinutes} disabled={busy}
+      open={() => navigation.openTask(task.id, undefined, task.messages ? "updates" : undefined)}
+      apply={(action, message) => void run(() => review.apply([action]), message)} />;
+  }
+
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" style={{ backgroundColor: colors.canvas }} contentContainerStyle={{
-      paddingHorizontal: 24, paddingTop: insets.top + 48, paddingBottom: insets.bottom + 36,
+    <View ref={drag.viewport} collapsable={false} style={{ flex: 1 }}>
+    <ScrollView ref={drag.scroll} scrollEventThrottle={16}
+      onContentSizeChange={(_, height) => { drag.contentHeight.current = height; }}
+      onScroll={(event) => { drag.offset.current = event.nativeEvent.contentOffset.y; }}
+      keyboardShouldPersistTaps="handled" style={{ backgroundColor: colors.canvas }} contentContainerStyle={{
+      paddingHorizontal: compact ? 16 : 24, paddingTop: insets.top + (compact ? 24 : 40), paddingBottom: insets.bottom + 40,
     }}>
-      <View style={{ width: "100%", maxWidth: 650, alignSelf: "center", gap: 22 }}>
+      <View style={{ width: "100%", maxWidth: 816, alignSelf: "center", gap: 24 }}>
         <View style={{ gap: 6 }}>
           <Text style={{ color: colors.muted, fontSize: 15 }}>{date}</Text>
-          <Text role="heading" style={{ color: colors.ink, fontSize: 38, fontWeight: "600" }}>
+          <Text role="heading" style={{ color: colors.ink, fontSize: Math.min(36, Math.max(24, (width - 40) / 10)), fontWeight: "600", letterSpacing: -0.7 }}>
             {reviewing ? "Review today's tasks" : clock.due ? "Good morning" : "Today"}
           </Text>
         </View>
@@ -144,56 +232,58 @@ function HomeDay() {
             onPress={() => { setStatus(""); setReviewing(true); }} />
         ) : null}
 
-        <View>
-          {(reviewing || clock.due) ? (
-            <Text role="heading" style={{ color: colors.ink, fontSize: 18, fontWeight: "600", marginBottom: 8 }}>Today's tasks</Text>
-          ) : null}
-          {tasks.length === 0 ? <Text style={{ color: colors.muted }}>No tasks planned for today.</Text> : null}
-          {tasks.map((task, index) => (
-            <View key={task.id} style={{ borderBottomWidth: 1, borderBottomColor: colors.line, minHeight: touch, flexDirection: "row", alignItems: "center", flexWrap: "wrap" }}>
-              <Pressable accessibilityRole="button" onPress={() => navigation.openTask(task.id)} style={{ minHeight: touch, flexGrow: 1, flexBasis: 140, justifyContent: "center", paddingVertical: 8 }}>
-                <Text style={{ color: colors.ink, fontSize: 17 }}>{task.title}</Text>
-              </Pressable>
-              {reviewing ? <View style={{ flexDirection: "row", gap: 2 }}>
-                <IconButton name="arrow-up-outline" accessibilityLabel={`Move ${task.title} up`} disabled={busy || index === 0} onPress={() => void run(() => review.apply([{ kind: "up", taskId: task.id }]), "Order updated.")} />
-                <IconButton name="arrow-down-outline" accessibilityLabel={`Move ${task.title} down`} disabled={busy || index === tasks.length - 1} onPress={() => void run(() => review.apply([{ kind: "down", taskId: task.id }]), "Order updated.")} />
-                <IconButton name="remove-circle-outline" accessibilityLabel={`Remove ${task.title} from today`} disabled={busy} onPress={() => void run(() => review.apply([{ kind: "remove", taskId: task.id }]), "Task moved off today.")} />
-              </View> : null}
-            </View>
-          ))}
-        </View>
-
-        {suggestions.length ? (
-          <View style={{ gap: 6 }}>
-            <Text role="heading" style={{ color: colors.ink, fontSize: 18, fontWeight: "600" }}>Suggested for today</Text>
-            {suggestions.map((task) => (
-              <View key={task.id} style={{ flexDirection: "row", gap: 8, alignItems: "center", borderBottomWidth: 1, borderBottomColor: colors.line }}>
-                <View style={{ flex: 1, paddingVertical: 10 }}>
-                  <Text style={{ color: colors.ink, fontSize: 17 }}>{task.title}</Text>
-                  <Text style={{ color: colors.muted }}>Previously planned for {task.scheduledDate}</Text>
-                </View>
-                <IconButton name="add-circle-outline" accessibilityLabel={`Add ${task.title} to today`} disabled={busy} onPress={() => void run(() => review.apply([{ kind: "add", taskId: task.id }]), "Task added to today.")} />
-              </View>
-            ))}
-          </View>
+        {reviewing ? (
+          <DayLoad planned={planned}
+            budget={clock.budget} timing={taskTimingSummary(player.state.folded.tasks.values())}
+            disabled={busy} setBudget={(minutes) => void run(() => clock.setBudget(minutes), "Available time saved.")} />
         ) : null}
 
+        <View ref={drag.board} collapsable={false} onLayout={(event) => drag.resize(event.nativeEvent.layout.height)}>
+          {(reviewing || clock.due) ? (
+            <Text role="heading" style={{ color: colors.ink, fontSize: 19, fontWeight: "600", marginBottom: 8 }}>Today's tasks</Text>
+          ) : null}
+          {tasks.length === 0 ? <EmptyReviewArea section="today" drag={drag} hasSuggestions={suggestions.length > 0} /> : null}
+          {tasks.map((task, index) => (
+            <PlannedTaskRow key={task.id} drag={drag} task={task} first={index === 0} last={index === tasks.length - 1}
+              minutes={plannedMinutes(task)} reviewing={reviewing} disabled={busy}
+              hasUpdates={updates.has(task.id)} running={player.active?.taskId === task.id}
+              open={() => navigation.openTask(task.id, undefined, updates.has(task.id) ? "updates" : undefined)}
+              apply={(action, message) => void run(() => review.apply([action]), message)} />
+          ))}
+          {suggestions.length || reviewing || drag.moving ? (
+            <>
+              <View {...drag.layout("suggested")} style={{ marginTop: 24, marginBottom: 8 }}>
+                <Text role="heading" style={{ color: colors.ink, fontSize: 19, fontWeight: "600" }}>Suggested for today</Text>
+              </View>
+              {suggestions.length ? suggestions.map(suggestion) : (
+                <EmptyReviewArea section="suggested" drag={drag} />
+              )}
+            </>
+          ) : null}
+          {drag.overlay}
+        </View>
+
         {reviewing ? (
-          <View style={{ gap: 10, backgroundColor: colors.pineSoft, borderRadius: 16, padding: 16 }}>
-            <Text role="heading" style={{ color: colors.ink, fontSize: 18, fontWeight: "600" }}>Talk through your list</Text>
-            <Text style={{ color: colors.muted }}>The mic uses connected transcription. You can also type “Add Budget check” or “Move Payroll first”.</Text>
-            <View style={{ flexDirection: "row", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          <View style={{ gap: 12 }}>
+            <Text role="heading" style={{ color: colors.ink, fontSize: 19, fontWeight: "600" }}>Talk through your list</Text>
+            <View style={{flexDirection: "row", gap: 8, alignItems: "center", padding: 8,
+              borderWidth: stroke.outline, borderColor: colors.line, backgroundColor: colors.surface, borderRadius: radius.card}}>
+              <TextInput accessibilityLabel="Review transcript" multiline value={text} editable={!busy}
+                placeholder="Try “Move Payroll first”" placeholderTextColor={colors.muted}
+                onChangeText={(value) => { setText(value); setPreview(null); }}
+                style={{ color: colors.ink, flex: 1, minWidth: 0, fontSize: 16, padding: 8, minHeight: 48, borderRadius: radius.control }} />
               <IconButton name={dictation.recording ? "stop-circle-outline" : "mic-outline"}
                 accessibilityLabel={dictation.recording ? "Stop recording" : "Record review"}
+                tooltip="Record with connected transcription"
+                style={{minWidth: 48, minHeight: 48, backgroundColor: colors.pineSoft}}
                 color={colors.pine} disabled={dictation.transcribing || busy} onPress={() => void onMic()} />
-              {voiceBusy ? <HomeButton label="Cancel recording" onPress={() => void dictation.cancelRecording().catch(() => setError("Could not cancel recording."))} /> : null}
-              <Text accessibilityLiveRegion="polite" style={{ color: colors.muted }}>
-                {dictation.recording ? "Recording" : dictation.transcribing ? "Transcribing" : ""}
-              </Text>
             </View>
-            <TextInput accessibilityLabel="Review transcript" multiline value={text} editable={!busy}
-              onChangeText={(value) => { setText(value); setPreview(null); }}
-              style={{ color: colors.ink, backgroundColor: colors.canvas, padding: 12, minHeight: 68, borderRadius: 8 }} />
+            {voiceBusy ? <View style={{ flexDirection: "row", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+              <HomeButton label="Cancel recording" onPress={() => void dictation.cancelRecording().catch(() => setError("Could not cancel recording."))} />
+              <Text accessibilityLiveRegion="polite" style={{ color: colors.muted }}>
+                {dictation.recording ? "Recording" : "Transcribing"}
+              </Text>
+            </View> : null}
             {preview ? <View style={{ gap: 5 }}>
               {preview.actions.map((action, index) => <Text key={index} style={{ color: colors.ink }}>{describe(action)}</Text>)}
               {preview.key === review.reviewKey ? (
@@ -207,7 +297,7 @@ function HomeDay() {
                   <HomeButton label="Refresh preview" disabled={busy || voiceBusy} onPress={previewChanges} />
                 </>
               )}
-            </View> : <HomeButton label="Preview changes" disabled={!hasDraft || busy || voiceBusy} onPress={previewChanges} />}
+            </View> : hasDraft ? <HomeButton label="Preview changes" disabled={busy || voiceBusy} onPress={previewChanges} /> : null}
             {hasDraft ? <HomeButton label="Discard draft" disabled={busy || voiceBusy} onPress={clearDraft} /> : null}
           </View>
         ) : null}
@@ -221,6 +311,15 @@ function HomeDay() {
         <Text accessibilityLiveRegion="polite" style={{ color: colors.muted }}>{status}</Text>
       </View>
     </ScrollView>
+    {menu ? (
+      <ReviewMoveDialog {...menu} date={player.date}
+        playing={player.active?.dayId === player.dayId ? player.active.title : undefined}
+        add={(placement) => add(menu.task, placement)} cancelTask={(reason) => cancelTask(menu.task, reason)}
+        rows={menu.task.section === "today" ? tasks : suggestions}
+        move={(slot) => move(menu.task, slot)}
+        defer={(value) => defer(menu.task, value)} close={() => setMenu(null)} />
+    ) : null}
+    </View>
   );
 }
 

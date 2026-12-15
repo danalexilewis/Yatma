@@ -131,7 +131,7 @@ export function TaskBlock(props: {
 	const completed = task?.status === 'done';
 	async function changeStatus() {
 		try {
-			await interaction.setStatus(completed ? 'todo' : 'done');
+			await interaction.setStatus(completed || task?.status === 'cancelled' ? 'todo' : 'done');
 		} catch {
 			/* The account coordinator exposes the retryable error to every occurrence. */
 		}
@@ -177,7 +177,7 @@ export function TaskBlock(props: {
 							<Text style={{ color: theme.colors.muted, fontSize: theme.type.meta, marginTop: 3 }}>
 								{[
 									task.taskCode ?? task.id,
-									completed ? 'Completed' : task.status === 'in_progress' ? 'In progress' : 'To do',
+									completed ? 'Completed' : task.status === 'cancelled' ? 'Cancelled' : task.status === 'in_progress' ? 'In progress' : 'To do',
 									task.priority && `${task.priority} priority`,
 									task.dueDate && `Due ${task.dueDate}`
 								].filter(Boolean).join(' · ')}

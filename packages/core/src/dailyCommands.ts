@@ -1,7 +1,7 @@
 import * as Schema from "effect/Schema";
 
 import { DeviceId, TaskId, TrimmedNonEmptyString } from "./ids.ts";
-import { CalendarDate, Title } from "./schemas.ts";
+import { CalendarDate, ReportedMinutes, Title } from "./schemas.ts";
 import {
   AllocationMinutes,
   DayEntryUpdatedFields,
@@ -9,6 +9,7 @@ import {
   StackPreferencesUpdatedFields,
   StackTemplate,
   StackTimezone,
+  SuggestionOrder,
 } from "./stackSchemas.ts";
 
 /** Atomic daily-plan and interval actions consumed by the existing batch writer. */
@@ -17,6 +18,12 @@ export const DailyCommand = Schema.Union([
     type: Schema.Literal("day.ensure"),
     date: CalendarDate,
     timezone: StackTimezone,
+  }),
+  Schema.Struct({
+    type: Schema.Literal("day.suggestions"),
+    date: CalendarDate,
+    timezone: StackTimezone,
+    order: SuggestionOrder,
   }),
   Schema.Struct({
     type: Schema.Literal("day.assemble"),
@@ -58,7 +65,11 @@ export const DailyCommand = Schema.Union([
     deviceId: DeviceId,
   }),
   Schema.Struct({ type: Schema.Literal("player.pause"), entryId: TrimmedNonEmptyString }),
-  Schema.Struct({ type: Schema.Literal("player.finish"), entryId: TrimmedNonEmptyString }),
+  Schema.Struct({
+    type: Schema.Literal("player.finish"),
+    entryId: TrimmedNonEmptyString,
+    actualMinutes: Schema.optional(ReportedMinutes),
+  }),
   Schema.Struct({
     type: Schema.Literal("player.later"),
     entryId: TrimmedNonEmptyString,

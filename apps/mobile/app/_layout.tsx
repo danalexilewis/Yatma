@@ -12,6 +12,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AuthProvider } from "../src/features/auth/AuthProvider";
 import { requestCaptureOpen } from "../src/features/capture/captureIntent";
+import { TimeReportPrompt } from "../src/features/task/TimeReportDialog";
 import { WorkspaceFolderGate } from "../src/features/settings/WorkspaceFolderGate";
 import { reconnectFolder } from "../src/db/phoneFolder";
 import { AppStateProvider, useAppStore } from "../src/state/atoms";
@@ -72,6 +73,7 @@ function ThemedApp() {
               <StatusBar style={theme.scheme === "dark" ? "light" : "dark"} />
               <StorageGate>
                 <PlayerProvider>
+                  <TimeReportPrompt />
                   <DictateShortcutBridge />
                   <StorageErrorNotice />
                   <SyncUpgradeNotice />

@@ -2,6 +2,9 @@
 import type { ChatId, ProjectId } from "./ids.ts";
 import { messageDeliverableContext } from "./deliverables.ts";
 import type { Chat, Page, Project, Skill, Task } from "./schemas.ts";
+import { hasReply } from "./morningSuggestions.ts";
+import type { ReviewItem } from "./review.ts";
+import { taskTimingSummary } from "./taskTiming.ts";
 import { sortedSkills } from "./skills.ts";
 import { selectDoingSummary } from "./selectors.ts";
 import { isOpenTask, sortTasksByPosition } from "./rules.ts";
@@ -18,6 +21,7 @@ export type BuildContextInput = {
   readonly tasks: ReadonlyMap<TaskIdLike, Task>;
   readonly pages: ReadonlyMap<PageIdLike, Page>;
   readonly chats: ReadonlyMap<ChatId, Chat>;
+  readonly reviewItems?: ReadonlyMap<string, ReviewItem>;
   readonly skills?: ReadonlyMap<Skill["id"], Skill>;
   /** Null scopes the context to global chat; otherwise to one project. */
   readonly projectId: ProjectId | null;
@@ -43,6 +47,7 @@ export type ContextTaskLine = {
   readonly estimateMinutes: number | null;
   readonly priority: Task["priority"];
   readonly scheduledDate: string | null;
+  readonly replyFollowUp?: Task["replyFollowUp"];
 };
 
 export type ContextPageLine = {
@@ -339,7 +344,7 @@ function findBrief(pages: ReadonlyMap<PageIdLike, Page>, projectId: ProjectId | 
   );
 }
 
-function compactTaskLine(task: Task, projects: ReadonlyMap<ProjectId, Project>): ContextTaskLine {
+function compactTaskLine(task: Task, input: BuildContextInput): ContextTaskLine {
   return {
     id: task.id,
     title: task.title,
@@ -347,10 +352,16 @@ function compactTaskLine(task: Task, projects: ReadonlyMap<ProjectId, Project>):
     quadrant: task.quadrant,
     dueDate: task.dueDate,
     projectId: task.projectId,
-    projectTitle: projectTitleOf(task.projectId, projects),
+    projectTitle: projectTitleOf(task.projectId, input.projects),
     estimateMinutes: task.estimateMinutes ?? null,
     priority: task.priority ?? null,
     scheduledDate: task.scheduledDate ?? null,
+    ...(task.replyFollowUp ? {
+      replyFollowUp: {
+        ...task.replyFollowUp,
+        replied: hasReply(task, input.reviewItems?.values() ?? []),
+      },
+    } : {}),
   };
 }
 
@@ -422,7 +433,10 @@ function serializeContext(parts: {
               task.estimateMinutes == null ? "" : `; estimate ${task.estimateMinutes} min`;
             const priority = task.priority ? `; priority ${task.priority}` : "";
             const scheduled = task.scheduledDate ? `; scheduled ${task.scheduledDate}` : "";
-            return `- ${task.id} (${task.status}${dueDate}${estimate}${priority}${scheduled})${project}: ${task.title}`;
+            const waiting = task.replyFollowUp
+              ? task.replyFollowUp.replied ? "; reply received" : `; waiting for reply until ${task.replyFollowUp.followUpOn}`
+              : "";
+            return `- ${task.id} (${task.status}${dueDate}${estimate}${priority}${scheduled}${waiting})${project}: ${task.title}`;
           })
           .join("\n"),
     );
@@ -490,7 +504,23 @@ export function contextText(built: BuiltContext): string {
  * The phone Context tab should render this exact output.
  */
 export function buildContext(input: BuildContextInput): BuiltContext {
-  const planningSummary = planningSummaryOf(input);
+  const timing = taskTimingSummary(
+    input.projectId === null
+      ? input.tasks.values()
+      : [...input.tasks.values()].filter((task) => task.projectId === input.projectId),
+  );
+  const planningSummary =
+    [
+      planningSummaryOf(input),
+      timing.reported
+        ? `Reported work on ${timing.reported} completed tasks totalled ${Number(timing.totalMinutes.toFixed(2))} min.`
+        : null,
+      timing.paired
+        ? `For ${timing.paired} with estimates, ${Number(timing.estimatedMinutes.toFixed(2))} min estimated vs ${Number(timing.actualMinutes.toFixed(2))} min reported.`
+        : null,
+    ]
+      .filter(Boolean)
+      .join("\n") || null;
   const skills = sortedSkills(input.skills ?? new Map()).map((skill) => ({
     name: skill.name,
     description: skill.description,
@@ -515,7 +545,7 @@ export function buildContext(input: BuildContextInput): BuiltContext {
 
   if (input.projectId === null) {
     const open = sortTasksByPosition(allTasks).filter(isOpenTask).slice(0, GLOBAL_TASK_CAP);
-    const tasks = open.map((task) => compactTaskLine(task, input.projects));
+    const tasks = open.map((task) => compactTaskLine(task, input));
     const projectLines = [...input.projects.values()]
       .filter((project) => project.archivedAt === null)
       .map((project) => {
@@ -561,7 +591,7 @@ export function buildContext(input: BuildContextInput): BuiltContext {
   const projectOpen = sortTasksByPosition(allTasks)
     .filter((task) => isOpenTask(task) && task.projectId === input.projectId)
     .slice(0, PROJECT_TASK_CAP);
-  let tasks = projectOpen.map((task) => compactTaskLine(task, input.projects));
+  let tasks = projectOpen.map((task) => compactTaskLine(task, input));
 
   const projectPages = [...input.pages.values()]
     .filter(

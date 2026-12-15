@@ -9,7 +9,7 @@ import {
 import { useEffect, useState } from "react";
 import { randomUUID } from "expo-crypto";
 import { Link, useRouter } from "expo-router";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import type { DragEndParams, RenderItemParams } from "react-native-draggable-flatlist";
 
 import { useStackPlayer } from "../player/PlayerProvider";
@@ -72,10 +72,13 @@ export function TodayScreen() {
     };
   }, [state.ready, state.accountId, date, timezone, daily]);
 
+  // The opening routine can insert rows above a task. Keep the heading focused while it loads.
+  const assembling = !state.folded.days.get(dayId)?.assembled && !error;
+
   async function refresh() {
     setError(null);
     try {
-      await daily.ensureToday(date, timezone, false);
+      await daily.ensureToday(date, timezone, true);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not refresh today.");
     }
@@ -122,6 +125,7 @@ export function TodayScreen() {
           entry={item}
           focused={focusedEntryId === item.id}
           onFocusRow={() => setFocusedEntryId(item.id)}
+          onSwipe={() => setFocusedEntryId(null)}
           drag={drag}
           dragging={isActive}
           moveUp={index > 0 ? () => moveEntry(item, "up") : undefined}
@@ -160,7 +164,7 @@ export function TodayScreen() {
         />
       </View>
       <TodayList
-        data={[...entries]}
+        data={assembling ? [] : [...entries]}
         keyExtractor={(entry) => entry.id}
         renderItem={renderEntry}
         onDragEnd={reorder}
@@ -231,11 +235,13 @@ export function TodayScreen() {
               </View>
             ) : null}
             <Text style={[styles.heading, { color: theme.colors.ink, marginTop: 16 }]}>
-              Your stack · {entries.length}
+              Your stack · {assembling ? "…" : entries.length}
             </Text>
           </View>
         }
-        ListFooterComponent={
+        ListFooterComponent={assembling ? (
+          <ActivityIndicator accessibilityLabel="Preparing today's stack" color={theme.colors.pine} />
+        ) : (
           <View style={[styles.column, { paddingHorizontal: theme.space.screenX }]}>
             {tomorrowEntries.length ? (
               <TomorrowPreview key={tomorrowDate} date={tomorrowDate} entries={tomorrowEntries} />
@@ -303,7 +309,7 @@ export function TodayScreen() {
               </View>
             ) : null}
           </View>
-        }
+        )}
       />
     </Screen>
   );

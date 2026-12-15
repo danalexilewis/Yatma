@@ -3,6 +3,7 @@ import {
   PERSONAL_THREAD_ID,
   TaskId,
   formatRef,
+  isOpenTask,
   generateEventId,
   generateShortId,
   stackDayId,
@@ -45,7 +46,7 @@ export async function decideReview(
   if (input.disposition === "today") {
     if (taskId) {
       const task = store.state.folded.tasks.get(taskId);
-      if (!task || task.deletedAt || task.status === "done")
+      if (!task || !isOpenTask(task))
         throw new Error(
           "This task is no longer available for Today. Open its details to review it.",
         );
@@ -113,7 +114,7 @@ export async function linkReviewTask(
   )
     throw new Error("This item changed. Review its latest details before linking.");
   const task = store.state.folded.tasks.get(taskId);
-  if (!task || task.deletedAt || task.status === "done")
+  if (!task || !isOpenTask(task))
     throw new Error("This task is no longer open. Choose another task.");
   const batchId = BatchId.make(`review:${generateEventId()}`);
   const result = await store.executeLocalCommands(

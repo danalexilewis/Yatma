@@ -7,7 +7,10 @@ import {
   foldEvents,
   stackDayId,
   taskDayEntryId,
+  taskTimingSummary,
   selectTodayTasks,
+  reviewItemId,
+  selectMorningSuggestions,
   PERSONAL_THREAD_ID,
   formatPrioritisationMessage,
   parsePrioritisationMessage,
@@ -23,9 +26,12 @@ import {
   type LocalMutationWriterDeps,
 } from "./mutations";
 import { planActivityTaskCommands } from "./activity";
-import { planMorningReviewCommands, selectMorningSuggestions } from "./morningReviewPolicy";
+import { planMorningReviewCommands, reviewFingerprint } from "./morningReviewPolicy";
+import { planReplyFollowUp } from "./replyFollowUp";
 
-function makeHarness() {
+function makeHarness(
+  options: Partial<Pick<LocalMutationWriterDeps, "requestTimes" | "sessionGeneration">> = {},
+) {
   let folded: FoldedEntities = emptyFolded();
   let published = 0;
   let failCommit = false;
@@ -42,6 +48,7 @@ function makeHarness() {
     },
     sessionGeneration: () => 0,
     now: () => "2026-10-15T00:00:00.000Z",
+    ...options,
   };
   return {
     writer: createLocalMutationWriter(deps),
@@ -570,6 +577,341 @@ describe("morning review actions", () => {
     ]);
   });
 
+  it("returns unranked work for one day, reorders suggestions and undoes both moves", async () => {
+    const h = makeHarness();
+    const planned = TaskId.make("t_ABCDEFG2");
+    const ranked = TaskId.make("t_ABCDEFG3");
+    const dueDate = "2026-10-29";
+    await h.writer.execute(
+      [
+        {
+          type: "task.create",
+          taskId: planned,
+          input: { title: "Quote", scheduledDate: date, dueDate },
+        },
+        { type: "task.create", taskId: ranked, input: { title: "Budget", priority: "high" } },
+        { type: "day.ensure", date, timezone },
+      ],
+      actor,
+    );
+    const original = h.folded.tasks.get(ranked);
+    const returnId = BatchId.make("morning-review:return");
+    const orderId = BatchId.make("morning-review:order");
+    function ids() {
+      return selectMorningSuggestions(foldEvents(h.folded.events), date).map((row) => row.id);
+    }
+    const moved = await h.writer.execute(
+      (snapshot) =>
+        planMorningReviewCommands(
+          snapshot,
+          [{ kind: "suggest", taskId: planned, beforeTaskId: null }],
+          context,
+        ),
+      actor,
+      { batchId: returnId },
+    );
+    expect(ids()).toEqual([ranked, planned]);
+    expect(selectMorningSuggestions(h.folded, "2026-10-16").map((row) => row.id)).toEqual([ranked]);
+    expect(h.folded.tasks.get(planned)).toMatchObject({ scheduledDate: null, dueDate });
+    expect(selectTodayTasks(h.folded, date, dayId)).toEqual([]);
+    const reordered = await h.writer.execute(
+      (snapshot) =>
+        planMorningReviewCommands(
+          snapshot,
+          [{ kind: "suggest", taskId: planned, beforeTaskId: ranked }],
+          context,
+        ),
+      actor,
+      { batchId: orderId },
+    );
+    expect(ids()).toEqual([planned, ranked]);
+    expect(h.folded.tasks.get(ranked)).toEqual(original);
+    expect(
+      planMorningReviewCommands(
+        h.folded,
+        [{ kind: "suggest", taskId: ranked, beforeTaskId: null }],
+        context,
+      ),
+    ).toEqual([]);
+    await h.writer.executeUndo(orderId, reordered.events, actor, "Undo reorder");
+    expect(ids()).toEqual([ranked, planned]);
+    await h.writer.executeUndo(returnId, moved.events, actor, "Return to plan");
+    expect(ids()).toEqual([ranked]);
+    expect(selectTodayTasks(h.folded, date, dayId).map((row) => row.id)).toEqual([planned]);
+  });
+
+  it("restores a first reorder even after Today reassembles", async () => {
+    const h = makeHarness();
+    const first = TaskId.make("t_ABCDEFG2");
+    const last = TaskId.make("t_ABCDEFG3");
+    await h.writer.execute(
+      [
+        { type: "task.create", taskId: first, input: { title: "Quote", scheduledDate: date } },
+        { type: "task.create", taskId: last, input: { title: "Budget", scheduledDate: date } },
+      ],
+      actor,
+    );
+    const today = () => selectTodayTasks(h.folded, date, dayId).map((row) => row.id);
+    expect(today()).toEqual([first, last]);
+    const batchId = BatchId.make("morning-review:first-move");
+    const moved = await h.writer.execute(
+      (snapshot) =>
+        planMorningReviewCommands(
+          snapshot,
+          [{ kind: "before", taskId: first, beforeTaskId: null }],
+          context,
+        ),
+      actor,
+      { batchId },
+    );
+    expect(today()).toEqual([last, first]);
+    await h.writer.executeUndo(batchId, moved.events, actor, "Undo first reorder");
+    expect(today()).toEqual([first, last]);
+    await h.writer.execute([{ type: "day.ensure", date, timezone }], actor);
+    expect(today()).toEqual([first, last]);
+  });
+
+  it("keeps the original estimate and deadline when planning a shorter day from priorities", async () => {
+    const h = makeHarness();
+    const ranked = TaskId.make("t_ABCDEFG2");
+    const carryover = TaskId.make("t_ABCDEFG3");
+    const future = TaskId.make("t_ABCDEFG4");
+    await h.writer.execute(
+      [
+        {
+          type: "task.create",
+          taskId: ranked,
+          input: { title: "Draft proposal", priority: "high", estimateMinutes: 45 },
+        },
+        {
+          type: "task.create",
+          taskId: carryover,
+          input: { title: "Receipts", scheduledDate: "2026-10-14", dueDate: "2026-10-20" },
+        },
+        {
+          type: "task.create",
+          taskId: future,
+          input: { title: "Call printer", priority: "high", scheduledDate: "2026-10-16" },
+        },
+      ],
+      actor,
+    );
+    expect(selectMorningSuggestions(h.folded, date).map((task) => task.id)).toEqual([
+      carryover,
+      ranked,
+    ]);
+    await h.writer.execute(
+      (folded) =>
+        planMorningReviewCommands(
+          folded,
+          [
+            { kind: "next_week", taskId: carryover },
+            { kind: "add", taskId: ranked, minutes: 25 },
+          ],
+          context,
+        ),
+      actor,
+    );
+    expect(h.folded.tasks.get(carryover)).toMatchObject({
+      scheduledDate: "2026-10-19",
+      dueDate: "2026-10-20",
+    });
+    expect(h.folded.tasks.get(ranked)).toMatchObject({ scheduledDate: date, estimateMinutes: 45 });
+    expect(h.folded.dayEntries.get(taskDayEntryId(dayId, ranked))?.allocationMinutes).toBe(25);
+    expect(selectMorningSuggestions(h.folded, date)).toEqual([]);
+  });
+
+  it("waits past old imported mail, groups new replies ahead of carryovers and undoes approval", async () => {
+    const h = makeHarness();
+    const taskId = TaskId.make("t_ABCDEFG2");
+    const yesterday = TaskId.make("t_ABCDEFG3");
+    const now = Date.parse(context.now);
+    function email(id: string, offset: number) {
+      return {
+        type: "review.receive" as const,
+        input: {
+          id: reviewItemId("gmail", id),
+          taskId,
+          source: "gmail" as const,
+          sourceId: id,
+          sourceRevision: "1",
+          title: "Re: Coffee",
+          gmailThreadId: "coffee",
+          gmailInternalDate: String(now + offset),
+          gmailMatched: true,
+          sourceUrl: null,
+          receivedAt: new Date(now + 10_000).toISOString(),
+        },
+      };
+    }
+    await h.writer.execute(
+      [
+        {
+          type: "task.create",
+          taskId,
+          input: {
+            title: "Book a meeting",
+            priority: "high",
+            dueDate: "2026-11-02",
+            scheduledDate: date,
+          },
+        },
+        {
+          type: "task.create",
+          taskId: yesterday,
+          input: { title: "Print", scheduledDate: "2026-10-14" },
+        },
+        { type: "day.ensure", date, timezone },
+      ],
+      actor,
+    );
+    const before = h.folded.tasks.get(taskId)!;
+    await h.writer.execute((snapshot) => planReplyFollowUp(snapshot, before, 14, date, now), actor);
+    expect(h.folded.tasks.get(taskId)).toMatchObject({
+      scheduledDate: null,
+      dueDate: "2026-11-02",
+      replyFollowUp: { followUpOn: "2026-10-29" },
+    });
+    expect(selectTodayTasks(h.folded, date, dayId)).toEqual([]);
+    await h.writer.execute([email("delayed", -1)], actor);
+    expect(selectMorningSuggestions(h.folded, date).map((row) => row.id)).toEqual([yesterday]);
+    expect(selectMorningSuggestions(h.folded, "2026-10-28")).toHaveLength(0);
+    expect(selectMorningSuggestions(h.folded, "2026-10-29")[0]?.signal).toBe("followUp");
+    await h.writer.execute([email("first", 1)], actor);
+    await h.writer.execute(
+      (snapshot) =>
+        planMorningReviewCommands(
+          snapshot,
+          [{ kind: "suggest", taskId, beforeTaskId: null }],
+          context,
+        ),
+      actor,
+    );
+    expect(selectMorningSuggestions(h.folded, date).map((row) => row.id)).toEqual([
+      yesterday,
+      taskId,
+    ]);
+    const key = reviewFingerprint(h.folded, null, date, timezone);
+    await h.writer.execute([email("second", 2)], actor);
+    expect(reviewFingerprint(h.folded, null, date, timezone)).not.toBe(key);
+    expect(
+      selectMorningSuggestions(h.folded, date).map(({ id, signal, messages }) => [
+        id,
+        signal,
+        messages,
+      ]),
+    ).toEqual([
+      [taskId, "reply", 2],
+      [yesterday, "carryover", 0],
+    ]);
+    expect(selectMorningSuggestions(h.folded, "2026-10-30").map((row) => row.signal)).toEqual([
+      "reply",
+    ]);
+    const batchId = BatchId.make("morning-review:mail");
+    const accepted = await h.writer.execute(
+      (snapshot) =>
+        planMorningReviewCommands(snapshot, [{ kind: "add", taskId, minutes: 10 }], context),
+      actor,
+      { batchId },
+    );
+    expect(h.folded.tasks.get(taskId)?.replyFollowUp).toBeNull();
+    expect(selectTodayTasks(h.folded, date, dayId).map((row) => row.id)).toEqual([taskId]);
+    expect(h.folded.reviewItems.get(reviewItemId("gmail", "first"))?.disposition).toBe("today");
+    expect(h.folded.reviewItems.get(reviewItemId("gmail", "second"))?.disposition).toBe("today");
+    await h.writer.executeUndo(batchId, accepted.events, actor, "Undo adding the meeting");
+    expect(selectMorningSuggestions(h.folded, date)[0]).toMatchObject({
+      id: taskId,
+      signal: "reply",
+      messages: 2,
+      replyFollowUp: { followUpOn: "2026-10-29" },
+    });
+    await h.writer.execute(
+      (snapshot) => planMorningReviewCommands(snapshot, [{ kind: "tomorrow", taskId }], context),
+      actor,
+    );
+    expect(selectMorningSuggestions(h.folded, date).map((row) => row.id)).toEqual([yesterday]);
+    expect(h.folded.tasks.get(taskId)?.scheduledDate).toBe("2026-10-16");
+  });
+
+  it("keeps a later scheduling choice when undoing follow-up approval", async () => {
+    const h = makeHarness();
+    const taskId = TaskId.make("t_ABCDEFG2");
+    await h.writer.execute(
+      [
+        createTask(taskId, "Arrange a meeting"),
+        { type: "task.update", input: { taskId, replyFollowUp: { since: 1, followUpOn: date } } },
+      ],
+      actor,
+    );
+    const batchId = BatchId.make("morning-review:follow-up");
+    const approved = await h.writer.execute(
+      (snapshot) => planMorningReviewCommands(snapshot, [{ kind: "add", taskId }], context),
+      actor,
+      { batchId },
+    );
+    await h.writer.execute(
+      [{ type: "task.update", input: { taskId, scheduledDate: "2026-10-19" } }],
+      actor,
+    );
+    const result = await h.writer.executeUndo(batchId, approved.events, actor, "Undo approval");
+    expect(result.skipped.some((change) => change.field === "replyFollowUp")).toBe(true);
+    expect(h.folded.tasks.get(taskId)).toMatchObject({
+      replyFollowUp: null,
+      scheduledDate: "2026-10-19",
+    });
+  });
+
+  it("sets the next task after the running entry and switches timers only for Start now", async () => {
+    const h = makeHarness();
+    const current = TaskId.make("t_ABCDEFG2");
+    const last = TaskId.make("t_ABCDEFG3");
+    const next = TaskId.make("t_ABCDEFG4");
+    const start = TaskId.make("t_ABCDEFG5");
+    await h.writer.execute(
+      [
+        { type: "task.create", taskId: current, input: { title: "Writing", scheduledDate: date } },
+        { type: "task.create", taskId: last, input: { title: "Email", scheduledDate: date } },
+        { type: "task.create", taskId: next, input: { title: "Call", priority: "high" } },
+        { type: "task.create", taskId: start, input: { title: "Sign", priority: "high" } },
+        { type: "day.ensure", date, timezone },
+        {
+          type: "player.play",
+          entryId: taskDayEntryId(dayId, current),
+          intervalId: "writing",
+          deviceId: DeviceId.make("device-writer"),
+        },
+      ],
+      actor,
+    );
+    const today = () => selectTodayTasks(h.folded, date, dayId).map((row) => row.id);
+    await h.writer.execute(
+      (snapshot) =>
+        planMorningReviewCommands(
+          snapshot,
+          [{ kind: "add", taskId: next, minutes: 25, placement: "next" }],
+          context,
+        ),
+      actor,
+    );
+    expect(today()).toEqual([current, next, last]);
+    expect(h.folded.workIntervals.get("writing")?.endedAt).toBeNull();
+    await h.writer.execute(
+      (snapshot) =>
+        planMorningReviewCommands(
+          snapshot,
+          [{ kind: "add", taskId: start, minutes: 15, placement: "now" }],
+          { ...context, intervalId: "signature" },
+        ),
+      actor,
+    );
+    expect(today()).toEqual([start, current, next, last]);
+    expect(h.folded.workIntervals.get("writing")?.endedAt).toBeTruthy();
+    expect(h.folded.workIntervals.get("signature")).toMatchObject({
+      entryId: taskDayEntryId(dayId, start),
+      endedAt: null,
+    });
+  });
+
   it("keeps a running task scheduled and its interval open", async () => {
     const h = makeHarness();
     const taskId = TaskId.make("t_ABCDEFG2");
@@ -593,7 +935,54 @@ describe("morning review actions", () => {
       ),
     ).rejects.toThrow("Stop this task in Today");
     expect(h.folded.tasks.get(taskId)?.scheduledDate).toBe(date);
+    expect(() =>
+      planMorningReviewCommands(
+        h.folded,
+        [{ kind: "suggest", taskId, beforeTaskId: null }],
+        context,
+      ),
+    ).toThrow("Pause this task");
+    expect(() =>
+      planMorningReviewCommands(h.folded, [{ kind: "defer", taskId, date: "2026-10-23" }], context),
+    ).toThrow("Pause this task");
     expect(h.folded.workIntervals.get("payroll-run")?.endedAt).toBeNull();
+    expect(selectMorningSuggestions(h.folded, "2026-10-16")).toEqual([]);
+  });
+
+  it("removes cancelled work from the player without counting it as completed", async () => {
+    const h = makeHarness();
+    const taskId = TaskId.make("t_ABCDEFG2");
+    const entryId = taskDayEntryId(dayId, taskId);
+    await h.writer.execute(
+      [
+        { type: "task.create", taskId, input: { title: "Old venue", scheduledDate: date } },
+        { type: "day.ensure", date, timezone },
+        {
+          type: "player.play",
+          entryId,
+          intervalId: "venue-run",
+          deviceId: DeviceId.make("device-writer"),
+        },
+      ],
+      actor,
+    );
+    await h.writer.execute(
+      [
+        { type: "task.update", input: { taskId, status: "cancelled" } },
+        { type: "day.ensure", date, timezone },
+      ],
+      actor,
+    );
+    const replay = foldEvents(h.folded.events);
+    expect(replay.tasks.get(taskId)).toMatchObject({
+      status: "cancelled",
+      deletedAt: null,
+      completedAt: null,
+    });
+    expect(replay.workIntervals.get("venue-run")?.endedAt).toBeTruthy();
+    expect(replay.dayEntries.get(entryId)?.status).toBe("removed");
+    expect(selectTodayTasks(replay, date, dayId)).toEqual([]);
+    expect(taskTimingSummary(replay.tasks.values()).reported).toBe(0);
   });
 
   it("rejects the full batch when an earlier edit changes a requested task's membership", async () => {
@@ -626,5 +1015,167 @@ describe("morning review actions", () => {
     await expect(review).rejects.toThrow("no longer planned for today");
     await move;
     expect(h.folded.tasks.get(quote)?.scheduledDate).toBe(date);
+  });
+});
+
+describe("completion time training", () => {
+  const id = TaskId.make("t_AAAAAAA1");
+  const done = { type: "task.update" as const, input: { taskId: id, status: "done" as const } };
+  const now = "2026-10-15T08:00:00.000Z";
+
+  it("requires the 100th distinct report but leaves the next task optional in the same batch", async () => {
+    const prompts: string[][] = [];
+    const h = makeHarness({
+      requestTimes: async ({ tasks, reported }) => {
+        expect(reported).toBe(99);
+        prompts.push(tasks.map(({ task }) => task.id));
+        return tasks.map(({ task, updatedAt }) => ({ taskId: task.id, updatedAt, minutes: 13 }));
+      },
+    });
+    const seeds = Array.from({ length: 99 }, (_, i) =>
+      createTask(`t_${String(i).padStart(8, "0")}`, "Completed"),
+    );
+    const extra = createTask("t_BBBBBBB2", "After training");
+    await h.writer.execute([...seeds, createTask(id, "Hundredth"), extra], actor);
+    await h.writer.execute(
+      seeds.map(({ taskId }) => ({
+        type: "task.update" as const,
+        input: { taskId, status: "done" as const, actualMinutes: 10 },
+      })),
+      actor,
+    );
+    await h.writer.execute(
+      [done, { type: "task.update", input: { taskId: extra.taskId, status: "done" } }],
+      actor,
+    );
+    expect(prompts).toEqual([[id]]);
+    expect(h.folded.tasks.get(id)?.actualMinutes).toBe(13);
+    expect(h.folded.tasks.get(extra.taskId)?.actualMinutes).toBeUndefined();
+    expect(taskTimingSummary(foldEvents(h.folded.events).tasks.values())).toMatchObject({
+      reported: 100,
+      remaining: 0,
+    });
+    await h.writer.execute([{ type: "task.update", input: { taskId: id, status: "todo" } }], actor);
+    expect(h.folded.tasks.get(id)?.actualMinutes).toBeNull();
+    await h.writer.execute([done], actor);
+    expect(prompts).toEqual([[id], [id]]);
+    expect(taskTimingSummary(h.folded.tasks.values()).reported).toBe(100);
+  });
+
+  it("preserves a later time correction when undoing an earlier completion", async () => {
+    const h = makeHarness();
+    const date = now.slice(0, 10);
+    const timezone = "UTC";
+    const entryId = taskDayEntryId(stackDayId(date, timezone), id);
+    await h.writer.execute(
+      [
+        { type: "task.create", taskId: id, input: { title: "Notes", scheduledDate: date } },
+        { type: "day.ensure", date, timezone },
+      ],
+      actor,
+    );
+    const batchId = BatchId.make("earlier-completion");
+    const result = await h.writer.execute(
+      [{ type: "player.finish", entryId, actualMinutes: 11 }],
+      actor,
+      { batchId },
+    );
+    await h.writer.execute(
+      [{ type: "task.update", input: { taskId: id, actualMinutes: 15 } }],
+      actor,
+    );
+    const undo = await h.writer.executeUndo(batchId, result.events, actor, "Undo completion");
+    expect(undo.events).toHaveLength(0);
+    expect(h.folded.tasks.get(id)).toMatchObject({ status: "done", actualMinutes: 15 });
+    expect(h.folded.dayEntries.get(entryId)?.status).toBe("done");
+  });
+
+  it("does not publish any change when time is missing, invalid or cancelled", async () => {
+    for (const minutes of [0, -1, NaN, Infinity, null]) {
+      const h = makeHarness({
+        requestTimes: async ({ tasks }) => {
+          if (minutes === null) throw new Error("Cancelled");
+          return [{ taskId: id, updatedAt: tasks[0]!.updatedAt, minutes }];
+        },
+      });
+      await h.writer.execute([createTask(id, "Notes")], actor);
+      await expect(h.writer.execute([updateTask(id, "Edited"), done], actor)).rejects.toThrow();
+      expect(h.folded.tasks.get(id)).toMatchObject({ title: "Notes", status: "todo" });
+      expect(h.published).toBe(1);
+    }
+  });
+
+  it("releases the lock while asking and rejects stale answers after a competing write", async () => {
+    const h = makeHarness({
+      requestTimes: async ({ tasks }) => {
+        await h.writer.execute([updateTask(id, "Other tab")], actor);
+        return [{ taskId: id, updatedAt: tasks[0]!.updatedAt, minutes: 12 }];
+      },
+    });
+    await h.writer.execute([createTask(id, "Notes")], actor);
+    await expect(h.writer.execute([done], actor)).rejects.toThrow("changed");
+    expect(h.folded.tasks.get(id)).toMatchObject({ title: "Other tab", status: "todo" });
+  });
+
+  it("rejects an answer from the previous workspace", async () => {
+    let generation = 1;
+    const h = makeHarness({
+      sessionGeneration: () => generation,
+      requestTimes: async ({ tasks }) => {
+        generation++;
+        return [{ taskId: id, updatedAt: tasks[0]!.updatedAt, minutes: 12 }];
+      },
+    });
+    await h.writer.execute([createTask(id, "Notes")], actor);
+    await expect(h.writer.execute([done], actor)).rejects.toMatchObject({
+      code: "session_changed",
+    });
+    expect(h.published).toBe(1);
+  });
+
+  it("saves a report with player completion, keeps estimates distinct and reverses both fields on undo", async () => {
+    const date = now.slice(0, 10);
+    const timezone = "UTC";
+    const entryId = taskDayEntryId(stackDayId(date, timezone), id);
+    const batchId = BatchId.make("report-from-player");
+    const h = makeHarness({
+      requestTimes: async ({ tasks }) =>
+        tasks.map(({ task, updatedAt }) => ({
+          taskId: task.id,
+          updatedAt,
+          minutes: 24,
+        })),
+    });
+    await h.writer.execute(
+      [
+        {
+          type: "task.create",
+          taskId: id,
+          input: { title: "Estimate", scheduledDate: date, estimateMinutes: 18 },
+        },
+        { type: "day.ensure", date, timezone },
+      ],
+      actor,
+    );
+    const result = await h.writer.execute([{ type: "player.finish", entryId }], actor, { batchId });
+    expect(h.published).toBe(2);
+    expect(h.folded.tasks.get(id)).toMatchObject({
+      status: "done",
+      estimateMinutes: 18,
+      actualMinutes: 24,
+    });
+    expect(taskTimingSummary(h.folded.tasks.values())).toMatchObject({
+      paired: 1,
+      actualMinutes: 24,
+      estimatedMinutes: 18,
+    });
+    await h.writer.executeUndo(batchId, result.events, actor, "Undo completion");
+    expect(h.folded.tasks.get(id)).toMatchObject({
+      status: "todo",
+      estimateMinutes: 18,
+      actualMinutes: null,
+    });
+    expect(h.folded.dayEntries.get(entryId)?.status).toBe("pending");
+    expect(taskTimingSummary(h.folded.tasks.values()).reported).toBe(0);
   });
 });

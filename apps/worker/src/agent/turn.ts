@@ -199,6 +199,7 @@ export function runAgentTurn(input: TurnInput) {
         planning,
         projects: foldedAfter.projects,
         tasks: foldedAfter.tasks,
+        reviewItems: foldedAfter.reviewItems,
         pages: foldedAfter.pages,
         chats: foldedAfter.chats,
         skills: foldedAfter.skills,
@@ -467,7 +468,7 @@ function dispatchTool(
         if (projectIdRaw !== undefined) {
           listInput.projectId = projectIdRaw === null ? null : ProjectIdSchema.make(projectIdRaw);
         }
-        if (args.status === "todo" || args.status === "in_progress" || args.status === "done") {
+        if (args.status === "todo" || args.status === "in_progress" || args.status === "done" || args.status === "cancelled") {
           listInput.status = args.status;
         }
         if (args.quadrant === null || typeof args.quadrant === "string") {

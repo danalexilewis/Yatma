@@ -43,6 +43,7 @@ import {
   planUndo,
   planUpdate,
   sortTasksByPosition,
+  taskTimingSummary,
 } from "@yatma/core";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -262,6 +263,8 @@ function prevFromTask(task: Task, set: Record<string, unknown>): Record<string, 
   for (const key of Object.keys(set)) {
     if (key === "deleted") {
       prev.deleted = task.deletedAt !== null;
+    } else if (key === "actualMinutes" || key === "estimateMinutes") {
+      prev[key] = task[key] ?? null;
     } else {
       prev[key] = task[key as keyof Task];
     }
@@ -325,6 +328,7 @@ export const applyChanges = Effect.fn("AgentTools.applyChanges")(function* (
         projectId: result.success.projectId,
         title: result.success.title,
         notes: result.success.notes,
+        ...(op.estimateMinutes !== undefined ? { estimateMinutes: op.estimateMinutes } : {}),
         status: result.success.status,
         quadrant: result.success.quadrant,
         position: result.success.position,
@@ -337,6 +341,7 @@ export const applyChanges = Effect.fn("AgentTools.applyChanges")(function* (
           projectId: result.success.projectId,
           title: result.success.title,
           notes: result.success.notes,
+          ...(op.estimateMinutes !== undefined ? { estimateMinutes: op.estimateMinutes } : {}),
           dueDate: null,
           status: result.success.status,
           quadrant: result.success.quadrant,
@@ -353,16 +358,18 @@ export const applyChanges = Effect.fn("AgentTools.applyChanges")(function* (
     }
 
     if (op.op === "update_task" || op.op === "start_task" || op.op === "complete_task") {
-      const taskId = op.op === "update_task" ? op.taskId : op.taskId;
+      const taskId = op.taskId;
       const updateInput =
         op.op === "start_task"
           ? { taskId, status: "in_progress" as const, reason: input.reason }
           : op.op === "complete_task"
-            ? { taskId, status: "done" as const, reason: input.reason }
+            ? { taskId, status: "done" as const, actualMinutes: op.actualMinutes, reason: input.reason }
             : {
                 taskId: op.taskId,
                 title: op.title,
                 notes: op.notes,
+                estimateMinutes: op.estimateMinutes,
+                actualMinutes: op.actualMinutes,
                 status: op.status,
                 quadrant: op.quadrant,
                 placement: op.placement,
@@ -377,6 +384,15 @@ export const applyChanges = Effect.fn("AgentTools.applyChanges")(function* (
         continue;
       }
       const plannedUpdate = result.success;
+      if (
+        plannedUpdate.set.status === "done" &&
+        plannedUpdate.next.actualMinutes == null &&
+        taskTimingSummary(tasks).remaining > 0
+      ) {
+        return fail(
+          `Training mode requires actualMinutes for ${taskId}. Ask the person for total minutes worked before retrying this batch.`,
+        );
+      }
       const current = tasks.find((task) => task.id === taskId)!;
       const set = plannedUpdate.set as Record<string, unknown>;
       const updated: Event = {
@@ -537,6 +553,22 @@ export const applyChanges = Effect.fn("AgentTools.applyChanges")(function* (
             intervalId: revert.intervalId,
             set: revert.set,
             prev: { correctedSeconds: interval.correctedSeconds },
+          },
+        });
+      } else if (revert.type === "day.updated") {
+        planned.push({
+          kind: "event",
+          event: {
+            v: 1,
+            type: "day.updated",
+            id: generateEventId(),
+            at: ctx.nowIso,
+            by: ctx.actor,
+            batch: ctx.batchId,
+            undoes: BatchIdSchema.make(op.batchId),
+            dayId: revert.dayId,
+            set: revert.set,
+            prev: { suggestionOrder: folded.days.get(revert.dayId)?.suggestionOrder ?? [] },
           },
         });
       } else if (revert.type === "dayEntry.updated") {
@@ -755,6 +787,7 @@ export const applyChanges = Effect.fn("AgentTools.applyChanges")(function* (
             input: {
               title: event.title,
               ...(event.notes === undefined ? {} : { notes: event.notes }),
+              ...(event.estimateMinutes === undefined ? {} : { estimateMinutes: event.estimateMinutes }),
               projectId: event.projectId,
               reason: input.reason,
             },
@@ -802,6 +835,16 @@ export const applyChanges = Effect.fn("AgentTools.applyChanges")(function* (
             type: "chat.update",
             input: { chatId: event.chatId, ...event.set },
           };
+        case "day.updated": {
+          const day = folded.days.get(event.dayId);
+          if (!day || !event.set.suggestionOrder) throw new Error("Missing daily suggestion order");
+          return {
+            type: "day.suggestions",
+            date: day.date,
+            timezone: day.timezone,
+            order: event.set.suggestionOrder,
+          };
+        }
         case "dayEntry.updated":
           return { type: "day.update", entryId: event.entryId, set: event.set };
         case "stackPreferences.updated":

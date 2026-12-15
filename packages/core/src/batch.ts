@@ -417,7 +417,7 @@ export function planBatch(
               key,
               key === "deleted"
                 ? existing.deletedAt !== null
-                : key === "priority" || key === "scheduledDate" || key === "imageUrl"
+                : key === "priority" || key === "scheduledDate" || key === "imageUrl" || key === "actualMinutes" || key === "replyFollowUp"
                   ? (existing[key] ?? null)
                   : key === "todos"
                     ? (existing.todos ?? [])
@@ -782,12 +782,12 @@ export function planBatch(
       stageEvent(event, projects, tasks, pages, chats, skills, context.actor);
       if (
         event.type === "task.updated" &&
-        (event.set.status === "done" || event.set.deleted === true)
+        (event.set.status === "done" || event.set.status === "cancelled" || event.set.deleted === true)
       ) {
         const effects = taskTerminalDrafts(
           { projects, tasks, pages, chats, skills, ...stack },
           event.taskId,
-          event.set.deleted === true,
+          event.set.deleted === true || event.set.status === "cancelled",
           context,
         );
         for (const effect of effects) {
@@ -991,6 +991,8 @@ function stageEvent(
       const status = event.set.status ?? current.status;
       tasks.set(event.taskId, {
         ...current,
+        ...(event.set.actualMinutes !== undefined ? { actualMinutes: event.set.actualMinutes } : {}),
+        ...(event.set.replyFollowUp !== undefined ? { replyFollowUp: event.set.replyFollowUp } : {}),
         projectId: event.set.projectId !== undefined ? event.set.projectId : current.projectId,
         title: event.set.title ?? current.title,
         tags: event.set.tags ?? current.tags ?? [],

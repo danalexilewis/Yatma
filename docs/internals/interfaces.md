@@ -606,3 +606,45 @@ These changes reuse existing event fields. Older local-development events writte
 ## Account cleanup
 
 Settings requires a signed-in account matching the hydrated local workspace. The Worker must acknowledge deletion before the client attempts its local wipe. The database lock captures the selected database and checks its name against the initiating account. An account switch prevents cleanup of a different database. Failure leaves retry guidance visible, including the possibility of partial remote cleanup.
+
+## Morning review and task timing — 2026-12-15
+
+Reader capability **8** adds the terminal task status `cancelled` and optional
+`actualMinutes` and `replyFollowUp` on task updates and snapshots. The event
+envelope stays at v1.
+Deploy the matching Worker readers and upgrade gates before enabling these
+writers on connected clients. Earlier journal entries need no conversion.
+
+User completions in the mobile writer prompt for the first 100 reported tasks.
+The writer releases its locks before asking, then checks the workspace and
+task versions and replans before committing. Reports are lifetime minutes for
+one task. They stay separate from estimates, daily allocations and recorded
+intervals. Undo uses the task preimage and protects a later time correction.
+The Worker chat tool accepts estimates and user-reported totals. It rejects a
+completion without a report during training so the assistant can ask for one.
+Sync replay and imports do not prompt.
+The daily task budget and future drop side stay in the local morning review
+preference. Existing preferences default to the right edge.
+
+Reader 8 also accepts optional `suggestionOrder` on days and `day.updated`.
+The `day.suggestions` command saves task IDs in display order, whether each
+task was returned from Today, and the latest linked message time seen when
+placing it. The selector retains automatic positions for new tasks and newer
+replies. A returned task is eligible on the specified date only. Moving a
+card into Today writes scheduling, review decisions, allocation and daily
+position in one undoable batch. Task priority and deadlines are independent
+of these moves. Start now includes `player.play` in the same batch. Set next
+places the task immediately after the active entry in the full daily queue,
+or first when idle. Add to end includes breaks and standalone activities
+when determining the last position. A confirmed cancellation uses the
+existing optional `task.updated` reason in History.
+
+A reply follow-up records the start instant in epoch milliseconds, the local
+follow-up date and an optional manual reply flag. Waiting clears the schedule.
+Scheduling or closing the task clears the wait. The [suggestion selector](../../packages/core/src/morningSuggestions.ts)
+groups review receipts by task and compares Gmail's message time with the
+start instant, falling back to receipt time for older data. Only linked items
+can supply a reply. The review fingerprint includes the receipt revisions.
+Confirming a suggestion commits its review decisions and task together.
+The existing Worker thread matcher still requires a confirmed link and
+`GMAIL_MATCH_THREADS=true`. No outgoing mail access is required.

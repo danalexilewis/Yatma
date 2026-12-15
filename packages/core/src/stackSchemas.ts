@@ -59,7 +59,18 @@ export const EntryDisposition = Schema.Literals([
   "deferred",
   "skipped",
 ]);
+/** A saved review order belongs to one day. New mail can still promote a task. */
+export const SuggestionOrder = Schema.Array(
+  Schema.Struct({
+    taskId: TaskId,
+    returned: Schema.Boolean,
+    latest: Schema.Number.check(Schema.isFinite(), Schema.isGreaterThanOrEqualTo(0)),
+  }),
+);
+export type SuggestionOrder = typeof SuggestionOrder.Type;
+
 export const Day = Schema.Struct({
+  suggestionOrder: Schema.optional(SuggestionOrder),
   id: TrimmedNonEmptyString,
   date: CalendarDate,
   timezone: StackTimezone,
@@ -73,6 +84,7 @@ export const Day = Schema.Struct({
 });
 export type Day = typeof Day.Type;
 export const DayUpdatedFields = Schema.Struct({
+  suggestionOrder: Schema.optional(SuggestionOrder),
   assembled: Schema.optional(Schema.Boolean),
   suppressedBreakOrigins: Schema.optional(Schema.Array(Schema.String)),
   dismissedBreakThresholds: Schema.optional(

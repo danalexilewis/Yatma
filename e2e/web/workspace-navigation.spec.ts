@@ -1,5 +1,43 @@
 import { expect, test } from "@playwright/test";
 
+test("mobile navigation gives all five tabs equal space and keeps More routes reachable", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const bar = page.getByRole("tablist");
+  const tabs = bar.getByRole("tab");
+  await expect(tabs).toHaveCount(5);
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 390, 430, 744]) {
+    await page.setViewportSize({ width, height: 844 });
+    const labels = ["Home", width < 480 ? "Chat" : "Conversation", "Today", "Tasks", "More"];
+    await expect(tabs.nth(1)).toContainText(labels[1]!);
+    await expect(bar).toHaveCSS("width", `${width}px`);
+    for (const [index, label] of labels.entries()) {
+      const tab = tabs.nth(index);
+      const target = (await tab.boundingBox())!;
+      expect(target.x).toBeCloseTo((index * width) / 5, 0);
+      expect(target.width).toBeCloseTo(width / 5, 0);
+      expect(target.height).toBeGreaterThanOrEqual(48);
+      const caption = tab.getByText(label, { exact: true });
+      const bounds = (await caption.boundingBox())!;
+      expect(bounds.y + bounds.height).toBeLessThanOrEqual(target.y + target.height - 2);
+      expect(await caption.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+    }
+    await bar.screenshot({ path: test.info().outputPath(`tabs-${width}.png`) });
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await bar.getByRole("tab", { name: "Conversation" }).click();
+  await expect(page.getByLabel("Message Yatma")).toBeVisible();
+  for (const name of ["Projects", "Routines", "Settings"]) {
+    await bar.getByRole("tab", { name: "More" }).click();
+    await page.getByRole("link", { name, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/${name.toLowerCase()}$`));
+    await expect(tabs).toHaveCount(5);
+  }
+});
+
 test("resizing preserves drafts and adapts workspace navigation", async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 1024 });
   await page.goto("/chat");
