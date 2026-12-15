@@ -8,6 +8,7 @@ import { radius, stroke } from "../../src/ui/geometry";
 
 const destinations = [
   { label: "Projects", icon: "folder-outline", href: "/projects" },
+  { label: "Contacts", icon: "people-outline", href: "/contacts" },
   { label: "Routines", icon: "repeat-outline", href: "/routines" },
   { label: "Focus mode", icon: "expand-outline", href: "/focus" },
   { label: "Settings", icon: "settings-outline", href: "/settings" },
@@ -18,7 +19,7 @@ export default function MoreScreen() {
   const router = useRouter();
   return (
     <Screen>
-      <ScreenHeader title="More" subtitle="Projects, routines, and settings" />
+      <ScreenHeader title="More" subtitle="Projects, contacts, routines and settings" />
       <View
         style={[
           styles.group,

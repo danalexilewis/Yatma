@@ -148,6 +148,7 @@ Each Expo route and contract module has a primary owner below. Layout and redire
 | [(auth)/sign-in.tsx](../apps/mobile/app/%28auth%29/sign-in.tsx) | AUTH-001 |
 | [(tabs)/_layout.tsx](../apps/mobile/app/%28tabs%29/_layout.tsx) | NAV-001 |
 | [(tabs)/chat.tsx](../apps/mobile/app/%28tabs%29/chat.tsx) | CHAT-001, CHAT-002, CHAT-003, CHAT-004, CHAT-005, CHAT-006, CHAT-007, CHAT-008, CHAT-009, CHAT-010, TASK-004, TRIAGE-001, REVIEW-001, REVIEW-002, GMAIL-001 |
+| [(tabs)/contacts.tsx](../apps/mobile/app/%28tabs%29/contacts.tsx) | NAV-001, PROJECT-001 |
 | [(tabs)/index.tsx](../apps/mobile/app/%28tabs%29/index.tsx) | NAV-001, TODAY-001 |
 | [(tabs)/more.tsx](../apps/mobile/app/%28tabs%29/more.tsx) | NAV-001 |
 | [(tabs)/projects.tsx](../apps/mobile/app/%28tabs%29/projects.tsx) | PROJECT-001 |
@@ -158,6 +159,7 @@ Each Expo route and contract module has a primary owner below. Layout and redire
 | [(tabs)/triage.tsx](../apps/mobile/app/%28tabs%29/triage.tsx) | TRIAGE-001, TODAY-001 |
 | [_layout.tsx](../apps/mobile/app/_layout.tsx) | NAV-001, AUTH-001, LOCAL-001, SYNC-001 |
 | [chat/:id.tsx](../apps/mobile/app/chat/%5Bid%5D.tsx) | CHAT-001 |
+| [contact/:id.tsx](../apps/mobile/app/contact/%5Bid%5D.tsx) | PROJECT-001, GMAIL-001 |
 | [focus.tsx](../apps/mobile/app/focus.tsx) | PLAYER-001, PLAYER-003 |
 | [gmail-callback.tsx](../apps/mobile/app/gmail-callback.tsx) | GMAIL-001 |
 | [page/:id.tsx](../apps/mobile/app/page/%5Bid%5D.tsx) | PAGE-001 |

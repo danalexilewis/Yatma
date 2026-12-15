@@ -1,4 +1,5 @@
 import "../src/polyfills";
+import "../src/application/gmailBackground";
 import "../global.css";
 
 import { RegistryProvider } from "@effect/atom-react";
@@ -12,7 +13,6 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AuthProvider } from "../src/features/auth/AuthProvider";
 import { requestCaptureOpen } from "../src/features/capture/captureIntent";
-import { TimeReportPrompt } from "../src/features/task/TimeReportDialog";
 import { WorkspaceFolderGate } from "../src/features/settings/WorkspaceFolderGate";
 import { reconnectFolder } from "../src/db/phoneFolder";
 import { AppStateProvider, useAppStore } from "../src/state/atoms";
@@ -20,6 +20,8 @@ import { ThemeProvider } from "../src/theme/ThemeProvider";
 import { workspaceScene } from "../src/ui/WorkspaceFocus";
 import { useTheme } from "../src/theme/theme";
 import { EmptyState } from "../src/ui/EmptyState";
+import { TimeReportPrompt } from "../src/features/task/TimeReportDialog";
+import { GmailProvider } from "../src/features/gmail/GmailProvider";
 import { PlayerProvider } from "../src/features/player/PlayerProvider";
 import { useSyncStatus } from "../src/state/syncStatusAtom";
 import { HoverTooltips } from "../src/ui/HoverTooltips";
@@ -66,15 +68,16 @@ function ThemedApp() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.canvas }}>
-        <HoverTooltips />
-        <RegistryProvider>
-          <AppStateProvider>
-            <AuthProvider>
-              <StatusBar style={theme.scheme === "dark" ? "light" : "dark"} />
-              <StorageGate>
-                <PlayerProvider>
-                  <TimeReportPrompt />
+      <HoverTooltips />
+      <RegistryProvider>
+        <AppStateProvider>
+          <AuthProvider>
+            <StatusBar style={theme.scheme === "dark" ? "light" : "dark"} />
+            <StorageGate>
+              <PlayerProvider>
+                <GmailProvider>
                   <DictateShortcutBridge />
+                  <TimeReportPrompt />
                   <StorageErrorNotice />
                   <SyncUpgradeNotice />
                   <WorkspaceShell>
@@ -113,6 +116,10 @@ function ThemedApp() {
                         }}
                       />
                       <Stack.Screen
+                        name="contact/[id]"
+                        options={{ headerShown: true, title: "Contact" }}
+                      />
+                      <Stack.Screen
                         name="page/[id]"
                         options={{ headerShown: true, title: "Page" }}
                       />
@@ -126,11 +133,12 @@ function ThemedApp() {
                       />
                     </Stack>
                   </WorkspaceShell>
-                </PlayerProvider>
-              </StorageGate>
-            </AuthProvider>
-          </AppStateProvider>
-        </RegistryProvider>
+                </GmailProvider>
+              </PlayerProvider>
+            </StorageGate>
+          </AuthProvider>
+        </AppStateProvider>
+      </RegistryProvider>
     </View>
   );
 }

@@ -247,12 +247,40 @@ export async function workspacePreference(
   key: string,
   update?: (current: string | null) => string,
 ) {
+  return updatePrivateMetadata(accountId, key, update, false);
+}
+
+/** A scheduled Gmail check can reopen its bound workspace without changing the selected account.
+ * Both reads and commits inspect the current rules under the same storage lock. */
+export function gmailMetadata(
+  accountId: string | null,
+  background: boolean,
+  update: (raw: string | null, folded: FoldedEntities, review: string | null) => string | null,
+) {
+  return updatePrivateMetadata(
+    accountId,
+    "gmail.projectMail",
+    (raw, history) =>
+      update(raw, foldEvents(history.events), history.meta["preference.morningReview"] ?? null),
+    background,
+  );
+}
+
+async function updatePrivateMetadata(
+  accountId: string | null,
+  key: string,
+  update: ((current: string | null, history: History) => string | null) | undefined,
+  background: boolean,
+) {
   const generation = runtime.accountSelectionGeneration;
   const expected = await accountDatabaseName(accountId);
-  return withLocalWriteLock(async (name) => {
+  return withLocalWriteLock(async (selected) => {
+    const name = background ? expected : selected;
     function checkAccount() {
-      if (name !== expected || name !== runtime.activeDatabaseName ||
-          generation !== runtime.accountSelectionGeneration)
+      if (
+        generation !== runtime.accountSelectionGeneration ||
+        (!background && (name !== expected || name !== runtime.activeDatabaseName))
+      )
         throw Error("Account changed");
     }
     checkAccount();
@@ -260,7 +288,7 @@ export async function workspacePreference(
     checkAccount();
     const history = readHistory(files[statePath]);
     const value = history.meta[key] ?? null;
-    const next = update ? update(value) : value;
+    const next = update ? update(value, history) : value;
     if (next !== value && next !== null) {
       history.meta[key] = next;
       await commitWorkspace(name, files, {

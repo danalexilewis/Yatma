@@ -62,6 +62,42 @@ export const ProjectBookmark = Schema.Struct({
 export type ProjectBookmark = typeof ProjectBookmark.Type;
 export const ProjectBookmarks = Schema.Array(ProjectBookmark).check(Schema.isMaxLength(30));
 
+/** Single mailbox, never a display name, wildcard, or domain rule. */
+export const ProjectEmail = Schema.String.check(
+  Schema.isMaxLength(254),
+  Schema.isPattern(
+    /^[a-z0-9!#$%&'+/=?^_\x60{|}~-]+(?:\.[a-z0-9!#$%&'+/=?^_\x60{|}~-]+)*@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/,
+  ),
+);
+export const ProjectEmailRule = Schema.Union([
+  Schema.Struct({ kind: Schema.Literal("address"), value: ProjectEmail }),
+  Schema.Struct({
+    kind: Schema.Literal("domain"),
+    value: Schema.String.check(
+      Schema.makeFilter((value) => Schema.is(ProjectEmail)("a@" + value) && !value.includes("@")),
+    ),
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("subject"),
+    value: Schema.String.check(
+      Schema.isMaxLength(100),
+      Schema.isPattern(/^[^"\\\x00-\x1f]+$/),
+      Schema.makeFilter(
+        (value) => value.trim().length > 0 && value === value.trim().toLowerCase(),
+      ),
+    ),
+  }),
+]);
+export type ProjectEmailRule = typeof ProjectEmailRule.Type;
+export const ProjectEmailRules = Schema.Array(ProjectEmailRule).check(
+  Schema.isMaxLength(50),
+  Schema.makeFilter(
+    (rules) =>
+      new Set(rules.map((rule) => rule.kind + ":" + rule.value)).size === rules.length ||
+      "Duplicate email rule",
+  ),
+);
+
 export const Position = TrimmedNonEmptyString;
 export type Position = typeof Position.Type;
 
@@ -238,6 +274,7 @@ export const Project = Schema.Struct({
   description: Schema.optional(Notes),
   targetDate: Schema.optional(Schema.NullOr(DueDate)),
   bookmarks: Schema.optional(ProjectBookmarks),
+  emailRules: Schema.optional(ProjectEmailRules),
   imageUrl: Schema.optional(Schema.NullOr(ImageUrl)),
   archivedAt: Schema.NullOr(IsoDateTime),
   createdAt: IsoDateTime,
@@ -340,6 +377,7 @@ export const ProjectUpdateInput = Schema.Struct({
   description: Schema.optional(Notes),
   targetDate: Schema.optional(Schema.NullOr(CalendarDate)),
   bookmarks: Schema.optional(ProjectBookmarks),
+  emailRules: Schema.optional(ProjectEmailRules),
   imageUrl: Schema.optional(Schema.NullOr(ImageUrl)),
   archived: Schema.optional(Schema.Boolean),
   reason: Schema.optional(Reason),
@@ -375,6 +413,7 @@ export const ProjectUpdatedFields = Schema.Struct({
   description: Schema.optional(Notes),
   targetDate: Schema.optional(Schema.NullOr(DueDate)),
   bookmarks: Schema.optional(ProjectBookmarks),
+  emailRules: Schema.optional(ProjectEmailRules),
   imageUrl: Schema.optional(Schema.NullOr(ImageUrl)),
   archived: Schema.optional(Schema.Boolean),
 });

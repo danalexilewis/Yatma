@@ -7,6 +7,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useMorningReviewActions, type AddPlacement, type MorningReviewAction } from "../../application/morningReview";
 import { useMorningReviewClock } from "../../application/morningReviewClock";
 import { getSyncEngine } from "../../sync/engine";
+import { DueExpectations } from "../contacts/ContactsScreen";
+import { GmailControls } from "../gmail/GmailControls";
 import { useTheme } from "../../theme/theme";
 import { IconButton } from "../../ui/IconButton";
 import { radius, stroke } from "../../ui/geometry";
@@ -218,6 +220,9 @@ function HomeDay() {
             {reviewing ? "Review today's tasks" : clock.due ? "Good morning" : "Today"}
           </Text>
         </View>
+
+        <DueExpectations today={player.date} />
+        <GmailControls morning />
 
         {clock.error ? (
           <View>

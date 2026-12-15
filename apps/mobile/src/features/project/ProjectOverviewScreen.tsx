@@ -1,3 +1,4 @@
+import { ProjectContacts } from "../contacts/ProjectContacts";
 import { ImageUploadButton } from "../task/ImageUploadButton";
 import type { ProjectBookmark } from "@yatma/core";
 import { localCalendarDate, projectHealth } from "@yatma/core";
@@ -241,6 +242,8 @@ export function ProjectOverviewScreen() {
             </Pressable>
           ) : null}
         </View>
+
+        <ProjectContacts key={current.id} project={current} />
 
         <View style={styles.sectionHeader}>
           <Text

@@ -3,6 +3,7 @@ import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 
+import { applyContactChange, contactConflict, ContactCommand } from "./contacts.ts";
 import { availablePrefix } from "./taskCodes.ts";
 import { DailyCommand } from "./dailyCommands.ts";
 import { planDailyCommand, taskTerminalDrafts } from "./dailyPolicy.ts";
@@ -74,6 +75,7 @@ const SkillSaveInput = Schema.Struct({
   reason: Schema.optional(Reason),
 });
 const BatchCommandSchema = Schema.Union([
+  ContactCommand,
   DailyCommand,
   ReviewCommand,
   Schema.Struct({
@@ -122,6 +124,7 @@ const BatchCommandSchema = Schema.Union([
 
 /** One atomic user or agent command, with IDs allocated by its caller. */
 export type BatchCommand =
+  | ContactCommand
   | ReviewCommand
   | DailyCommand
   | {
@@ -249,6 +252,7 @@ export function planBatch(
   const pages = new Map(snapshot.pages);
   const chats = new Map(snapshot.chats);
   const skills = new Map(snapshot.skills);
+  const contacts = new Map(snapshot.contacts);
   const stack = copyStackMaps(snapshot);
   const reviewItems = new Map(snapshot.reviewItems);
   const drafts: EventDraft[] = [];
@@ -497,8 +501,8 @@ export function planBatch(
                   ? (existing.description ?? "")
                   : key === "targetDate"
                     ? (existing.targetDate ?? null)
-                    : key === "bookmarks"
-                      ? (existing.bookmarks ?? [])
+                    : key === "bookmarks" || key === "emailRules"
+                      ? (existing[key] ?? [])
                       : existing[key as keyof Project],
             ]),
           ) as never,
@@ -700,6 +704,26 @@ export function planBatch(
         } as Event;
         break;
       }
+      case "contact.change": {
+        if (context.actor.kind !== "user")
+          return Result.fail(failure("invalid_command", index, "Only users can change contacts."));
+        const conflict = contactConflict(contacts, projects, command);
+        if (conflict) return Result.fail(failure("entity_conflict", index, conflict, "contactId", command.contactId));
+        event = {
+          v: 1,
+          id: ZERO_ID,
+          at: context.now ?? INVALID_AT,
+          by: context.actor,
+          type: "contact.changed",
+          contactId: command.contactId,
+          change: command.change,
+        };
+        if (!applyContactChange(contacts, event)) {
+          noops.push({ commandIndex: index, reason: "unchanged" });
+          continue;
+        }
+        break;
+      }
       case "skill.save": {
         if (context.actor.kind === "agent" && !command.input.reason?.trim())
           return Result.fail(
@@ -835,7 +859,7 @@ export function planBatch(
   return Result.succeed({
     drafts,
     noops,
-    finalSnapshot: { projects, tasks, pages, chats, skills, ...stack, reviewItems },
+    finalSnapshot: { projects, tasks, pages, chats, skills, contacts, ...stack, reviewItems },
   });
 }
 
@@ -949,6 +973,7 @@ function stageEvent(
         targetDate:
           event.set.targetDate !== undefined ? event.set.targetDate : (current.targetDate ?? null),
         bookmarks: event.set.bookmarks ?? current.bookmarks ?? [],
+        ...(event.set.emailRules ? { emailRules: event.set.emailRules } : {}),
         archivedAt:
           event.set.archived === true
             ? (current.archivedAt ?? INVALID_AT)

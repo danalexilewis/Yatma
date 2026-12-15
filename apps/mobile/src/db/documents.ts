@@ -89,6 +89,8 @@ function views(folded: FoldedEntities): Files {
   const files: Files = {};
   for (const { body, ...page } of folded.pages.values())
     files[`pages/${page.id}.md`] = markdown({ type: "page", version: 1, ...page }, body);
+  for (const contact of folded.contacts.values())
+    files[`contacts/${contact.id}.md`] = markdown({ type: "contact", version: 1, ...contact }, "");
   for (const { body, ...skill } of folded.skills.values())
     files[`skills/${skill.id}.md`] = markdown({ type: "skill", version: 1, ...skill }, body);
   for (const day of folded.days.values()) {
@@ -179,6 +181,7 @@ function projectChanges(
           taskPrefix,
           targetDate,
           bookmarks,
+          emailRules: record.emailRules,
           imageUrl,
           archived: Boolean(archivedAt),
         },

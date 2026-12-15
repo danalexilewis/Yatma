@@ -154,6 +154,34 @@ describe("projects as the only task grouping", () => {
     ]);
   });
 
+  it("replays sender links, undoes to an empty list and rejects invalid rules", () => {
+    const base = commit([{ type: "project.create", projectId, input: { title: "Garden" } }]);
+    const link = {
+      type: "project.update" as const,
+      input: { projectId, emailRules: [{ kind: "address" as const, value: "sam@example.org" }] },
+    };
+    const events = commit([link, link], base);
+    expect(events).toHaveLength(base.length + 1);
+    const state = reload(events);
+    expect(state.projects.get(projectId)?.emailRules).toEqual(link.input.emailRules);
+    expect(
+      planUndo(events.slice(base.length), state, latestWritesFromEvents(events)),
+    ).toMatchObject({
+      reverts: [{ set: { emailRules: [] } }],
+    });
+    expect(() =>
+      commit(
+        [
+          {
+            ...link,
+            input: { projectId, emailRules: [{ kind: "address", value: "@example.org" }] },
+          },
+        ],
+        base,
+      ),
+    ).toThrow();
+  });
+
   it("round-trips project properties and can undo bookmarks after JSON reload while preserving a later edit", () => {
     const base = commit([{ type: "project.create", projectId, input: { title: "Home" } }]);
     const events = commit(

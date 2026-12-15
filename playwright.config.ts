@@ -31,6 +31,7 @@ export default defineConfig({
       CI: "1",
       EXPO_NO_DOTENV: "1",
       EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: "",
+      EXPO_PUBLIC_GMAIL_WEB_CLIENT_ID: "playwright.apps.googleusercontent.com",
       EXPO_PUBLIC_SYNC_URL: "",
       OPENROUTER_API_KEY: "",
     },

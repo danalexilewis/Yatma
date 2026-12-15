@@ -22,7 +22,7 @@ export const Seq = Schema.Number.check(Schema.isInt()).check(Schema.isGreaterTha
 export type Seq = typeof Seq.Type;
 
 /** Reader capability for contact changes, including project notes and expectations. */
-export const SYNC_EVENT_SCHEMA_VERSION = 9;
+export const SYNC_EVENT_SCHEMA_VERSION = 10;
 export const SyncReaderVersion = Schema.optional(
   Schema.Number.check(Schema.isInt()).check(Schema.isGreaterThanOrEqualTo(1)),
 );

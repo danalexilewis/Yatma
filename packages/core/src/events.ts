@@ -1,8 +1,10 @@
 // Copyright (c) T3 Tools / MIT — adapted for Yatma
 import * as Schema from "effect/Schema";
 
+import { ContactChange } from "./contacts.ts";
 import {
   BatchId,
+  ContactId,
   ChatId,
   EventId,
   PageId,
@@ -258,7 +260,15 @@ export const ReviewUpdatedEvent = Schema.Struct({
   prev: Schema.optional(ReviewUpdatedFields),
 });
 
+export const ContactChangedEvent = Schema.Struct({
+  ...EnvelopeFields,
+  type: Schema.Literal("contact.changed"),
+  contactId: ContactId,
+  change: ContactChange,
+}).check(Schema.makeFilter((event) => event.by.kind === "user"));
+
 export const Event = Schema.Union([
+  ContactChangedEvent,
   ReviewReceivedEvent,
   ReviewUpdatedEvent,
   DayCreatedEvent,
