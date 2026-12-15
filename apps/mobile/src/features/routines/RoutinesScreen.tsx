@@ -136,6 +136,7 @@ export function RoutinesScreen() {
               player.preferences.automaticBreaks ? "Automatic breaks: On" : "Automatic breaks: Off"
             }
             selected={player.preferences.automaticBreaks}
+            disabled={runtimeState.pending}
             onPress={() => {
               void runtime.execute([
                 {

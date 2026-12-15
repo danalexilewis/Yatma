@@ -322,7 +322,8 @@ test("keyboard focus stays local and interrupted drags do not place tasks", asyn
   await page.goto("/");
   const composer = page.getByLabel("Message Yatma");
   await composer.fill("/eisenhower");
-  await page.getByLabel("Send", { exact: true }).press("Enter");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await page.keyboard.press("Shift");
   const heading = page.getByRole("heading", { name: "Eisenhower" });
   await expect(heading).toBeFocused();
   await expect(heading).toHaveCSS("outline-style", "solid");
