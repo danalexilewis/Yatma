@@ -44,8 +44,8 @@ for (const [width, colorScheme] of [
     await expect(page.getByRole("button", { name: "Review today's tasks" })).toBeVisible();
     await page.getByRole("button", { name: "Review today's tasks" }).click();
     const mic = page.getByRole("button", { name: "Record review" });
-    await expect(mic).toBeVisible();
-    const bounds = (await mic.boundingBox())!;
+    await expect(mic).toHaveCount(0);
+    const bounds = (await page.getByLabel("Review transcript").boundingBox())!;
     expect(bounds.width).toBeGreaterThanOrEqual(44);
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
     await expect(page.getByLabel("Review transcript")).toBeVisible();
@@ -92,7 +92,7 @@ test("a morning review resolves yesterday and fills today from saved priorities"
       .getByRole("navigation", { name: "Workspace navigation" })
       .getByRole("button", { name: "Create a task" })
       .click();
-    await page.getByPlaceholder("Dictate or type a change…").fill("Reply to customer");
+    await page.getByPlaceholder("Type a change…").fill("Reply to customer");
     await page.getByLabel("Save capture as a task").click();
     await expect(page.getByLabel("Review 1 item")).toBeVisible();
   });
@@ -140,7 +140,8 @@ test("a morning review resolves yesterday and fills today from saved priorities"
     await expect(button("Save and complete")).toBeDisabled();
     await actual.fill("25");
     await button("Save and complete").click();
-    await expect(page.getByText(/Training mode · 1 of 100 tasks timed/)).toBeVisible();
+    await expect(button("Review Send invoices")).toHaveCount(0);
+    await expect(page.getByText(/Logging time is optional/)).toBeVisible();
     await button("Review Call printer").hover();
     await button("Tomorrow · Call printer").click();
     await expect(button("Review Call printer")).toHaveCount(0);
@@ -178,7 +179,7 @@ test("a morning review resolves yesterday and fills today from saved priorities"
     await button("Edit planned minutes for Draft proposal").click();
     await page.getByLabel("planned minutes for Draft proposal", { exact: true }).fill("50");
     await button("Save planned minutes for Draft proposal").click();
-    await expect(page.getByText("120 min planned · Day full")).toBeVisible();
+    await expect(page.getByText("120 min planned · Task budget full")).toBeVisible();
     await button("Finish review").click();
     await expect(page.getByText("Review complete.")).toBeVisible();
     await page.reload();
@@ -186,7 +187,7 @@ test("a morning review resolves yesterday and fills today from saved priorities"
       await expect(page.getByLabel("Open details: " + title)).toHaveCount(1);
     }
     await button("Review plan").click();
-    await expect(page.getByText("120 min planned · Day full")).toBeVisible();
+    await expect(page.getByText("120 min planned · Task budget full")).toBeVisible();
     await expect(page.getByText(/planned 20 min and reported 25 min/)).toBeVisible();
     await page.screenshot({ path: test.info().outputPath("budget.png"), animations: "disabled" });
     await expect(page.getByLabel("Add Review designs to today")).toHaveCount(0);
@@ -211,7 +212,7 @@ test("a morning review resolves yesterday and fills today from saved priorities"
   });
 });
 
-test("a timed task still needs an explicit report during training on a phone", async ({ page }) => {
+test("a timed task accepts a separate optional report on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.clock.setFixedTime(new Date(2026, 11, 15, 9));
   await page.goto("/tasks");
@@ -257,7 +258,7 @@ test("waiting for a reply leaves today free and suggests one follow-up after a w
   await page.getByLabel("Cancel new task").click();
   await scheduleToday(page, title);
   await page.getByLabel("Open task: " + title).click();
-  await button("Waiting for reply").click();
+  await button("Set a follow-up").click();
   await page.screenshot({ path: test.info().outputPath("waiting.png"), animations: "disabled" });
   await page.getByRole("radio", { name: "Follow up in 1 week" }).click();
   await expect(page.getByText(/Waiting for reply · Follow up 2026-12-21/).last()).toBeVisible();

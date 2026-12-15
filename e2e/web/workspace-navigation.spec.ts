@@ -1,3 +1,4 @@
+import { addAdminOpening } from "./task-rows";
 import { expect, test } from "@playwright/test";
 import { storyboard } from "./storyboard";
 
@@ -97,7 +98,16 @@ test("the Yatma mark opens Today and capture still opens Conversation", async ({
 
   await navigation.getByRole("button", { name: "Create a task" }).click();
   await expect(page).toHaveURL(/\/chat$/);
-  await expect(page.getByText("Capture", { exact: true })).toBeVisible();
+  const capture = page.getByText("Capture", { exact: true });
+  await expect(capture).toBeVisible();
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.getByPlaceholder("Type a change…").fill("Draft only\n".repeat(20));
+  const close = page.getByRole("button", { name: "Close", exact: true });
+  await expect(close).toBeInViewport({ ratio: 1 });
+  await close.click();
+  await expect(capture).toHaveCount(0);
+  await expect(page.getByLabel("Message Cogsworth")).toBeVisible();
+  await expect(page.getByText(/Draft only/)).toHaveCount(0);
 });
 
 test.describe("touch tablet", () => {
@@ -106,6 +116,7 @@ test.describe("touch tablet", () => {
   test("docked navigation keeps Today actions available by tap", async ({ page }) => {
     await page.goto("/today");
     await expect(page.getByRole("navigation", { name: "Workspace navigation" })).toBeVisible();
+    await addAdminOpening(page);
     await page.getByLabel("Open details: Mindfulness").tap();
     await expect(page.getByRole("dialog", { name: "Entry details" })).toBeVisible();
     await page.getByLabel("Close entry details").tap({ position: { x: 8, y: 8 } });
@@ -123,26 +134,28 @@ test("Home keeps breaks and appended templates in the Today plan", async ({ page
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
   const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await button("More options").click();
   await button("Insert break").click();
   await expect(page.getByText("Break", { exact: true }).first()).toBeVisible();
   const mindfulness = page.getByText("Mindfulness", { exact: true });
-  const before = await mindfulness.count();
+  await expect(mindfulness).toHaveCount(0);
   await button("Templates").click();
   await button("Add Admin opening").click();
   await expect(button("Manage routines")).toBeHidden();
-  await expect(mindfulness).toHaveCount(before);
+  await expect(mindfulness).toHaveCount(1);
   await button("Templates").click();
   await button("Manage routines").click();
   await page.getByLabel("Routine name").fill("My routine");
   await button("Save routine").click();
   await expect(button("My routine")).toBeVisible();
   await page.goto("/");
+  await button("More options").click();
   await button("Templates").click();
   await button("Add My routine").click();
-  await expect(mindfulness).toHaveCount(before + 1);
+  await expect(mindfulness).toHaveCount(2);
   await page.goto("/");
   await expect(page).toHaveURL(/\/today$/);
-  await expect(mindfulness).toHaveCount(before + 1);
+  await expect(mindfulness).toHaveCount(2);
   await expect(page.getByText("Break", { exact: true }).first()).toBeVisible();
 });
 
@@ -153,7 +166,10 @@ test(
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
     const button = (name: string) => page.getByRole("button", { name, exact: true });
+    await addAdminOpening(page);
+    await button("More options").click();
     await button("Insert break").click();
+    await button("Fewer options").click();
     const rest = button("Open details: Break");
     const activity = button("Open details: Mindfulness");
     const remove = button("Remove Mindfulness from today");
@@ -265,30 +281,21 @@ test(
     await name.fill("Pip");
     await page.reload();
     await expect(name).toHaveValue("Pip");
+    await page.goto("/settings?section=ai-chat");
+    await page.getByLabel("OpenRouter API key").fill("fake-yatma-planning-key");
+    await page.getByText("Save API key", { exact: true }).click();
+    await expect(page.getByText(/Key saved on this device/)).toBeVisible();
     const tab = (name: string) => page.getByRole("tab", { name, exact: true });
     await expect(tab("Pip")).toBeVisible();
     await tab("Today").click();
     const plan = page.getByRole("button", { name: "Plan today", exact: true });
-    const actions = page.getByLabel("Quick actions", { exact: true });
     for (const width of [1280, 744, 390, 320]) {
       await page.setViewportSize({ width, height: 640 });
-      await expect(plan).toBeVisible();
-      await expect
-        .poll(async () =>
-          actions.evaluate((node) => {
-            const boxes = Array.from(node.children, (child) => child.getBoundingClientRect());
-            return [
-              boxes.length,
-              new Set(boxes.map((box) => Math.round(box.top))).size,
-              Math.max(...boxes.map((box) => box.width)) -
-                Math.min(...boxes.map((box) => box.width)) <
-                1,
-            ];
-          }),
-        )
-        .toEqual([6, width >= 720 ? 1 : 2, true]);
+      await expect(plan).toBeInViewport();
+      await expect(page.getByRole("button", { name: "Add task", exact: true })).toBeInViewport();
+      await expect(page.getByRole("button", { name: "Insert break" })).toHaveCount(0);
     }
-    const command = page.getByText("/plan-today", { exact: true });
+    const command = page.getByText("Plan my day", { exact: true });
     await storyboard(page, "Plan today with Pip", async (click) => {
       await click(
         plan,
@@ -309,3 +316,154 @@ test(
     expect(sends).toBe(1);
   },
 );
+
+test(
+  "first task goes from Today to Focus and completes without invented minutes",
+  { tag: "@storyboard" },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const button = (name: string) => page.getByRole("button", { name, exact: true });
+    const title = "Book the car service before the school holidays";
+    const input = page.getByRole("textbox", { name: "New task title" });
+    const start = button(`Start in Focus: ${title}`);
+    const finish = button("Finish current task");
+    const skip = button("Complete without logging time");
+    await page.goto("/");
+    await expect(page.getByText("0 tasks · 0 activities · 0 min", { exact: true })).toBeVisible();
+    await storyboard(page, "Start a first task and finish without a time report", async (click) => {
+      await click(button("Add task"), "Add a task", "The title field is ready", input);
+      await input.fill(title);
+      await click(
+        button("Add to Today"),
+        "Save to Today",
+        "Start the new task directly",
+        start,
+        async () => {
+          await expect(
+            page.getByText("1 task · 0 activities · 30 min", { exact: true }),
+          ).toBeVisible();
+          await expect(page.getByLabel("Open details: " + title, { exact: true })).toHaveCount(1);
+        },
+      );
+      await click(start, "Start in Focus", "The timer is running", button("Pause current task"));
+      await click(finish, "Finish the task", "Time reporting is optional", skip);
+      await click(button("Keep open"), "Cancel completion", "Focus keeps the task open", finish);
+      await expect(page.getByText(/Completion cancelled/)).toHaveCount(0);
+      await click(finish, "Finish again", "No time has been filled in", skip, async () => {
+        await expect(page.getByLabel("Actual minutes for " + title)).toHaveValue("");
+      });
+      await click(
+        skip,
+        "Complete without logging time",
+        "The stack is clear",
+        page.getByText("Your stack is clear."),
+      );
+    });
+    await page.goto("/tasks");
+    await page.reload();
+    await button("Open").click();
+    await page.getByText("Completed", { exact: true }).click();
+    await expect(page.getByLabel("Reopen " + title, { exact: true })).toBeVisible();
+  },
+);
+
+test(
+  "nested More screens go up one level and Focus closes to its opener",
+  { tag: "@storyboard" },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    const link = (name: string) => page.getByRole("link", { name, exact: true });
+    const button = (name: string) => page.getByRole("button", { name, exact: true });
+    const back = button("Back to More");
+    const sample = page.getByText("Sample project", { exact: true });
+    await page.goto("/more");
+    await expect(back).toHaveCount(0);
+    await storyboard(page, "Back within More and close Focus", async (click) => {
+      await click(link("Projects"), "Open Projects", "Back leads to More", back);
+      await click(sample, "Open a project", "A detail header has its own arrow", button("Back"));
+      await click(
+        page.getByText("Overview", { exact: true }),
+        "Switch to Overview",
+        "The project remains open",
+        button("Edit project properties"),
+      );
+      await click(
+        button("Back"),
+        "Return to Projects",
+        "The project list is still here",
+        button("New project"),
+      );
+      await click(back, "Return to More", "The tab destinations are available", link("Focus mode"));
+      await click(
+        link("Focus mode"),
+        "Open Focus",
+        "Close is available without starting a timer",
+        button("Close Focus"),
+      );
+      await click(button("Close Focus"), "Close Focus", "Return to the same tab", link("Projects"));
+    });
+    await expect(page).toHaveURL(/\/more$/);
+    await expect(back).toHaveCount(0);
+  },
+);
+
+test("secondary tabs keep a parent on direct entry and across resizes", async ({ page }) => {
+  const back = page.getByRole("button", { name: "Back to More" });
+  for (const path of ["/contacts", "/routines", "/settings?section=ai-chat", "/projects"]) {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(path);
+    await expect(back).toBeInViewport();
+    await expect(page.getByRole("tab", { name: "More", selected: true })).toBeVisible();
+    await expect(page.getByRole("tab", { selected: true })).toHaveCount(1);
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await expect(back).toHaveCount(0);
+    await page.setViewportSize({ width: 744, height: 1024 });
+    await back.click();
+    await expect(page).toHaveURL(/\/more$/);
+  }
+  for (const name of ["Today", "Cogsworth", "Tasks", "More"]) {
+    await page.getByRole("tab", { name, exact: true }).click();
+    await expect(page.getByRole("tab", { name, exact: true, selected: true })).toBeVisible();
+    await expect(page.getByRole("tab", { selected: true })).toHaveCount(1);
+    await expect(back).toHaveCount(0);
+  }
+});
+
+test("direct details and dialogs have a safe exit without a previous screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const [path, label, target] of [
+    ["/project/missing/tasks", "Back", "/projects"],
+    ["/contact/missing", "Back", "/contacts"],
+    ["/page/missing", "Back", "/projects"],
+    ["/focus", "Close Focus", "/today"],
+  ] as const) {
+    await page.goto(path);
+    await page.getByRole("button", { name: label, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(target + "$"));
+  }
+  await page.goto("/task/missing");
+  await page
+    .getByRole("dialog", { name: "Task details" })
+    .getByRole("button", { name: "Close task details" })
+    .click();
+  await expect(page).toHaveURL(/\/tasks$/);
+});
+
+test("closing nested Focus dialogs only dismisses the top screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.goto("/today");
+  await button("Add task").click();
+  await page.getByLabel("New task title").fill("Book courier");
+  await button("Add to Today").click();
+  await button("Start in Focus: Book courier").click();
+  await button("Finish current task").click();
+  const prompt = page.getByRole("dialog").filter({ has: button("Keep open") });
+  await expect(prompt.getByRole("textbox")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(button("Keep open")).toHaveCount(0);
+  await expect(button("Pause current task")).toBeVisible();
+  await button("Close Focus").click();
+  await expect(page).toHaveURL(/\/today$/);
+  await expect(button("Return to Focus: Book courier")).toBeVisible();
+});

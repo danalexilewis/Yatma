@@ -10,6 +10,7 @@ import {
 } from "@yatma/core";
 import { describe, expect, it } from "vite-plus/test";
 
+import { planSummary } from "../features/today/planSummary";
 import { dayMoveFromDrop } from "../features/today/reorder";
 import { createDailyStack, localPlanningDay } from "./dailyStack";
 import { createLocalMutationWriter, localUserActor } from "./mutations";
@@ -47,14 +48,14 @@ function harness() {
 }
 
 describe("daily application commands", () => {
-  it("opens the routine without silently committing the backlog to Today", async () => {
+  it("opens an empty day without silently committing the backlog to Today", async () => {
     const h = harness();
     const taskId = TaskId.make("t_ABCDEFGH");
     await h.execute([
       { type: "task.create", taskId, input: { title: "Discuss before committing" } },
     ]);
     const dayId = await h.daily.ensureToday("2026-11-10", "Pacific/Auckland");
-    expect([...h.folded.dayEntries.values()].some((entry) => entry.taskId === taskId)).toBe(false);
+    expect(h.folded.dayEntries.size).toBe(0);
     expect(h.folded.days.get(dayId)?.assembled).toBe(true);
     await h.daily.scheduleTask(taskId, "2026-11-10", "2026-11-10", "Pacific/Auckland");
     await h.daily.ensureToday("2026-11-10", "Pacific/Auckland");
@@ -64,11 +65,40 @@ describe("daily application commands", () => {
       ),
     ).toHaveLength(1);
   });
+  it("starts with the first new task and counts optional activities and breaks separately", async () => {
+    const h = harness();
+    const date = "2026-11-10";
+    const dayId = await h.daily.ensureToday(date, "Pacific/Auckland");
+    const taskId = TaskId.make("t_ABCDEFGH");
+    const summary = () => planSummary(selectDayEntries(h.folded.dayEntries, dayId));
+    expect(summary()).toBe("0 tasks · 0 activities · 0 min");
+    await h.execute([
+      { type: "task.create", taskId, input: { title: "Call", scheduledDate: date } },
+    ]);
+    expect(summary()).toBe("1 task · 0 activities · 30 min");
+    expect(selectDayEntries(foldEvents(h.folded.events).dayEntries, dayId)[0]?.taskId).toBe(taskId);
+    await h.execute([
+      { type: "day.assemble", dayId, templateId: "admin", includeBacklog: false, append: true },
+      {
+        type: "day.add",
+        dayId,
+        kind: "break",
+        title: "Break",
+        allocationMinutes: 5,
+        entryId: "break",
+      },
+    ]);
+    expect(summary()).toBe("1 task · 3 activities · 1 break · 80 min");
+    await h.daily.ensureToday(date, "Pacific/Auckland");
+    expect(summary()).toBe("1 task · 3 activities · 1 break · 80 min");
+  });
   it("assembles once and preserves the person's daily edits on reopening", async () => {
     const h = harness();
+    await h.daily.preferences({ openingTemplateId: "admin" });
     const dayId = await h.daily.ensureToday("2026-11-10", "Pacific/Auckland");
     expect(dayId).toBe(stackDayId("2026-11-10", "Pacific/Auckland"));
     const entries = [...h.folded.dayEntries.values()];
+    expect(planSummary(entries)).toBe("0 tasks · 3 activities · 45 min");
     expect(entries.map((entry) => entry.allocationMinutes)).toEqual([10, 5, 30]);
     const selected = entries[0]!;
     await h.execute([
@@ -117,6 +147,7 @@ describe("daily application commands", () => {
     "persists a Today drop from %i to %i across journal reload without changing tasks",
     async (from, to) => {
       const h = harness();
+      await h.daily.preferences({ openingTemplateId: "admin" });
       const dayId = await h.daily.ensureToday("2026-11-10", "Pacific/Auckland");
       const data = [...selectDayEntries(h.folded.dayEntries, dayId)];
       const [moved] = data.splice(from, 1);
@@ -140,6 +171,7 @@ describe("daily application commands", () => {
 
   it("retains committed order on failed drops and allows retry", async () => {
     const h = harness();
+    await h.daily.preferences({ openingTemplateId: "admin" });
     const dayId = await h.daily.ensureToday("2026-11-10", "Pacific/Auckland");
     const entries = selectDayEntries(h.folded.dayEntries, dayId);
     const data = [entries[2]!, entries[0]!, entries[1]!];
@@ -169,7 +201,7 @@ describe("daily application commands", () => {
     h.failCommit = false;
     await h.daily.ensureToday("2026-11-10", "Pacific/Auckland");
     expect(h.folded.days.size).toBe(1);
-    expect(h.folded.dayEntries.size).toBe(3);
+    expect(h.folded.dayEntries.size).toBe(0);
   });
 });
 

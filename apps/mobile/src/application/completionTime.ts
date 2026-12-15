@@ -8,6 +8,9 @@ import {
   type TaskId,
 } from "@yatma/core";
 
+/** Keep open aborts the write without raising a save error on the originating screen. */
+export const completionCancelled = new Error("Completion cancelled. Tasks left open.");
+
 export type TimeRequest = {
   readonly reported: number;
   readonly tasks: readonly {
@@ -20,7 +23,8 @@ export type TimeRequest = {
 export type TimeReport = {
   readonly taskId: TaskId;
   readonly updatedAt: string | undefined;
-  readonly minutes: number;
+  /** Null records an explicit decision to complete without a report. */
+  readonly minutes: number | null;
 };
 
 /** Ask only for actual completions in the planned batch, including linked player entries. */
@@ -28,6 +32,7 @@ export function missingTimes(
   folded: FoldedEntities,
   plan: PlanBatchDraft,
   now: string,
+  reports: readonly TimeReport[],
 ): TimeRequest | undefined {
   const completions = new Map<TaskId, Task>();
   for (const draft of plan.drafts) {
@@ -37,9 +42,12 @@ export function missingTimes(
   }
   if (!completions.size) return;
   const { reported, remaining } = taskTimingSummary(folded.tasks.values());
+  const skipped = new Set(
+    reports.filter((report) => report.minutes === null).map((report) => report.taskId),
+  );
   const missing = [...completions.values()]
     .slice(0, remaining)
-    .filter((task) => task.actualMinutes == null);
+    .filter((task) => task.actualMinutes == null && !skipped.has(task.id));
   if (!missing.length) return;
   const entries = [...folded.dayEntries.values()];
   const intervals = [...folded.workIntervals.values()];
@@ -64,7 +72,7 @@ export function attachTimes(
   for (const report of reports) {
     if (folded.tasks.get(report.taskId)?.updatedAt !== report.updatedAt)
       throw new Error("A task changed while you were reporting time. Review it and try again.");
-    if (!Number.isFinite(report.minutes) || report.minutes <= 0)
+    if (report.minutes !== null && (!Number.isFinite(report.minutes) || report.minutes <= 0))
       throw new Error("Enter the actual time in minutes.");
   }
   const result: BatchCommand[] = [];
@@ -72,7 +80,11 @@ export function attachTimes(
     if (command.type === "task.update" && command.input.status === "done") {
       const report = pending.get(command.input.taskId);
       if (report) {
-        result.push({ ...command, input: { ...command.input, actualMinutes: report.minutes } });
+        result.push(
+          report.minutes === null
+            ? command
+            : { ...command, input: { ...command.input, actualMinutes: report.minutes } },
+        );
         pending.delete(report.taskId);
         continue;
       }
@@ -81,7 +93,9 @@ export function attachTimes(
       const taskId = folded.dayEntries.get(command.entryId)?.taskId;
       const report = taskId && pending.get(taskId);
       if (report) {
-        result.push({ ...command, actualMinutes: report.minutes });
+        result.push(
+          report.minutes === null ? command : { ...command, actualMinutes: report.minutes },
+        );
         pending.delete(report.taskId);
         continue;
       }

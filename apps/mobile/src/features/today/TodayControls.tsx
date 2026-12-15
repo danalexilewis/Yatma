@@ -62,6 +62,7 @@ export function MinutesField(props: {
 }
 
 export function Action(props: {
+  readonly tone?: "danger" | "quiet";
   readonly buttonRef?: Ref<ComponentRef<typeof View>>;
   readonly label: string;
   readonly accessibilityLabel?: string;
@@ -91,7 +92,18 @@ export function Action(props: {
         },
       ]}
     >
-      <Text style={{ color: theme.colors.pine, fontWeight: "600", fontSize: 13 }}>
+      <Text
+        style={{
+          color:
+            props.tone === "danger"
+              ? theme.colors.danger
+              : props.tone === "quiet"
+                ? theme.colors.muted
+                : theme.colors.pine,
+          fontWeight: props.tone === "quiet" ? "400" : "600",
+          fontSize: 14,
+        }}
+      >
         {props.label}
       </Text>
     </Pressable>

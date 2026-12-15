@@ -134,7 +134,7 @@ describe("agent/tools apply_changes", () => {
     ),
   );
 
-  it.effect("asks for time before committing chat completions in training", () =>
+  it.effect("leaves unreported time unknown for both chat completion operations", () =>
     withStore(
       Effect.gen(function* () {
         const mutations = makeMutationService(yield* makeCommitHub);
@@ -154,33 +154,22 @@ describe("agent/tools apply_changes", () => {
           { op: "complete_task", taskId },
           { op: "update_task", taskId, status: "done" },
         ] as const) {
-          const missing = yield* Tools.applyChanges(
-            { reason: "Finished", ops: [{ op: "update_task", taskId, title: "Changed" }, change] },
+          const completed = yield* Tools.applyChanges(
+            { reason: "Finished", ops: [change] },
             { ...ctx, batchId: Tools.newBatchId() },
           );
-          expect(missing).toMatchObject({
-            _tag: "ToolFailure",
-            message: expect.stringContaining("actualMinutes"),
-          });
-          expect((yield* EventStore.loadFolded).tasks.get(taskId)).toMatchObject({
-            title: "Draft",
-            status: "todo",
-            estimateMinutes: 15,
-          });
+          expect(Tools.isToolFailure(completed)).toBe(false);
+          const saved = (yield* EventStore.loadFolded).tasks.get(taskId);
+          expect(saved).toMatchObject({ status: "done", estimateMinutes: 15 });
+          expect(saved?.actualMinutes).toBeUndefined();
+          if (change.op === "complete_task") {
+            yield* Tools.applyChanges(
+              { reason: "Reopen", ops: [{ op: "update_task", taskId, status: "todo" }] },
+              { ...ctx, batchId: Tools.newBatchId() },
+            );
+            expect((yield* EventStore.loadFolded).tasks.get(taskId)?.status).toBe("todo");
+          }
         }
-        const completed = yield* Tools.applyChanges(
-          {
-            reason: "The person reported 19 minutes",
-            ops: [{ op: "complete_task", taskId, actualMinutes: 19 }],
-          },
-          { ...ctx, batchId: Tools.newBatchId() },
-        );
-        expect(Tools.isToolFailure(completed)).toBe(false);
-        expect((yield* EventStore.loadFolded).tasks.get(taskId)).toMatchObject({
-          status: "done",
-          estimateMinutes: 15,
-          actualMinutes: 19,
-        });
       }),
     ),
   );

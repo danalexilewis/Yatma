@@ -14,6 +14,14 @@ describe("storage errors", () => {
     expect(storageErrorMessage(new Error("Web Locks are unavailable"))).toContain("HTTPS");
   });
 
+  it("names the saved folder after iOS loses access without exposing a local path", () => {
+    platform.OS = "ios";
+    expect(
+      storageErrorMessage(new Error("Reconnect task folder", { cause: "My tasks" })),
+    ).toContain("“My tasks”");
+    expect(storageErrorMessage(new Error("Reconnect task folder"))).toContain("same folder");
+  });
+
   it("reports exhausted storage", () => {
     expect(storageErrorMessage(new Error("QuotaExceededError"))).toContain("Free up space");
   });

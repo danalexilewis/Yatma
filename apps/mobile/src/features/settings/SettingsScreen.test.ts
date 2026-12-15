@@ -7,6 +7,8 @@ import { SettingsScreen } from "./SettingsScreen";
 
 const harness = vi.hoisted(() => ({
   section: "appearance",
+  connected: true,
+  gmailConfigured: true,
   ping: vi.fn(),
   usageGet: vi.fn(),
   read: vi.fn(),
@@ -38,6 +40,9 @@ vi.mock("../../state/atoms", () => ({
     state: { accountId: null, ready: true, folded: { stackPreferences: new Map() } },
   }),
 }));
+vi.mock("../../state/syncStatusAtom", () => ({
+  useSyncStatus: () => harness.connected ? "connected" : "idle",
+}));
 vi.mock("../../sync/engine", () => ({
   getSyncEngine: () => ({ ping: harness.ping, client: { usageGet: harness.usageGet } }),
 }));
@@ -47,6 +52,7 @@ vi.mock("../../db/database", () => ({
   workspacePreference: harness.workspacePreference,
 }));
 vi.mock("../../ui", () => ({ Screen: "main", ScreenHeader: () => null }));
+vi.mock("../gmail/context", () => ({ useGmail: () => ({ configured: harness.gmailConfigured }) }));
 vi.mock("../gmail/GmailControls", () => ({ GmailControls: () => "Gmail controls" }));
 vi.mock("./TaskFolderSettings", () => ({ TaskFolderSettings: () => null }));
 vi.mock("./ImageStorageSettingsPanel", () => ({ ImageStorageSettingsPanel: () => null }));
@@ -60,6 +66,8 @@ let root: Root;
 beforeEach(async () => {
   vi.resetAllMocks();
   harness.section = "appearance";
+  harness.connected = true;
+  harness.gmailConfigured = true;
   vi.stubEnv("EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY", "");
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   harness.read.mockResolvedValue("true");
@@ -118,9 +126,9 @@ it("reports ping failure and displays a successful retry", async () => {
   harness.ping
     .mockRejectedValueOnce(Error("No connection"))
     .mockResolvedValueOnce({ ok: true, now: "12:05" });
-  await press("Ping sync server");
+  await press("Check sync connection");
   expect(container.textContent).toContain("No connection");
-  await press("Ping sync server");
+  await press("Check sync connection");
   expect(container.textContent).toContain("Connected · 12:05");
   expect(container.textContent).not.toContain("No connection");
 });
@@ -161,4 +169,15 @@ it("shows the default time and only saves the morning review toggle on confirmat
     completedDates: [],
     futureSide: "right",
   });
+});
+
+it("keeps local settings free of unavailable account and server actions", async () => {
+  harness.connected = false;
+  harness.gmailConfigured = false;
+  await press("Account");
+  expect(container.textContent).toContain("Local workspace");
+  expect(container.textContent).not.toMatch(/Check sync connection|Dictation|Gmail|Cloudflare/);
+  await press("AI chat");
+  expect(harness.usageGet).not.toHaveBeenCalled();
+  expect(container.textContent).not.toContain("Usage today");
 });

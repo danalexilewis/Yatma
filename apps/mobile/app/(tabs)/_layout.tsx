@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs, usePathname } from "expo-router";
+import { PlatformPressable } from "expo-router/react-navigation";
 import { useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -36,6 +37,8 @@ export default function TabsLayout() {
   const { width, height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const tabs = workspaceLayout(width, height) === "tabs";
+  // Secondary routes share More's tab even though Expo registers each URL separately.
+  const inMore = ["/projects", "/contacts", "/settings", "/routines"].includes(path);
   const labelHeight = 14;
   const scale = Math.max(1, fontScale);
 
@@ -126,9 +129,16 @@ export default function TabsLayout() {
         options={{
           title: "More",
           tabBarAccessibilityLabel: "More",
+          tabBarButton: (props) => (
+            <PlatformPressable
+              {...props}
+              aria-selected={inMore || props["aria-selected"]}
+              style={[props.style, inMore && { backgroundColor: theme.colors.chromeActive }]}
+            />
+          ),
           tabBarIcon: ({ color, size }) => (
             <TabIcon
-              active={tabs && path === "/more"}
+              active={tabs && (inMore || path === "/more")}
               name="menu-outline"
               color={String(color)}
               size={size}

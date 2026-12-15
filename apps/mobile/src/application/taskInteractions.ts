@@ -1,3 +1,4 @@
+import { completionCancelled } from "./completionTime";
 import type { Task, TaskId, TaskStatus, TaskUpdateInput } from "@yatma/core";
 
 export type TaskInteractionState = {
@@ -48,6 +49,7 @@ export function createTaskInteractions(deps: {
     try {
       return await deps.updateTask({ taskId, status });
     } catch (cause) {
+      if (cause === completionCancelled) return "noop";
       if (startedGeneration === deps.getGeneration()) {
         states.set(taskId, {
           pending: false,

@@ -2,28 +2,23 @@ import { Ionicons } from "@expo/vector-icons";
 import {
   addCalendarDays,
   deriveEntryTime,
+  generateShortId,
   selectDayEntries,
+  TaskId,
   type DayEntry,
   type WorkInterval,
 } from "@yatma/core";
 import { useEffect, useState } from "react";
 import { randomUUID } from "expo-crypto";
-import { Link, useRouter } from "expo-router";
-import {
-  ActivityIndicator,
-  useWindowDimensions,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Link, useLocalSearchParams, useRouter } from "expo-router";
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import type { DragEndParams, RenderItemParams } from "react-native-draggable-flatlist";
 
 import { useTodayReview } from "../home/useTodayReview";
 import { useStackPlayer } from "../player/PlayerProvider";
 import { requestPlanToday } from "../chat/planIntent";
 import { Action } from "./TodayControls";
+import { planSummary } from "./planSummary";
 import { dayMoveFromDrop } from "./reorder";
 import { TodayList } from "./TodayList";
 import { TodayEntryRow } from "./TodayEntryRow";
@@ -36,44 +31,34 @@ import { Screen, ScreenHeader } from "../../ui";
 import { formatDuration } from "../player/time";
 import { radius, stroke } from "../../ui/geometry";
 
-function QuickAction(props: {
-  link?: boolean;
+function MainAction(props: {
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
   accessibilityLabel?: string;
+  primary: boolean;
   disabled?: boolean;
   expanded?: boolean;
-  selected?: boolean;
   onPress: () => void;
 }) {
   const { colors } = useTheme();
-  const { width, fontScale } = useWindowDimensions();
-  const available = width / Math.max(1, fontScale);
+  const color = props.primary ? colors.onPine : colors.pine;
   return (
     <Pressable
-      accessibilityRole={props.link ? "link" : "button"}
+      accessibilityRole="button"
       accessibilityLabel={props.accessibilityLabel ?? props.label}
-      accessibilityState={{
-        disabled: props.disabled,
-        expanded: props.expanded,
-        selected: props.selected,
-      }}
+      accessibilityState={{ disabled: props.disabled, expanded: props.expanded }}
       disabled={props.disabled}
       onPress={props.onPress}
       style={({ pressed }) => [
-        styles.quickAction,
+        styles.mainAction,
         {
-          flexBasis: available >= 720 ? "15%" : available >= 310 ? "30%" : "45%",
-          backgroundColor: pressed || props.selected ? colors.pineSoft : colors.surface,
-          borderColor: props.selected ? colors.pine : colors.line,
-          opacity: props.disabled ? 0.65 : 1,
+          backgroundColor: props.primary ? colors.pine : colors.pineSoft,
+          opacity: props.disabled ? 0.5 : pressed ? 0.8 : 1,
         },
       ]}
     >
-      <Ionicons name={props.icon} color={colors.pine} size={20} />
-      <Text style={{ color: colors.ink, fontSize: 12, fontWeight: "600", textAlign: "center" }}>
-        {props.label}
-      </Text>
+      <Ionicons name={props.icon} color={color} size={20} />
+      <Text style={{ color, fontSize: 16, fontWeight: "600", flexShrink: 1 }}>{props.label}</Text>
     </Pressable>
   );
 }
@@ -92,9 +77,17 @@ export function TodayScreen() {
   const [showHistory, setShowHistory] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
   const [choosingTasks, setChoosingTasks] = useState(false);
+  const { pick } = useLocalSearchParams<{ pick?: string }>();
+  const [addingTask, setAddingTask] = useState(false);
+  const [taskTitle, setTaskTitle] = useState("");
+  const [addingActivity, setAddingActivity] = useState(false);
   const [activityTitle, setActivityTitle] = useState("");
   const [activityMinutes, setActivityMinutes] = useState("15");
   const intervals = [...state.folded.workIntervals.values()];
+  const current = player.selected;
+  const currentTitle = current?.taskId
+    ? (state.folded.tasks.get(current.taskId)?.title ?? current.title)
+    : current?.title;
   const history = selectDayEntries(state.folded.dayEntries, dayId, true).filter(
     (entry) => entry.status !== "pending",
   );
@@ -115,6 +108,13 @@ export function TodayScreen() {
     };
   }, [state.ready, state.accountId, date, timezone, daily]);
 
+  useEffect(() => {
+    if (pick !== "1") return;
+    setChoosingTasks(true);
+    reviewDrag.scroll.current?.scrollToOffset({ offset: 0, animated: false });
+    router.setParams({ pick: undefined });
+  }, [pick, reviewDrag.scroll, router]);
+
   // The opening routine can insert rows above a task. Keep the heading focused while it loads.
   const assembling = !state.folded.days.get(dayId)?.assembled && !error;
 
@@ -125,6 +125,26 @@ export function TodayScreen() {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not refresh today.");
     }
+  }
+  async function addTask() {
+    const title = taskTitle.trim();
+    if (!title || assembling || runtimeState.pending) return;
+    const saved = await runtime.execute([
+      {
+        type: "task.create",
+        taskId: TaskId.make(generateShortId("t_")),
+        input: { title, scheduledDate: date },
+      },
+    ]);
+    if (saved) {
+      setTaskTitle("");
+      setAddingTask(false);
+      setChoosingTasks(false);
+    }
+  }
+  async function startFocus() {
+    if (!current) return;
+    if (player.active || (await runtime.play(current.id))) router.push("/focus");
   }
   async function addActivity(kind: "activity" | "break") {
     const title = kind === "break" ? "Break" : activityTitle.trim();
@@ -147,7 +167,10 @@ export function TodayScreen() {
         entryId: randomUUID(),
       },
     ]);
-    if (saved && kind === "activity") setActivityTitle("");
+    if (saved && kind === "activity") {
+      setActivityTitle("");
+      setAddingActivity(false);
+    }
   }
   function moveEntry(entry: DayEntry, direction: "up" | "down") {
     const index = entries.findIndex((item) => item.id === entry.id);
@@ -238,26 +261,68 @@ export function TodayScreen() {
                   {player.clockWarning}
                 </Text>
               ) : null}
-              <DueExpectations today={date} />
-              <GmailControls morning />
-              <View style={styles.quickActions} accessibilityLabel="Quick actions">
-                <QuickAction
-                  link
-                  icon="expand-outline"
-                  label="Focus"
-                  accessibilityLabel="Open focus mode"
-                  onPress={() => router.push("/focus")}
+              <View style={styles.mainActions}>
+                <MainAction
+                  icon="add-outline"
+                  label="Add task"
+                  primary={!current}
+                  expanded={addingTask}
+                  disabled={assembling || runtimeState.pending}
+                  onPress={() => setAddingTask(!addingTask)}
                 />
-                <QuickAction
-                  icon="sparkles-outline"
-                  label="Plan today"
-                  onPress={() => {
-                    requestPlanToday();
-                    router.navigate("/chat");
-                  }}
+                {current && !assembling ? (
+                  <MainAction
+                    icon={player.active ? "expand-outline" : "play"}
+                    label={player.active ? "Return to Focus" : "Start in Focus"}
+                    accessibilityLabel={
+                      player.active
+                        ? `Return to Focus: ${currentTitle}`
+                        : `Start in Focus: ${currentTitle}`
+                    }
+                    primary
+                    disabled={runtimeState.pending}
+                    onPress={() => void startFocus()}
+                  />
+                ) : null}
+              </View>
+              {addingTask ? (
+                <View style={styles.actions}>
+                  <TextInput
+                    autoFocus
+                    accessibilityLabel="New task title"
+                    placeholder="What needs doing?"
+                    placeholderTextColor={theme.colors.muted}
+                    style={[
+                      styles.input,
+                      {
+                        flexGrow: 1,
+                        flexBasis: 180,
+                        color: theme.colors.ink,
+                        borderColor: theme.colors.inputBorder,
+                      },
+                    ]}
+                    value={taskTitle}
+                    editable={!runtimeState.pending}
+                    onChangeText={setTaskTitle}
+                    returnKeyType="done"
+                    onSubmitEditing={() => void addTask()}
+                  />
+                  <Action
+                    label="Add to Today"
+                    disabled={!taskTitle.trim() || runtimeState.pending || assembling}
+                    onPress={() => void addTask()}
+                  />
+                </View>
+              ) : null}
+              <View style={styles.actions}>
+                <Action
+                  label="Pick tasks"
+                  accessibilityLabel="Choose tasks"
+                  expanded={choosingTasks}
+                  selected={choosingTasks}
+                  onPress={() => setChoosingTasks(!choosingTasks)}
                 />
-                <QuickAction
-                  icon="clipboard-outline"
+                <Action
                   label={review.reviewing ? "Reviewing" : "Review plan"}
                   accessibilityLabel={
                     review.reviewing
@@ -270,29 +335,79 @@ export function TodayScreen() {
                   disabled={review.reviewing || !review.reviewReady}
                   onPress={review.startReview}
                 />
-                <QuickAction
-                  icon="list-outline"
-                  label="Pick tasks"
-                  accessibilityLabel="Choose tasks"
-                  expanded={choosingTasks}
-                  selected={choosingTasks}
-                  onPress={() => setChoosingTasks(!choosingTasks)}
-                />
-                <QuickAction
-                  icon="layers-outline"
-                  label="Templates"
-                  expanded={showTemplates}
-                  selected={showTemplates}
-                  onPress={() => setShowTemplates(!showTemplates)}
-                />
-                <QuickAction
-                  icon="cafe-outline"
-                  label="Insert break"
-                  onPress={() => void addActivity("break")}
-                  disabled={assembling || runtimeState.pending}
+                <Action
+                  label="Plan today"
+                  onPress={() => {
+                    requestPlanToday();
+                    router.navigate("/chat");
+                  }}
                 />
               </View>
-              {showTemplates ? (
+              <DueExpectations today={date} />
+              <GmailControls morning />
+              {choosingTasks ? <TodaySchedulePicker /> : null}
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  marginTop: 8,
+                }}
+              >
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={[styles.heading, { color: theme.colors.ink }]}>
+                    Your stack · {assembling ? "…" : entries.length}
+                  </Text>
+                  {!assembling ? (
+                    <Text style={{ color: theme.colors.muted }}>{planSummary(entries)}</Text>
+                  ) : null}
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={showOptions ? "Fewer options" : "More options"}
+                  accessibilityState={{ expanded: showOptions }}
+                  onPress={() => setShowOptions(!showOptions)}
+                  style={styles.button}
+                >
+                  <Ionicons
+                    name={showOptions ? "chevron-up" : "ellipsis-horizontal"}
+                    size={20}
+                    color={theme.colors.muted}
+                  />
+                </Pressable>
+              </View>
+              {showOptions ? (
+                <View style={styles.actions}>
+                  <Action
+                    label="Templates"
+                    expanded={showTemplates}
+                    selected={showTemplates}
+                    onPress={() => setShowTemplates(!showTemplates)}
+                  />
+                  <Action
+                    label="Insert break"
+                    onPress={() => void addActivity("break")}
+                    disabled={assembling || runtimeState.pending}
+                  />
+                  <Link
+                    href="/focus"
+                    accessibilityLabel="Open focus mode"
+                    style={{ color: theme.colors.pine, padding: 14, fontWeight: "600" }}
+                  >
+                    Focus
+                  </Link>
+                  <Action
+                    label="Reload today's plan"
+                    onPress={() => void refresh()}
+                    disabled={runtimeState.pending}
+                  />
+                  <Text style={{ color: theme.colors.muted, marginBottom: 8 }}>
+                    Drag the handle to reorder, or focus it and use the arrow keys. Times use{" "}
+                    {timezone}.
+                  </Text>
+                </View>
+              ) : null}
+              {showOptions && showTemplates ? (
                 <View style={styles.section}>
                   <Text style={[styles.heading, { color: theme.colors.ink }]}>
                     Add a template to Today
@@ -324,45 +439,6 @@ export function TodayScreen() {
                   </View>
                 </View>
               ) : null}
-              {choosingTasks ? <TodaySchedulePicker /> : null}
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  marginTop: 8,
-                }}
-              >
-                <Text style={[styles.heading, { color: theme.colors.ink }]}>
-                  Your stack · {assembling ? "…" : entries.length}
-                </Text>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={showOptions ? "Fewer options" : "More options"}
-                  accessibilityState={{ expanded: showOptions }}
-                  onPress={() => setShowOptions(!showOptions)}
-                  style={styles.button}
-                >
-                  <Ionicons
-                    name={showOptions ? "chevron-up" : "ellipsis-horizontal"}
-                    size={20}
-                    color={theme.colors.muted}
-                  />
-                </Pressable>
-              </View>
-              {showOptions ? (
-                <View style={styles.actions}>
-                  <Action
-                    label="Reload today's plan"
-                    onPress={() => void refresh()}
-                    disabled={runtimeState.pending}
-                  />
-                  <Text style={{ color: theme.colors.muted, marginBottom: 8 }}>
-                    Drag the handle to reorder, or focus it and use the arrow keys. Times use{" "}
-                    {timezone}.
-                  </Text>
-                </View>
-              ) : null}
               {review.header}
             </View>
           }
@@ -382,35 +458,42 @@ export function TodayScreen() {
                     entries={tomorrowEntries}
                   />
                 ) : null}
-                <View style={styles.section}>
-                  <Text style={[styles.heading, { color: theme.colors.ink }]}>Add an activity</Text>
-                  <TextInput
-                    accessibilityLabel="Activity title"
-                    value={activityTitle}
-                    onChangeText={setActivityTitle}
-                    placeholder="Activity title"
-                    placeholderTextColor={theme.colors.muted}
-                    style={[
-                      styles.input,
-                      { color: theme.colors.ink, borderColor: theme.colors.inputBorder },
-                    ]}
-                  />
-                  <TextInput
-                    accessibilityLabel="Activity duration in minutes"
-                    value={activityMinutes}
-                    onChangeText={setActivityMinutes}
-                    keyboardType="decimal-pad"
-                    style={[
-                      styles.input,
-                      { color: theme.colors.ink, borderColor: theme.colors.inputBorder },
-                    ]}
-                  />
-                  <Action
-                    label="Add activity"
-                    onPress={() => void addActivity("activity")}
-                    disabled={runtimeState.pending}
-                  />
-                </View>
+                <Action
+                  label={addingActivity ? "Cancel activity" : "Add an activity"}
+                  expanded={addingActivity}
+                  onPress={() => setAddingActivity(!addingActivity)}
+                />
+                {addingActivity ? (
+                  <View style={styles.section}>
+                    <TextInput
+                      accessibilityLabel="Activity title"
+                      value={activityTitle}
+                      onChangeText={setActivityTitle}
+                      placeholder="Activity title"
+                      placeholderTextColor={theme.colors.muted}
+                      style={[
+                        styles.input,
+                        { color: theme.colors.ink, borderColor: theme.colors.inputBorder },
+                      ]}
+                    />
+                    <Text style={{ color: theme.colors.muted }}>Duration (min)</Text>
+                    <TextInput
+                      accessibilityLabel="Activity duration in minutes"
+                      value={activityMinutes}
+                      onChangeText={setActivityMinutes}
+                      keyboardType="decimal-pad"
+                      style={[
+                        styles.input,
+                        { color: theme.colors.ink, borderColor: theme.colors.inputBorder },
+                      ]}
+                    />
+                    <Action
+                      label="Add activity"
+                      onPress={() => void addActivity("activity")}
+                      disabled={runtimeState.pending}
+                    />
+                  </View>
+                ) : null}
                 <Action
                   label={showHistory ? "Hide time & day history" : "Time & day history"}
                   onPress={() => setShowHistory(!showHistory)}
@@ -618,16 +701,17 @@ function IntervalRow(props: { readonly interval: WorkInterval }) {
 }
 const styles = StyleSheet.create({
   column: { width: "100%", maxWidth: 816, alignSelf: "center" },
-  quickActions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
-  quickAction: {
+  mainActions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
+  mainAction: {
+    flexDirection: "row",
     flexGrow: 1,
-    minHeight: 64,
+    flexBasis: 140,
+    minHeight: 48,
     alignItems: "center",
     justifyContent: "center",
-    gap: 5,
-    paddingVertical: 8,
-    paddingHorizontal: 3,
-    borderWidth: stroke.outline,
+    gap: 6,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
     borderRadius: radius.control,
   },
   heading: { fontSize: 19, fontWeight: "600", marginTop: 8, marginBottom: 4 },

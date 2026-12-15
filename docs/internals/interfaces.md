@@ -691,13 +691,12 @@ envelope stays at v1.
 Deploy the matching Worker readers and upgrade gates before enabling these
 writers on connected clients. Earlier journal entries need no conversion.
 
-User completions in the mobile writer prompt for the first 100 reported tasks.
+Until 100 completed tasks have recorded times, the mobile writer offers optional time reporting on completion. Explicit skips retain unknown durations and do not contribute to the count.
 The writer releases its locks before asking, then checks the workspace and
 task versions and replans before committing. Reports are lifetime minutes for
 one task. They stay separate from estimates, daily allocations and recorded
 intervals. Undo uses the task preimage and protects a later time correction.
-The Worker chat tool accepts estimates and user-reported totals. It rejects a
-completion without a report during training so the assistant can ask for one.
+The Worker chat tool accepts estimates and user-reported totals. It accepts completions without a report and leaves missing time unknown.
 Sync replay and imports do not prompt.
 The daily task budget and future drop side stay in the local morning review
 preference. Existing preferences default to the right edge.

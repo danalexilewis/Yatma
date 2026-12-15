@@ -38,7 +38,7 @@ test("task edits and completion survive switching views and reload", async ({ pa
   await page.getByRole("button", { name: "Save and complete" }).click();
   await expect(page.getByLabel(`Complete ${title}`)).toHaveCount(0);
   await page.goto("/chat");
-  await expect(page.getByText("No tasks planned for today")).toBeVisible();
+  await expect(page.getByText("0 tasks · 0 activities · 0 min")).toBeVisible();
   await page.goto("/tasks");
   await page.getByRole("button", { name: "Open tasks" }).click();
   await page.getByText("Completed", { exact: true }).click();
@@ -92,7 +92,7 @@ test("a scripted model tool saves one task and exports the journal", async ({ pa
   await expect(page.getByLabel("Open task: Buy tī bags")).toHaveCount(1);
   await page.goto("/settings?section=account");
   const pending = page.waitForEvent("download");
-  await page.getByText("Export JSONL", { exact: true }).click();
+  await page.getByText("Export task history", { exact: true }).click();
   const download = await pending;
   expect(download.suggestedFilename()).toMatch(/^yatma-events-\d+\.jsonl$/);
   const body = await readFile(await download.path(), "utf8");
@@ -275,11 +275,9 @@ test("local credentials can be replaced and removed without entering the export"
   page,
 }) => {
   await page.goto("/settings?section=ai-chat");
-  await page.getByText("Refresh usage", { exact: true }).click();
-  await expect(page.getByText(/Connect to your account to load usage/)).toBeVisible();
+  await expect(page.getByText("Refresh usage", { exact: true })).toHaveCount(0);
   await page.getByRole("tab", { name: "Account" }).click();
-  await page.getByText("Ping sync server", { exact: true }).click();
-  await expect(page.getByText("Connect your workspace to check sync.")).toBeVisible();
+  await expect(page.getByText("Ping sync server", { exact: true })).toHaveCount(0);
   await page.getByRole("tab", { name: "AI chat" }).click();
   for (const key of ["fake-yatma-test-key-one", "fake-yatma-test-key-two"]) {
     await page.getByLabel("OpenRouter API key").fill(key);
@@ -290,7 +288,7 @@ test("local credentials can be replaced and removed without entering the export"
   }
   await page.getByRole("tab", { name: "Account" }).click();
   const pending = page.waitForEvent("download");
-  await page.getByText("Export JSONL", { exact: true }).click();
+  await page.getByText("Export task history", { exact: true }).click();
   const body = await readFile(await (await pending).path(), "utf8");
   expect(body).not.toContain("fake-yatma-test-key");
   await page.getByRole("tab", { name: "AI chat" }).click();
@@ -302,6 +300,8 @@ test("local credentials can be replaced and removed without entering the export"
 
 test("daily activities persist separately and web reports reminder limits", async ({ page }) => {
   await page.goto("/today");
+  await page.getByRole("button", { name: "Add an activity" }).click();
+  await expect(page.getByText("Duration (min)", { exact: true })).toBeVisible();
   await page.getByLabel("Activity title").fill("Stretch gently");
   await page.getByLabel("Add activity", { exact: true }).click();
   await expect(page.getByLabel("Open details: Stretch gently")).toBeVisible();
@@ -494,20 +494,14 @@ test("one recovered Undo reverses all tool rounds and protects a later edit", as
   await expect(page.getByLabel("Task description")).toHaveValue("");
 });
 
-test("dictation auto-send is opt-in and survives reload", async ({ page }) => {
+test("local settings hide dictation even after opening an old link", async ({ page }) => {
   await page.goto("/settings?section=dictation");
-  const setting = page.getByLabel("Auto-send after dictate");
-  await expect(setting).toBeEnabled();
-  await expect(setting).not.toBeChecked();
-  await setting.click();
-  await expect(setting).toBeChecked();
+  await expect(page.getByLabel("Assistant name")).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Dictation" })).toHaveCount(0);
+  await expect(page.getByLabel("Auto-send after dictate")).toHaveCount(0);
   await page.reload();
-  await expect(setting).toBeChecked();
-  await setting.click();
-  await expect(setting).not.toBeChecked();
-  await page.reload();
-  await expect(setting).toBeEnabled();
-  await expect(setting).not.toBeChecked();
+  await expect(page.getByLabel("Assistant name")).toBeVisible();
+  await expect(page.getByLabel("Auto-send after dictate")).toHaveCount(0);
 });
 
 test("a deleted task can be restored through the catalog after reload", async ({ page }) => {
@@ -669,3 +663,21 @@ test(
     });
   },
 );
+
+test("phone task details wrap long names and defer optional cover controls", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  const title = "Book the car service before the school holidays";
+  await createTask(page, title);
+  await page.getByLabel("Open task: " + title).click();
+  const name = page.getByLabel("Task name", { exact: true });
+  await name.focus();
+  await expect(name).toHaveValue(title);
+  await expect.poll(() => name.evaluate((el) => el.clientHeight)).toBeGreaterThan(55);
+  expect(await name.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+  await expect(page.getByText("Set a follow-up", { exact: true })).toBeVisible();
+  const image = page.getByLabel("Task image URL");
+  await expect(image).toHaveCount(0);
+  await page.getByRole("button", { name: "Cover options" }).click();
+  await expect(image).toBeVisible();
+  await expect(page.getByText("Upload image", { exact: true })).toHaveCount(0);
+});

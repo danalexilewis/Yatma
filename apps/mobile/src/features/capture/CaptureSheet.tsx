@@ -1,7 +1,7 @@
 import type { BatchCommand, ChatStreamItem, Event } from '@yatma/core';
 import { generateShortId, PERSONAL_THREAD_ID } from '@yatma/core';
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 
@@ -24,6 +24,7 @@ import {
 	sendChatTurn,
 	stopChatTurn
 } from '../../sync/chatClient';
+import { useSyncStatus } from '../../state/syncStatusAtom';
 import { getSyncEngine } from '../../sync/engine';
 import { sendLocalDevChatTurn } from '../../sync/localDevChat';
 import { useTheme } from '../../theme/theme';
@@ -52,6 +53,7 @@ export function CaptureSheet(props: CaptureSheetProps) {
 	const insets = useSafeAreaInsets();
 	const store = useAppStore();
 	const dictation = useDictation();
+	const canDictate = useSyncStatus() === 'connected' && !!getSyncEngine();
 	const [draft, setDraft] = useState('');
 	const [busy, setBusy] = useState(false);
 	const [streaming, setStreaming] = useState('');
@@ -348,7 +350,7 @@ export function CaptureSheet(props: CaptureSheetProps) {
 				transparent
 				onRequestClose={() => void requestClose()}
 			>
-				<View style={styles.modalRoot}>
+				<View style={[styles.modalRoot, { paddingTop: insets.top }]}>
 					<ModalBackdrop
 						backgroundColor={theme.colors.overlay}
 						onPress={() => void requestClose()}
@@ -370,6 +372,7 @@ export function CaptureSheet(props: CaptureSheetProps) {
 								style={{
 									color: theme.colors.ink,
 									fontSize: 18,
+									flexShrink: 1,
 									fontWeight: '700'
 								}}
 							>
@@ -382,17 +385,7 @@ export function CaptureSheet(props: CaptureSheetProps) {
 								onPress={() => void requestClose()}
 							/>
 						</View>
-						<Text
-							style={{
-								color: theme.colors.muted,
-								fontSize: theme.type.meta,
-								paddingHorizontal: theme.space.screenX,
-								marginBottom: 8
-							}}
-						>
-							Add X, move Y to the top, finish Z…
-						</Text>
-						{streaming ? (
+						<ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={{ flexGrow: 0 }}>
 							<Text
 								style={{
 									color: theme.colors.muted,
@@ -401,99 +394,111 @@ export function CaptureSheet(props: CaptureSheetProps) {
 									marginBottom: 8
 								}}
 							>
-								{streaming}
+								Add X, move Y to the top, finish Z…
 							</Text>
-						) : null}
-						{error ? (
-							<Text
+							{streaming ? (
+								<Text
+									style={{
+										color: theme.colors.muted,
+										fontSize: theme.type.meta,
+										paddingHorizontal: theme.space.screenX,
+										marginBottom: 8
+									}}
+								>
+									{streaming}
+								</Text>
+							) : null}
+							{error ? (
+								<Text
+									style={{
+										color: theme.colors.danger,
+										fontSize: theme.type.meta,
+										paddingHorizontal: theme.space.screenX,
+										marginBottom: 8
+									}}
+								>
+									{error}
+								</Text>
+							) : null}
+							{dictation.error ? (
+								<Text
+									style={{
+										color: theme.colors.danger,
+										fontSize: theme.type.meta,
+										paddingHorizontal: theme.space.screenX,
+										marginBottom: 8
+									}}
+								>
+									{dictation.error}
+								</Text>
+							) : null}
+							{dictation.recording ? (
+								<Text
+									style={{
+										color: theme.colors.pine,
+										fontSize: theme.type.meta,
+										paddingHorizontal: theme.space.screenX,
+										marginBottom: 8
+									}}
+								>
+									Recording · {Math.floor(dictation.durationMillis / 1000)}s · tap
+									the microphone to stop
+								</Text>
+							) : null}
+							{dictation.transcribing ? (
+								<Text
+									style={{
+										color: theme.colors.muted,
+										fontSize: theme.type.meta,
+										paddingHorizontal: theme.space.screenX,
+										marginBottom: 8
+									}}
+								>
+									Transcribing recording…
+								</Text>
+							) : null}
+							{liveChange ? (
+								<View
+									style={{
+										paddingHorizontal: theme.space.screenX,
+										marginBottom: 8
+									}}
+								>
+									<ChangeCard
+										summary={summarizeChangeEvents(liveChange.events, [
+											{ label: liveChange.summaryLabel }
+										], store.state.folded)}
+										onUndo={busy ? undefined : () => setUndoDialogOpen(true)}
+									/>
+								</View>
+							) : null}
+							<Pressable
+								accessibilityRole='button'
+								{...focus.inset}
+								accessibilityLabel='Save capture as a task'
+								disabled={busy || !draft.trim()}
+								onPress={() => void saveAsTask()}
 								style={{
-									color: theme.colors.danger,
-									fontSize: theme.type.meta,
+									minHeight: 44,
 									paddingHorizontal: theme.space.screenX,
-									marginBottom: 8
+									justifyContent: 'center'
 								}}
 							>
-								{error}
-							</Text>
-						) : null}
-						{dictation.error ? (
-							<Text
-								style={{
-									color: theme.colors.danger,
-									fontSize: theme.type.meta,
-									paddingHorizontal: theme.space.screenX,
-									marginBottom: 8
-								}}
-							>
-								{dictation.error}
-							</Text>
-						) : null}
-						{dictation.recording ? (
-							<Text
-								style={{
-									color: theme.colors.pine,
-									fontSize: theme.type.meta,
-									paddingHorizontal: theme.space.screenX,
-									marginBottom: 8
-								}}
-							>
-								Recording · {Math.floor(dictation.durationMillis / 1000)}s · tap
-								the microphone to stop
-							</Text>
-						) : null}
-						{dictation.transcribing ? (
-							<Text
-								style={{
-									color: theme.colors.muted,
-									fontSize: theme.type.meta,
-									paddingHorizontal: theme.space.screenX,
-									marginBottom: 8
-								}}
-							>
-								Transcribing recording…
-							</Text>
-						) : null}
-						{liveChange ? (
-							<View
-								style={{
-									paddingHorizontal: theme.space.screenX,
-									marginBottom: 8
-								}}
-							>
-								<ChangeCard
-									summary={summarizeChangeEvents(liveChange.events, [
-										{ label: liveChange.summaryLabel }
-									], store.state.folded)}
-									onUndo={busy ? undefined : () => setUndoDialogOpen(true)}
-								/>
-							</View>
-						) : null}
-						<Pressable
-							accessibilityRole='button'
-							{...focus.inset}
-							accessibilityLabel='Save capture as a task'
-							disabled={busy || !draft.trim()}
-							onPress={() => void saveAsTask()}
-							style={{
-								minHeight: 44,
-								paddingHorizontal: theme.space.screenX,
-								justifyContent: 'center'
-							}}
-						>
-							<Text style={{ color: theme.colors.pine, fontWeight: '600' }}>
-								Save as task
-							</Text>
-						</Pressable>
-						<Composer
-							value={draft}
-							onChangeText={setDraft}
-							placeholder='Dictate or type a change…'
-							onSend={() => void onSubmit()}
-							onMic={() => void onMic()}
-							busy={busy || dictation.transcribing}
-							onStop={busy ? () => void onStop() : undefined}
-							autoFocus
-						/>
+								<Text style={{ color: theme.colors.pine, fontWeight: '600' }}>
+									Save as task
+								</Text>
+							</Pressable>
+							<Composer
+								value={draft}
+								onChangeText={setDraft}
+								placeholder={canDictate ? 'Dictate or type a change…' : 'Type a change…'}
+								onSend={() => void onSubmit()}
+								onMic={canDictate || dictation.recording ? () => void onMic() : undefined}
+								busy={busy || dictation.transcribing}
+								onStop={busy ? () => void onStop() : undefined}
+								autoFocus
+							/>
+						</ScrollView>
 					</View>
 				</View>
 			</Modal>
@@ -512,6 +517,7 @@ const styles = StyleSheet.create({
 		justifyContent: 'flex-end'
 	},
 	sheet: {
+		maxHeight: '100%',
 		borderTopLeftRadius: radius.overlay,
 		borderTopRightRadius: radius.overlay,
 		paddingTop: 8

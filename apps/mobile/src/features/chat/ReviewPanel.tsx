@@ -18,6 +18,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import { IconButton } from "../../ui";
 import type { ReviewDecisionResult } from "../../application/review";
@@ -80,7 +81,7 @@ export function ReviewPanel(props: { readonly onDiscuss: (text: string) => void 
         />
       )}
       <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
-        <View style={[styles.modal, { backgroundColor: theme.colors.canvas }]}>
+        <SafeAreaView style={[styles.modal, { backgroundColor: theme.colors.canvas }]}>
           <View
             style={[styles.actions, { paddingHorizontal: theme.space.screenX, marginBottom: 16 }]}
           >
@@ -197,7 +198,7 @@ export function ReviewPanel(props: { readonly onDiscuss: (text: string) => void 
               ))
             )}
           </ScrollView>
-        </View>
+        </SafeAreaView>
       </Modal>
     </>
   );
@@ -581,7 +582,7 @@ const styles = StyleSheet.create({
   modal: {
     flex: 1,
     padding: 20,
-    paddingTop: 50,
+    paddingTop: 12,
     width: "100%",
     maxWidth: 900,
     alignSelf: "center",

@@ -7,9 +7,9 @@ import * as Linking from "expo-linking";
 import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
-import { Platform, Text, View } from "react-native";
+import { Platform, ScrollView, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { SafeAreaProvider } from "react-native-safe-area-context";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
 import { AuthProvider } from "../src/features/auth/AuthProvider";
 import { NotificationProvider } from "../src/features/notifications/NotificationProvider";
@@ -20,6 +20,7 @@ import { AppStateProvider, useAppStore } from "../src/state/atoms";
 import { ThemeProvider } from "../src/theme/ThemeProvider";
 import { workspaceScene } from "../src/ui/WorkspaceFocus";
 import { useTheme } from "../src/theme/theme";
+import { BackButton } from "../src/ui/BackButton";
 import { EmptyState } from "../src/ui/EmptyState";
 import { TimeReportPrompt } from "../src/features/task/TimeReportDialog";
 import { GmailProvider } from "../src/features/gmail/GmailProvider";
@@ -123,11 +124,21 @@ function ThemedApp() {
                       />
                       <Stack.Screen
                         name="contact/[id]"
-                        options={{ headerShown: true, title: "Contact" }}
+                        options={{
+                          headerShown: true,
+                          title: "Contact",
+                          headerBackVisible: false,
+                          headerLeft: () => <BackButton useHistory parent="/contacts" label="Back" />,
+                        }}
                       />
                       <Stack.Screen
                         name="page/[id]"
-                        options={{ headerShown: true, title: "Page" }}
+                        options={{
+                          headerShown: true,
+                          title: "Page",
+                          headerBackVisible: false,
+                          headerLeft: () => <BackButton useHistory parent="/projects" label="Back" />,
+                        }}
                       />
                       <Stack.Screen
                         name="chat/[id]"
@@ -135,7 +146,12 @@ function ThemedApp() {
                       />
                       <Stack.Screen
                         name="project/[id]"
-                        options={{ headerShown: true, title: "Project" }}
+                        options={{
+                          headerShown: true,
+                          title: "Project",
+                          headerBackVisible: false,
+                          headerLeft: () => <BackButton useHistory parent="/projects" label="Back" />,
+                        }}
                       />
                     </Stack>
                   </WorkspaceShell>
@@ -162,31 +178,42 @@ function StorageGate(props: { readonly children: ReactNode }) {
 
   if (!state.ready) {
     return (
-      <View style={{ flex: 1 }} accessibilityRole={state.storageError ? "alert" : undefined}>
-        <EmptyState
-          message={
-            (needsFolder && reconnectError ? reconnectError : state.storageError) ??
-            (waiting
-              ? "Waiting for local storage. Close any Yatma tabs running an older version; this workspace will open automatically."
-              : "Opening your local workspace…")
-          }
-          actionLabel={
-            needsFolder ? "Reconnect folder" : state.storageError ? (Platform.OS === "web" ? "Reload" : "Retry") : undefined
-          }
-          onAction={() => {
-            if (needsFolder) {
-              setReconnectError("");
-              void reconnectFolder()
-                .then(() => switchLocalAccount(state.accountId))
-                .catch((error) => {
-                  if (error instanceof Error && error.name === "AbortError") return;
-                  setReconnectError("Could not reconnect. Choose the same workspace folder and retry.");
-                });
-            } else if (Platform.OS === "web") window.location.reload();
-            else void switchLocalAccount(state.accountId).catch(() => {});
-          }}
-        />
-      </View>
+      <SafeAreaView
+        style={{ flex: 1 }}
+        accessibilityRole={state.storageError ? "alert" : undefined}
+      >
+        <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
+          <EmptyState
+            message={
+              (needsFolder && reconnectError ? reconnectError : state.storageError) ??
+              (waiting
+                ? "Waiting for local storage. Close any Yatma tabs running an older version; this workspace will open automatically."
+                : "Opening your local workspace…")
+            }
+            actionLabel={
+              needsFolder
+                ? "Reconnect folder"
+                : state.storageError
+                  ? Platform.OS === "web"
+                    ? "Reload"
+                    : "Retry"
+                  : undefined
+            }
+            onAction={() => {
+              if (needsFolder) {
+                setReconnectError("");
+                void reconnectFolder()
+                  .then(() => switchLocalAccount(state.accountId))
+                  .catch((error) => {
+                    if (error instanceof Error && error.name === "AbortError") return;
+                    setReconnectError("Could not reconnect. " + state.storageError);
+                  });
+              } else if (Platform.OS === "web") window.location.reload();
+              else void switchLocalAccount(state.accountId).catch(() => {});
+            }}
+          />
+        </ScrollView>
+      </SafeAreaView>
     );
   }
 

@@ -14,35 +14,6 @@
       "usesAppleSignIn": true,
       "infoPlist": {
         "NSMicrophoneUsageDescription": "Yatma uses the microphone for voice capture and dictation.",
-        "UIApplicationShortcutItems": [
-          {
-            "UIApplicationShortcutItemType": "com.yatma.app.dictate",
-            "UIApplicationShortcutItemTitle": "Dictate",
-            "UIApplicationShortcutItemSubtitle": "Capture by voice",
-            "UIApplicationShortcutItemIconType": "UIApplicationShortcutIconTypeCompose",
-            "UIApplicationShortcutItemUserInfo": {
-              "url": "yatma://capture"
-            }
-          },
-          {
-            "UIApplicationShortcutItemType": "com.yatma.app.dictate",
-            "UIApplicationShortcutItemTitle": "Dictate",
-            "UIApplicationShortcutItemSubtitle": "Capture by voice",
-            "UIApplicationShortcutItemIconType": "UIApplicationShortcutIconTypeCompose",
-            "UIApplicationShortcutItemUserInfo": {
-              "url": "yatma://capture"
-            }
-          },
-          {
-            "UIApplicationShortcutItemType": "com.yatma.app.dictate",
-            "UIApplicationShortcutItemTitle": "Dictate",
-            "UIApplicationShortcutItemSubtitle": "Capture by voice",
-            "UIApplicationShortcutItemIconType": "UIApplicationShortcutIconTypeCompose",
-            "UIApplicationShortcutItemUserInfo": {
-              "url": "yatma://capture"
-            }
-          }
-        ],
         "ITSAppUsesNonExemptEncryption": false
       }
     },
@@ -100,7 +71,8 @@
           "cameraPermission": false,
           "microphonePermission": false
         }
-      ]
+      ],
+      "@clerk/expo"
     ],
     "experiments": {
       "typedRoutes": true

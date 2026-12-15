@@ -168,7 +168,7 @@ export function ModelSettingsPanel() {
 				{localOnly
 					? settings?.source === 'personal'
 						? 'Using an OpenRouter key stored on this device.'
-						: 'Save an OpenRouter key on this device to use Yatma chat.'
+						: 'Save an OpenRouter key on this device to enable AI chat.'
 					: !connected
 						? 'Connecting to the Worker to configure AI chat.'
 						: settings?.source === 'personal'

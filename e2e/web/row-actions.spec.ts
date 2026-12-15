@@ -1,3 +1,4 @@
+import { addAdminOpening } from "./task-rows";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 async function swipe(page: Page, title: Locator, direction: "left" | "right") {
@@ -68,7 +69,7 @@ test("desktop shortcuts follow hover and keyboard focus without moving rows", as
   await expect(page.getByLabel("Open Welcome to Yatma", { exact: true })).toHaveCount(0);
   const open = page.getByLabel("Remove Welcome to Yatma from today", { exact: true });
   await expect(open).toBeVisible();
-  await expect(page.getByText("Your stack · 4")).toBeVisible();
+  await expect(page.getByText("Your stack · 1")).toBeVisible();
   const original = (await open.boundingBox())!;
   const entry = page.getByLabel("Open details: Welcome to Yatma");
   const entryBounds = await entry.boundingBox();
@@ -90,6 +91,7 @@ test.describe("touch rows", () => {
 
   test("opening playback keeps the title and trailing buttons in place", async ({ page }) => {
     await page.goto("/today");
+    await addAdminOpening(page);
     const more = page.getByLabel("Playback actions for Mindfulness");
     const remove = page.getByLabel("Remove Mindfulness from today");
     const title = page.getByLabel("Open details: Mindfulness");
@@ -119,16 +121,16 @@ test.describe("touch rows", () => {
     await expect(task).not.toContainText("Scheduled");
     await schedule.tap();
     await expect(task).toContainText("Scheduled 2026-12-14");
-    await swipe(page, page.getByLabel("Open task: Ask Yatma to plan your day"), "left");
-    await expect(button("Schedule Ask Yatma to plan your day for tomorrow")).toBeVisible();
-    await button("Schedule Ask Yatma to plan your day for next week").tap();
-    await expect(page.getByLabel("Open task: Ask Yatma to plan your day")).toContainText(
+    await swipe(page, page.getByLabel("Open task: Pick a task for today"), "left");
+    await expect(button("Schedule Pick a task for today for tomorrow")).toBeVisible();
+    await button("Schedule Pick a task for today for next week").tap();
+    await expect(page.getByLabel("Open task: Pick a task for today")).toContainText(
       "Scheduled 2026-12-21",
     );
 
     await page.goto("/today");
     const entry = page.getByLabel("Open details: Welcome to Yatma");
-    await expect(page.getByText("Your stack · 4")).toBeVisible();
+    await expect(page.getByText("Your stack · 1")).toBeVisible();
     await expect(entry).toBeVisible();
     await swipe(page, entry, "right");
     await expect(button("Start Welcome to Yatma")).toBeVisible();

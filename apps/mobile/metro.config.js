@@ -10,8 +10,11 @@ const config = getDefaultConfig(__dirname);
 const workspaceRoot = path.resolve(__dirname, "../..");
 const tlsCert = process.env.SSL_CRT_FILE || path.join(workspaceRoot, ".certs/localhost.pem");
 const tlsKey = process.env.SSL_KEY_FILE || path.join(workspaceRoot, ".certs/localhost-key.pem");
-// Native builds run export:embed without a dev server or local TLS keys.
-const exporting = process.argv.includes("export") || process.argv.includes("export:embed");
+// Both the embedded bundle and the Expo Updates manifest load Metro without a server.
+const exporting =
+  process.argv.includes("export") ||
+  process.argv.includes("export:embed") ||
+  path.basename(process.argv[1] ?? "") === "createUpdatesResources.js";
 if (!exporting && fs.existsSync(tlsCert) && fs.existsSync(tlsKey)) {
   // Expo 58's --https flag alone does not configure Metro's TLS listener.
   config.server.tls = { key: fs.readFileSync(tlsKey), cert: fs.readFileSync(tlsCert) };

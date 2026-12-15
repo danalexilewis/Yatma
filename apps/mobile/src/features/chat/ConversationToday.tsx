@@ -6,6 +6,7 @@ import { Text, View } from "react-native";
 import { useAssistantName, useTheme } from "../../theme/theme";
 import { focus } from "../../ui/focus";
 import { IconButton } from "../../ui/IconButton";
+import { planSummary } from "../today/planSummary";
 import { useStackPlayer } from "../player/PlayerProvider";
 import { useTaskNavigation } from "../task/useTaskNavigation";
 
@@ -16,7 +17,7 @@ export function ConversationToday(props: {
 }) {
   const theme = useTheme();
   const assistantName = useAssistantName();
-  const { state, date, dayId } = useStackPlayer();
+  const { state, date, dayId, entries } = useStackPlayer();
   const navigation = useTaskNavigation();
   if (!state.ready) return null;
 
@@ -47,9 +48,7 @@ export function ConversationToday(props: {
         </Link>
         {props.reviewAction}
       </View>
-      {!tasks.length && (
-        <Text style={{ color: theme.colors.muted }}>No tasks planned for today</Text>
-      )}
+      <Text style={{ color: theme.colors.muted }}>{planSummary(entries)}</Text>
       {tasks
         .filter((task) => updated.has(task.id))
         .map((task) => (

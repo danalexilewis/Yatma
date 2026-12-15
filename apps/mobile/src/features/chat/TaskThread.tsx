@@ -35,6 +35,7 @@ export function TaskThread(props: {
   } | null;
   readonly reviewAction: ReactNode;
   readonly footer?: ReactNode;
+  readonly planSetup?: boolean;
   readonly onSelectFollowup?: (question: string) => void;
 }) {
   const theme = useTheme();
@@ -451,7 +452,9 @@ export function TaskThread(props: {
               </View>
             ) : null}
             {props.footer}
-            {emptyLocalThread && !props.busy && <CloudWelcome />}
+            {(emptyLocalThread || props.planSetup) && !props.busy && (
+              <CloudWelcome planning={props.planSetup} />
+            )}
             {!active && !props.busy && (
               <ConversationToday
                 reviewAction={props.reviewAction}

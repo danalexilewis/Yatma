@@ -66,8 +66,9 @@ export function AccountActions(props: {
           {failure}
         </Text>
       )}
+      <Text style={{ color: theme.colors.muted }}>Save a copy of your history as a JSONL file.</Text>
       {button(
-        "Export JSONL",
+        "Export task history",
         () => void run(shareEventsJsonl, "Export failed. Check file access and try again."),
       )}
       {props.signedIn && (

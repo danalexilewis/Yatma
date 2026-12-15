@@ -81,7 +81,7 @@ export function TodaySchedulePicker() {
         })
       ) : (
         <Text style={{ color: theme.colors.muted, paddingVertical: 12 }}>
-          No open tasks to schedule.
+          Use Add task above to plan your first task.
         </Text>
       )}
     </View>

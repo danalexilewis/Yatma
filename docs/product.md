@@ -138,9 +138,18 @@ spoken reply stays short. The usable result is a card under that message.
 ## Home and morning review
 
 Yatma opens to **Today**. Select the Yatma mark or the first navigation item
-to return to your tasks, activities and breaks. **Templates** adds missing
+to return to your tasks, activities and breaks. Choose **Add task**, enter a title and
+select **Add to Today**. Choose **Start in Focus** to start the timer.
+Choose **Add an activity** to enter its name and duration in minutes.
+New workspaces have no opening routine. Pick one in Routines if you want a recurring start.
+Under **More options**, **Templates** adds missing
 items from a routine without changing your default opening routine.
-Use **Insert break** to add a break directly.
+Choose **Insert break** in the same menu for a pause. The stack summary includes
+activities and breaks. The review budget measures tasks only.
+
+**Plan today** offers manual task selection or AI setup when you have no model key.
+You can use Today and Focus offline. For AI, review the data sent and costs in
+**Settings → AI chat** before entering a personal OpenRouter key.
 
 Use **+** on a suggestion to start now, set it next or add it to the end. Use **−** on a planned task to defer or cancel it. Select **Review today's tasks** or **Review plan** to edit estimates and your budget inline.
 **Settings → Morning review** controls the prompt on Today. The default is
@@ -185,7 +194,7 @@ select **Left** under **Settings → Morning review** and save. You can also tap
 the handle or focus it and press Enter for the same moves. **Undo** reverses
 a saved move.
 
-After sending someone a message, open the task and choose **Waiting for reply**
+After sending someone a message, open the task and choose **Set a follow-up**
 and either **Follow up in 1 week** or **Follow up in 2 weeks**. This takes it
 off the plan. If you hear nothing, the task returns as a suggestion on that
 date. For an offline reply, choose **Manage follow-up → Reply received**.
@@ -199,9 +208,9 @@ In Chat, **Needs review → Link to task** connects an unmatched message.
 Automatic matching of later imports requires the [Gmail thread setting](development/gmail.md).
 Yatma cannot see when you send a message. Start the wait yourself.
 
-**Training mode** asks for total actual minutes when you complete a task.
+**Complete without logging time** leaves the duration unknown. To record time, enter total minutes and choose **Save and complete**.
 Today's live timer and the estimate are references. A report covers work
-across all days. Reporting becomes optional at 100 distinct completed tasks
+across all days. The optional prompt stops at 100 distinct completed tasks
 with recorded time in this workspace. Reopening clears the report, and deleted
 or cancelled tasks do not count. Open a completed task to correct or add time.
 The review compares estimates with reported time for tasks that have both.
@@ -269,9 +278,19 @@ Original bundled forest, rainy-window and coast scenes accompany continuous
 forest/rain/ocean soundscapes. A sliding scene chooser controls scene, gain and
 mute independently of work state. Focus entry uses a restrained slide/fade and
 honors reduced motion. Workspace navigation uses four bottom tabs through 768 logical pixels.
-On narrow screens, Conversation is labelled **Chat**. **More** opens Projects, Contacts, Routines,
-Focus mode and Settings. Wider
-windows use a hamburger menu with an overlay drawer until 1,000 pixels, where
+The four tabs are **Today**, the named assistant, **Tasks** and **More**.
+Tab roots have no Back or Close button. Projects, Contacts, Routines and Settings
+keep **More** selected and show a leading chevron back to that menu. Back on a
+project, page or contact returns to its opener. A direct link without history
+returns to Projects or Contacts.
+
+Full-screen dialogs have a visible Close or Cancel control, except for required
+steps such as initial workspace setup or mandatory authentication. Dismissing a
+nested dialog leaves the screen beneath it open. Closing Focus returns to the
+opener and leaves the timer running. With no opener, Focus returns to Today
+and task details return to Tasks.
+
+Wider windows use a hamburger menu with an overlay drawer until 1,000 pixels, where
 the drawer docks and can collapse to icons. When the height reaches 1.7 times
 the width, a compact popover replaces either drawer. Quick switch and New task
 remain visible outside the menu. Focus mode hides workspace navigation.
@@ -357,7 +376,7 @@ across the workspace. A project view shows only mail matching its own rules.
 
 ## Local-first and sync
 
-- The phone keeps Markdown tasks and private event history in its documents folder. Task management works offline; chat needs a connection.
+- On iPhone, choose an empty folder in Files for Markdown tasks and projects. Keep it private and use one device at a time. Chat history and settings stay in the app. Task management works offline. AI replies need a connection.
 - One Cloudflare Worker plus one Durable Object per user (`UserSpace`) owns that user’s log, runs the agent, and schedules curation.
 - Typed HTTPS endpoints handle journal and turn operations alongside WebSocket RPC and streamed observations. Clerk handles app identity. The personal Worker verifies a paired device credential before forwarding requests to the owner’s `UserSpace`.
 
@@ -421,7 +440,7 @@ no cloud storage. See [setup and verification limits](development/cloudflare-ima
 
 ## Task field guide
 
-In Tasks, use Add task or open a row. Edit the title and description, then leave the field to save. Add todo creates a checklist line within this task. Check it and reopen the task to verify it stayed checked. The task itself stays open. Use the status filter to find completed, cancelled or deleted tasks and reopen or restore them. Filters and sorting change the catalog view. Select rows before assigning a project in bulk. Clear filters to find an apparently missing row.
+In Tasks, the circle completes a task. Choose **Select** to show square checkboxes for bulk actions. Clear the selection to leave that mode. Open a row to edit it. **Set a follow-up** offers a reminder to check for a reply. Expand **Cover options** to change its image. Edit the title and description, then leave the field to save. Add todo creates a checklist line within this task. Check it and reopen the task to verify it stayed checked. The task itself stays open. Use the status filter to find completed, cancelled or deleted tasks and reopen or restore them. Filters and sorting change the catalog view. Choose **Select** to show square checkboxes for bulk assignment. The circle completes a task. Clear filters to find an apparently missing row.
 
 Priority expresses importance. An estimate is a starting amount of work. Today's allocation is the current allowance. Enter a valid calendar date and press Save for a deadline. Schedule separately, then defer from Today and confirm the deadline and logged work stayed put. Drag the handle to change the day order. Use More options for a manual break, or add a standalone activity at the bottom. Activities stay out of Tasks. Reopen Today to check the order. If a save fails, check the last committed state before retrying. Older tasks can have empty fields. A broken cover can fall back to a project image or generated tile. See [private image setup](#image-storage-setup).
 
@@ -439,7 +458,7 @@ In Review settings, choose a local time and timezone for invitations. Disable th
 
 ## Settings and accounts
 
-Theme changes appearance and accent. Reopen Settings to verify persistence. In AI chat, save, replace or remove a personal key. A connected account stores it encrypted on the Worker. Unsigned workspaces store a separate key on this device. Use a disposable browser profile for local testing. Personal deployments have no server key fallback. Check the displayed source before sending a request. Refresh usage shows the daily token budget for a connected account. Ping sync server checks connectivity. If either fails, check sign-in and connection before retrying.
+Theme changes appearance and accent. Reopen Settings to verify persistence. In AI chat, save, replace or remove a personal key. A connected account stores it encrypted on the Worker. Unsigned workspaces store a separate key on this device. Use a disposable browser profile for local testing. Personal deployments have no server key fallback. Check the displayed source before sending a request. Refresh usage shows the daily token budget for a connected account. Connection checks and usage reports appear only when connected. If either fails, check sign-in and connection before retrying.
 
 In an unsigned workspace, save your personal OpenRouter key in **Settings → AI chat**. Chat sends messages, workspace context and requested tool results to OpenRouter.
 
@@ -461,6 +480,6 @@ In Routines, set an opening for future days or append it to Today. Append the sa
 
 ## Export and deletion
 
-Export JSONL in Settings writes one local journal event per line, including historical content. Check the file by parsing each line and finding a known task event. Treat exports as private even though stored provider credentials are separate. Download on web or share on native. If delivery fails, check file permissions and retry. Exports are snapshots with no automatic restore.
+**Export task history** in Settings writes one local journal event per line, including historical content. Check the file by parsing each line and finding a known task event. Treat exports as private even though stored provider credentials are separate. Download on web or share on native. If delivery fails, check file permissions and retry. Exports are snapshots with no automatic restore.
 
 Sign out to leave an account. Delete account requires separate confirmation and a connection. It requests permanent removal of the synced journal, image uploads, stored key and account, including Gmail disconnection. After server success the client clears this account's local store and signs out. A failure may follow partial removal. Reconnect and retry deletion. Check other devices and independently saved exports separately. Only exercise this flow with disposable identities during [release checks](development/feature-verification.md#connected-checks).

@@ -300,12 +300,12 @@ async function executeFromSnapshot(
   if (planned.success.drafts.length === 0) {
     return { events: [], noops: planned.success.noops, folded: snapshot.folded };
   }
-  if (actor.kind === "user" && !context?.undoes) {
-    const request = missingTimes(snapshot.folded, planned.success, now);
+  if (deps.requestTimes && actor.kind === "user" && !context?.undoes) {
+    const request = missingTimes(snapshot.folded, planned.success, now, reports);
     if (request)
       throw mutationFailure(
         "time_required",
-        "Report actual time to complete these tasks.",
+        "Choose whether to log time for these tasks.",
         request,
       );
   }

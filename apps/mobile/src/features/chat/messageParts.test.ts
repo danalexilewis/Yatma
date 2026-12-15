@@ -12,6 +12,18 @@ import { flattenThreadMessages, parseMessageParts } from "./messageParts";
 const ref = "[Task](task:t_AAAAAAA1)";
 
 describe("deterministic message parts", () => {
+  it("labels planning requests without rewriting the skill sent to the assistant", () => {
+    const message = {
+      id: "plan",
+      role: "user" as const,
+      at: "2026-11-10T00:00:00Z",
+      text: "/plan-today",
+    };
+    const rows = flattenThreadMessages([{ chatId: PERSONAL_THREAD_ID, message }]);
+    expect(rows[1]).toMatchObject({ parts: [{ parts: [{ text: "Plan my day" }] }] });
+    expect(message.text).toBe("/plan-today");
+  });
+
   it("keeps repeated occurrences, bullets, numbered prefixes and historical commentary", () => {
     const parts = parseMessageParts(
       `Start here\n- ${ref} — Original commentary\n2. ${ref}\n${ref}\nThe ${ref} stays inline.`,

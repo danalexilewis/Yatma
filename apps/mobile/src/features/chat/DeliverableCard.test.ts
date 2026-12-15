@@ -20,8 +20,17 @@ vi.mock("expo-crypto", () => ({
 }));
 vi.mock("react-native", async () => {
   const native = await vi.importActual<typeof import("react-native")>("react-native-web");
-  return native;
+  // The DOM harness does not dispatch CSS animationend on modal dismissal.
+  const react = await import("react");
+  return {
+    ...native,
+    Modal: (props: import("react-native").ModalProps) =>
+      react.createElement(native.Modal, { ...props, animationType: "none" }),
+  };
 });
+vi.mock("react-native-safe-area-context", async () => ({
+  SafeAreaView: (await import("react-native")).View,
+}));
 vi.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
 vi.mock("expo-router", () => ({
   Link: (props: { readonly children?: unknown }) => props.children ?? null,
@@ -136,6 +145,10 @@ describe("deliverable cards", () => {
     expect(document.body.textContent).toContain("Full report ending.");
     await press("Download");
     expect(shareDeliverableFile).toHaveBeenLastCalledWith({ filename: "weekly-report.md", body });
+    const close = document.body.querySelector<HTMLButtonElement>('[aria-label="Close"]');
+    expect(close).toBeTruthy();
+    await act(async () => close!.click());
+    expect(document.body.textContent).not.toContain("Full report ending.");
   });
 
   it("keeps copy available and reports share errors", async () => {

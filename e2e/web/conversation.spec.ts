@@ -175,7 +175,7 @@ test("a saved Today review can finish and reopen its receipt from history", asyn
   await page.getByRole("button", { name: "Save and complete" }).click();
   await expect(page.getByLabel("Message Cogsworth")).toBeVisible();
   await page.reload();
-  await expect(page.getByText("No tasks planned for today")).toBeVisible();
+  await expect(page.getByText("0 tasks · 0 activities · 0 min")).toBeVisible();
   await page.getByLabel(/^Today summary,/).click();
   await page.getByLabel("Task list for Today").click();
   await expect(page.getByText("To do → Done")).toBeVisible();
@@ -211,7 +211,7 @@ test("Link to task attaches imported mail to existing work without scheduling it
   await page.getByRole("button", { name: /^Welcome to Yatma/ }).click();
   await expect(page.getByText("Decision saved.")).toBeVisible();
   await page.getByLabel("Close review", { exact: true }).click();
-  await expect(page.getByText("No tasks planned for today")).toBeVisible();
+  await expect(page.getByText("0 tasks · 0 activities · 0 min")).toBeVisible();
   await page.goto("/tasks");
   await scheduleToday(page, "Welcome to Yatma");
   await page.goto("/today");
@@ -241,7 +241,7 @@ test("two overnight replies replace a follow-up with one suggestion for the link
   const row = page.getByLabel("Review Welcome to Yatma", { exact: true });
   await expect(row).toContainText("New email");
   await row.click();
-  await page.getByRole("button", { name: "Waiting for reply" }).click();
+  await page.getByRole("button", { name: "Set a follow-up" }).click();
   await page.getByRole("radio", { name: "Follow up in 2 weeks" }).click();
   await expect(page.getByText(/Waiting for reply · Follow up 2026-12-28/).last()).toBeVisible();
   await page.getByRole("dialog", { name: "Task details" }).getByLabel("Close task details").click();
@@ -282,7 +282,7 @@ test("Today shows every scheduled task on entry, reload and both offline list co
   for (const title of [
     longTitle,
     "Welcome to Yatma",
-    "Ask Yatma to plan your day",
+    "Pick a task for today",
     "Choose a task for Today and open focus mode",
   ]) {
     await scheduleToday(page, title);
@@ -467,7 +467,7 @@ test("keyboard focus stays local and interrupted drags do not place tasks", asyn
     await expect(page.getByText("0 placed · 3 left · 0 changed")).toBeVisible();
   }
   await page.getByLabel("Place Welcome to Yatma in Urgent & important").press("Enter");
-  await page.getByLabel("Place Ask Yatma to plan your day in Urgent & important").click();
+  await page.getByLabel("Place Pick a task for today in Urgent & important").click();
   await page.getByLabel("Inspect Urgent & important stack, 2 tasks").click();
   await page.getByLabel("Move Welcome to Yatma", { exact: true }).click();
   await card.dragTo(page.getByLabel("Place Welcome to Yatma in Important, not urgent"));
@@ -754,7 +754,7 @@ test("each quadrant has a top-left heading and every placed task has its own tit
   const board = page.getByLabel("Current activity");
   const titles = [
     "Welcome to Yatma",
-    "Ask Yatma to plan your day",
+    "Pick a task for today",
     "Choose a task for Today and open focus mode",
   ];
   const mini = (title: string) =>
@@ -779,10 +779,12 @@ test("each quadrant has a top-left heading and every placed task has its own tit
     const headings = ["Do", "Schedule", "Delegate", "Eliminate"];
     for (const [i, label] of cells.entries()) {
       const cell = board.getByLabel(label, { exact: true }).locator("..");
-      const box = (await cell.boundingBox())!;
-      const heading = (await cell.getByText(headings[i]!, { exact: true }).boundingBox())!;
-      expect(heading.x - box.x).toBeLessThan(20);
-      expect(heading.y - box.y).toBeLessThan(32);
+      await expect(async () => {
+        const box = (await cell.boundingBox())!;
+        const heading = (await cell.getByText(headings[i]!, { exact: true }).boundingBox())!;
+        expect(heading.x - box.x).toBeLessThan(20);
+        expect(heading.y - box.y).toBeLessThan(32);
+      }).toPass({ timeout: 3000 });
     }
     const cell = (await board.getByLabel(cells[0]!, { exact: true }).locator("..").boundingBox())!;
     const boxes: (typeof cell)[] = [];
@@ -805,9 +807,9 @@ test("each quadrant has a top-left heading and every placed task has its own tit
     await expect(page.getByRole("tooltip")).toHaveText(titles[0]!);
   }
   await mini(titles[1]!).click();
-  await page.getByLabel("Place Ask Yatma to plan your day in Important, not urgent").click();
+  await page.getByLabel("Place Pick a task for today in Important, not urgent").click();
   await expect(mini(titles[1]!)).toHaveCount(0);
-  await expect(board.getByLabel("Select Ask Yatma to plan your day in Schedule")).toBeVisible();
+  await expect(board.getByLabel("Select Pick a task for today in Schedule")).toBeVisible();
   await page.getByLabel("Undo last change").click();
   await expect(mini(titles[1]!)).toBeVisible();
 });

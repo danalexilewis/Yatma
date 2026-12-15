@@ -48,7 +48,7 @@ import {
   type LocalMutationResult,
   type LocalUndoResult,
 } from "../application/mutations";
-import type { TimeReport, TimeRequest } from "../application/completionTime";
+import { completionCancelled, type TimeReport, type TimeRequest } from "../application/completionTime";
 import { createTaskInteractions, type TaskInteractions } from "../application/taskInteractions";
 
 export type AppState = {
@@ -288,7 +288,7 @@ export function AppStateProvider(props: { readonly children: ReactNode }) {
 
   function closeTimeRequest(reports?: readonly TimeReport[]) {
     if (reports) pendingTime.current?.resolve(reports);
-    else pendingTime.current?.reject(new Error("Completion cancelled. Tasks left open."));
+    else pendingTime.current?.reject(completionCancelled);
     pendingTime.current = null;
     setTimeRequest(null);
   }
@@ -349,12 +349,16 @@ export function AppStateProvider(props: { readonly children: ReactNode }) {
               {
                 type: "task.create",
                 taskId: TaskIdSchema.make(generateShortId("t_")),
-                input: { title: "Welcome to Yatma", projectId },
+                input: {
+                  title: "Welcome to Yatma",
+                  projectId,
+                  notes: "Add a task on Today, then start a focus session. Tap the circle beside a task to finish it.",
+                },
               },
               {
                 type: "task.create",
                 taskId: TaskIdSchema.make(generateShortId("t_")),
-                input: { title: "Ask Yatma to plan your day", projectId },
+                input: { title: "Pick a task for today", projectId },
               },
               {
                 type: "task.create",

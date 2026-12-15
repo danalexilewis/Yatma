@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { View } from "react-native";
+import { ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { currentFolder } from "../../db/phoneFolder";
@@ -30,24 +30,31 @@ export function WorkspaceFolderGate({ children }: { readonly children: ReactNode
   if (status === "ready") return children;
   return (
     <SafeAreaView style={{ flex: 1 }}>
-      {status === "choose" ? (
-        <View style={{ flex: 1, justifyContent: "center", padding: space.screenX }}>
+      <ScrollView
+        contentContainerStyle={{
+          flexGrow: 1,
+          justifyContent: "center",
+          paddingHorizontal: space.screenX,
+          paddingVertical: 28,
+        }}
+      >
+        {status === "choose" ? (
           <TaskFolderSettings onConnected={() => setStatus("ready")} />
-        </View>
-      ) : (
-        <EmptyState
-          message={
-            status === "checking"
-              ? "Checking your workspace folder…"
-              : "Could not open your workspace folder setting."
-          }
-          actionLabel={status === "error" ? "Retry" : undefined}
-          onAction={() => {
-            setStatus("checking");
-            setAttempt((value) => value + 1);
-          }}
-        />
-      )}
+        ) : (
+          <EmptyState
+            message={
+              status === "checking"
+                ? "Checking your workspace folder…"
+                : "Could not open your workspace folder setting."
+            }
+            actionLabel={status === "error" ? "Retry" : undefined}
+            onAction={() => {
+              setStatus("checking");
+              setAttempt((value) => value + 1);
+            }}
+          />
+        )}
+      </ScrollView>
     </SafeAreaView>
   );
 }

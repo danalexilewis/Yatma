@@ -25,6 +25,7 @@ import {
   localUserActor,
   type LocalMutationWriterDeps,
 } from "./mutations";
+import { reconcileDocuments, renderDocuments } from "../db/documents";
 import { planActivityTaskCommands } from "./activity";
 import { planMorningReviewCommands, reviewFingerprint } from "./morningReviewPolicy";
 import { planReplyFollowUp } from "./replyFollowUp";
@@ -1018,12 +1019,12 @@ describe("morning review actions", () => {
   });
 });
 
-describe("completion time training", () => {
+describe("optional completion time", () => {
   const id = TaskId.make("t_AAAAAAA1");
   const done = { type: "task.update" as const, input: { taskId: id, status: "done" as const } };
   const now = "2026-10-15T08:00:00.000Z";
 
-  it("requires the 100th distinct report but leaves the next task optional in the same batch", async () => {
+  it("offers the 100th distinct report and stops prompting in the same batch", async () => {
     const prompts: string[][] = [];
     const h = makeHarness({
       requestTimes: async ({ tasks, reported }) => {
@@ -1062,6 +1063,74 @@ describe("completion time training", () => {
     expect(taskTimingSummary(h.folded.tasks.values()).reported).toBe(100);
   });
 
+  it("replays skipped and timed completions together without counting an estimate", async () => {
+    const other = createTask("t_BBBBBBB2", "Reported");
+    const h = makeHarness({
+      requestTimes: async ({ tasks }) =>
+        tasks.map(({ task, updatedAt }) => ({
+          taskId: task.id,
+          updatedAt,
+          minutes: task.id === id ? null : 7.5,
+        })),
+    });
+    await h.writer.execute(
+      [
+        { type: "task.create", taskId: id, input: { title: "Welcome", estimateMinutes: 10 } },
+        other,
+      ],
+      actor,
+    );
+    await h.writer.execute(
+      [done, { type: "task.update", input: { taskId: other.taskId, status: "done" } }],
+      actor,
+    );
+    const replay = foldEvents(h.folded.events);
+    const files = renderDocuments({}, h.folded);
+    expect(files[`tasks/${id}.md`]).not.toContain("actualMinutes");
+    expect(files[`tasks/${other.taskId}.md`]).toContain("actualMinutes: 7.5");
+    expect(reconcileDocuments(files, replay, replay, "device-writer")).toEqual([]);
+    expect(replay.tasks.get(id)).toMatchObject({ status: "done", estimateMinutes: 10 });
+    expect(replay.tasks.get(id)?.actualMinutes).toBeUndefined();
+    expect(replay.tasks.get(other.taskId)).toMatchObject({ status: "done", actualMinutes: 7.5 });
+    expect(taskTimingSummary(replay.tasks.values())).toMatchObject({
+      reported: 1,
+      totalMinutes: 7.5,
+      paired: 0,
+      estimatedMinutes: 0,
+    });
+    expect(h.published).toBe(2);
+  });
+
+  it("finishes a linked player entry without inferring time from tracked work", async () => {
+    const date = now.slice(0, 10);
+    const timezone = "UTC";
+    const entryId = taskDayEntryId(stackDayId(date, timezone), id);
+    const h = makeHarness({
+      requestTimes: async ({ tasks }) => [
+        { taskId: id, updatedAt: tasks[0]!.updatedAt, minutes: null },
+      ],
+    });
+    await h.writer.execute(
+      [
+        { type: "task.create", taskId: id, input: { title: "Notes", scheduledDate: date } },
+        { type: "day.ensure", date, timezone },
+        {
+          type: "player.play",
+          entryId,
+          intervalId: "work",
+          deviceId: DeviceId.make("device-writer"),
+        },
+      ],
+      actor,
+    );
+    await h.writer.execute([{ type: "player.finish", entryId }], actor);
+    const replay = foldEvents(h.folded.events);
+    expect(replay.tasks.get(id)?.status).toBe("done");
+    expect(replay.dayEntries.get(entryId)?.status).toBe("done");
+    expect(replay.tasks.get(id)?.actualMinutes).toBeUndefined();
+    expect(taskTimingSummary(replay.tasks.values()).reported).toBe(0);
+  });
+
   it("preserves a later time correction when undoing an earlier completion", async () => {
     const h = makeHarness();
     const date = now.slice(0, 10);
@@ -1090,7 +1159,7 @@ describe("completion time training", () => {
     expect(h.folded.dayEntries.get(entryId)?.status).toBe("done");
   });
 
-  it("does not publish any change when time is missing, invalid or cancelled", async () => {
+  it("does not publish any change when time is invalid or the prompt is cancelled", async () => {
     for (const minutes of [0, -1, NaN, Infinity, null]) {
       const h = makeHarness({
         requestTimes: async ({ tasks }) => {
@@ -1105,17 +1174,20 @@ describe("completion time training", () => {
     }
   });
 
-  it("releases the lock while asking and rejects stale answers after a competing write", async () => {
-    const h = makeHarness({
-      requestTimes: async ({ tasks }) => {
-        await h.writer.execute([updateTask(id, "Other tab")], actor);
-        return [{ taskId: id, updatedAt: tasks[0]!.updatedAt, minutes: 12 }];
-      },
-    });
-    await h.writer.execute([createTask(id, "Notes")], actor);
-    await expect(h.writer.execute([done], actor)).rejects.toThrow("changed");
-    expect(h.folded.tasks.get(id)).toMatchObject({ title: "Other tab", status: "todo" });
-  });
+  it.each([12, null])(
+    "releases the lock and rejects stale answers after a competing write (%s minutes)",
+    async (minutes) => {
+      const h = makeHarness({
+        requestTimes: async ({ tasks }) => {
+          await h.writer.execute([updateTask(id, "Other tab")], actor);
+          return [{ taskId: id, updatedAt: tasks[0]!.updatedAt, minutes }];
+        },
+      });
+      await h.writer.execute([createTask(id, "Notes")], actor);
+      await expect(h.writer.execute([done], actor)).rejects.toThrow("changed");
+      expect(h.folded.tasks.get(id)).toMatchObject({ title: "Other tab", status: "todo" });
+    },
+  );
 
   it("rejects an answer from the previous workspace", async () => {
     let generation = 1;

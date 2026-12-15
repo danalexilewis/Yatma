@@ -41,7 +41,7 @@ export function TasksScreen(props: {
   const [scheduled, setScheduled] = useState<NonNullable<TaskCatalogFilter["scheduled"]>>("all");
   const [due, setDue] = useState<TaskCatalogFilter["due"]>(props.initialDue ?? "all");
   const [projectId, setProjectId] = useState<ProjectId | null | undefined>(props.projectId);
-  const [selected, setSelected] = useState<TaskId[]>([]);
+  const [selected, setSelected] = useState<TaskId[] | null>(null);
   const list = useRef<FlatList<Task>>(null);
   const editor = useRef<ComponentRef<typeof TextInput>>(null);
   const [appended, setAppended] = useState<TaskId[]>([]);
@@ -68,7 +68,7 @@ export function TasksScreen(props: {
     const order = new Map(appended.map((id, index) => [id, index]));
     tasks.sort((a, b) => (order.get(a.id) ?? -1) - (order.get(b.id) ?? -1));
   }
-  const selectedTasks = selected.filter((id) => folded.tasks.has(id));
+  const selectedTasks = (selected ?? []).filter((id) => folded.tasks.has(id));
   const selectedProjects = new Set(selectedTasks.map((id) => folded.tasks.get(id)?.projectId));
   const selectedProject = selectedProjects.size === 1 ? [...selectedProjects][0] : undefined;
   async function assign(next: ProjectId | null) {
@@ -82,7 +82,7 @@ export function TasksScreen(props: {
           input: { taskId, projectId: next },
         })),
       );
-      setSelected([]);
+      setSelected(null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not assign tasks.");
     } finally {
@@ -129,7 +129,7 @@ export function TasksScreen(props: {
   }
   function toggle(taskId: TaskId) {
     setSelected((ids) =>
-      ids.includes(taskId) ? ids.filter((id) => id !== taskId) : [...ids, taskId],
+      !ids ? null : ids.includes(taskId) ? ids.filter((id) => id !== taskId) : [...ids, taskId],
     );
   }
   return (
@@ -141,7 +141,7 @@ export function TasksScreen(props: {
         status={status}
         onStatus={(value) => {
           setStatus(value);
-          setSelected([]);
+          setSelected(null);
         }}
         sort={sort}
         onSort={(value) => {
@@ -157,10 +157,13 @@ export function TasksScreen(props: {
         scoped={!!props.projectId}
         projects={projects}
         count={tasks.length}
+        selecting={selected !== null}
+        onSelect={() => setSelected([])}
         selected={selectedTasks.length}
         allSelected={tasks.length > 0 && tasks.every((task) => selectedTasks.includes(task.id))}
         onSelectAll={() => setSelected(tasks.map((task) => task.id))}
-        onClear={() => setSelected([])}
+        onDeselectAll={() => setSelected([])}
+        onClear={() => setSelected(null)}
         onAssign={(id) => void assign(id)}
         selectedProject={selectedProject}
         busy={busy}
@@ -182,6 +185,7 @@ export function TasksScreen(props: {
           <TaskCatalogRow
             compact={compact}
             task={task}
+            selecting={selected !== null}
             selected={selectedTasks.includes(task.id)}
             busy={busy}
             todayDate={player.date}
@@ -193,7 +197,7 @@ export function TasksScreen(props: {
         )}
         ListEmptyComponent={<EmptyState message="No tasks match this view." />}
         ListFooterComponent={
-          creating ? (
+          selected !== null ? undefined : creating ? (
             <TaskDraftRow compact={compact}>
               <TextInput
                 ref={editor}

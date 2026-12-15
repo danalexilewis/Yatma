@@ -15,6 +15,7 @@ import { radius, stroke } from "../../ui/geometry";
 export function TaskCatalogRow(props: {
   readonly compact: boolean;
   readonly task: Task;
+  readonly selecting: boolean;
   readonly selected: boolean;
   readonly busy: boolean;
   readonly todayDate: string;
@@ -29,7 +30,7 @@ export function TaskCatalogRow(props: {
   const line = taskStatusLine(task);
   const scheduledToday = task.scheduledDate === props.todayDate && !task.deletedAt && !done;
   const link = <TaskLinkButton task={task} quiet={props.compact} />;
-  const select = (
+  const select = props.selecting && (
     <Pressable
       disabled={props.busy}
       accessibilityRole="checkbox"
@@ -37,7 +38,7 @@ export function TaskCatalogRow(props: {
       accessibilityLabel={`Select ${task.title}`}
       accessibilityState={{ checked: props.selected }}
       onPress={props.onToggleSelect}
-      style={props.compact ? styles.cardSelect : styles.check}
+      style={styles.check}
     >
       <SelectionMark checked={props.selected} />
     </Pressable>
@@ -51,7 +52,9 @@ export function TaskCatalogRow(props: {
   const content = (
     <View style={props.compact ? [styles.cardLine, styles.cardMain] : styles.row}>
       {!props.compact && select}
-      {!props.compact && <View style={[styles.divider, { backgroundColor: theme.colors.line }]} />}
+      {!props.compact && props.selecting && (
+        <View style={[styles.divider, { backgroundColor: theme.colors.line }]} />
+      )}
       <TaskStatusCircle taskId={task.id} fallbackLabel={task.title} />
       <Pressable
         accessibilityRole="link"
@@ -161,15 +164,7 @@ export function TaskDraftRow({ children, compact }: { children: ReactNode; compa
         { borderColor: theme.colors.line, borderBottomWidth: stroke.divider },
       ]}
     >
-      {!compact && (
-        <>
-          <View style={[styles.check, { opacity: 0.65 }]}>
-            <SelectionMark checked={false} />
-          </View>
-          <View style={[styles.divider, { backgroundColor: theme.colors.line }]} />
-          <TaskStatusSkeleton />
-        </>
-      )}
+      {!compact && <TaskStatusSkeleton />}
       {children}
       {!compact && <TaskLinkSkeleton />}
     </View>
@@ -180,7 +175,6 @@ const styles = StyleSheet.create({
   cardLine: { flexDirection: "row", gap: 4 },
   cardMain: { alignItems: "flex-start", paddingTop: 4, paddingRight: 12 },
   cardTitle: { flex: 1, minWidth: 0, minHeight: 48, paddingTop: 8 },
-  cardSelect: { width: 44, minHeight: 48, alignItems: "center", justifyContent: "center" },
   divider: { width: 1, height: 24 },
   row: {
     flexDirection: "row",
@@ -188,7 +182,7 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingRight: 8,
   },
-  check: { width: 32, minHeight: 44, alignItems: "center", justifyContent: "center" },
+  check: { width: 44, minHeight: 48, alignItems: "center", justifyContent: "center" },
 });
 
 function taskStatusLine(task: Task): string | null {

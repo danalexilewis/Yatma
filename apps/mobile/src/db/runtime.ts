@@ -26,6 +26,12 @@ export function isRetryableStorageError(error: unknown) {
 
 export function storageErrorMessage(error: unknown) {
   const message = String(error);
+  if (
+    error instanceof Error &&
+    error.message === "Reconnect task folder" &&
+    typeof error.cause === "string"
+  )
+    return `Reconnect task folder. Choose “${error.cause}” to reopen your workspace.`;
   if (/Reconnect task folder/.test(message))
     return "Reconnect task folder. Choose the same folder to reopen your workspace.";
   if (/Web Locks are unavailable|not supported|secure context/i.test(message))

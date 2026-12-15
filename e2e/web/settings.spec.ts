@@ -23,7 +23,7 @@ test("settings sidebar supports keyboard navigation and lists only low-cost chat
   await menu.getByRole("tab", { name: "AI chat" }).click();
   await expect(page).toHaveURL(/section=ai-chat/);
   await expect(page.getByLabel("Show morning review prompt")).toBeHidden();
-  await expect(page.getByText("Usage today")).toBeVisible();
+  await expect(page.getByText("Usage today")).toHaveCount(0);
   const model = page.getByRole("button", { name: "OpenRouter model" });
   await expect(model).toContainText("GPT-4o mini");
   await model.click();

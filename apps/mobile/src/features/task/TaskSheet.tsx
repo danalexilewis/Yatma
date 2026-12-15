@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { DescriptionInput } from "../../ui/DescriptionInput";
 import { TaskUpdates } from "./TaskUpdates";
 import { ImageUploadButton } from "./ImageUploadButton";
@@ -60,6 +61,7 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
   const notesRevision = useRef(0);
   const [notesStatus, setNotesStatus] = useState<"saving" | "saved" | "failed" | null>(null);
   const [notes, setNotes] = useState("");
+  const [showCoverOptions, setShowCoverOptions] = useState(false);
   const [imageUrl, setImageUrl] = useState("");
   const [reported, setReported] = useState<string | null>(null);
   const [estimate, setEstimate] = useState("");
@@ -76,6 +78,7 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
     setTitle(task.title);
     setNotesStatus(null);
     setNotes(task.notes ?? "");
+    setShowCoverOptions(false);
     setImageUrl(task.imageUrl ?? "");
     setEstimate(task.estimateMinutes == null ? "" : String(task.estimateMinutes));
     setFieldError(null);
@@ -346,16 +349,19 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
           paddingHorizontal: theme.space.screenX,
           paddingBottom: 32,
         }}
+        automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
       >
         {section === "updates" ? <TaskUpdates taskId={task.id} /> : null}
         <Text style={[styles.label, { color: theme.colors.ink }]}>Task name</Text>
-        <TextInput
+        <DescriptionInput
+          minLines={1}
+          lineHeight={28}
+          submitBehavior="blurAndSubmit"
           accessibilityLabel="Task name"
           value={title}
-          onChangeText={setTitle}
+          onChangeText={(value) => setTitle(value.replace(/[\r\n]+/g, " "))}
           onBlur={() => void saveTitle()}
-          onSubmitEditing={() => void saveTitle()}
           style={[inputStyle, { fontSize: 22, fontWeight: "600" }]}
           placeholder="Title"
           placeholderTextColor={theme.colors.muted}
@@ -368,7 +374,7 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
           <View style={{ marginTop: 8 }}>
             <ChoiceMenu
               field
-              label={currentTask.replyFollowUp ? "Manage follow-up" : "Waiting for reply"}
+              label={currentTask.replyFollowUp ? "Manage follow-up" : "Set a follow-up"}
               groups={[
                 {
                   title: "Take off today's plan and suggest a follow-up if there's no reply",
@@ -467,33 +473,6 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
           placeholderTextColor={theme.colors.muted}
         />
 
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginTop: 16 }}>
-          <TaskCover task={currentTask} project={project} size={56} />
-          <Text style={{ color: theme.colors.muted, fontSize: theme.type.meta, flex: 1 }}>
-            Cover comes from your uploaded image, a link or email in the task, the project image, or
-            a generated tile.
-          </Text>
-        </View>
-        <ImageUploadButton
-          key={`image-${taskId}`}
-          entityId={taskId}
-          onUploaded={async (url) => {
-            await updateTask({ taskId, imageUrl: url });
-            setImageUrl(url);
-          }}
-        />
-        <Text style={[styles.label, { color: theme.colors.ink }]}>Image URL</Text>
-        <TextInput
-          accessibilityLabel="Task image URL"
-          value={imageUrl}
-          onChangeText={setImageUrl}
-          onBlur={() => void saveImageUrl()}
-          autoCapitalize="none"
-          autoCorrect={false}
-          placeholder="https://…"
-          placeholderTextColor={theme.colors.muted}
-          style={inputStyle}
-        />
         <TaskTodosEditor
           key={currentTask.id}
           todos={currentTask.todos ?? []}
@@ -639,6 +618,58 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
               {project.archivedAt ? " (archived)" : ""}
             </Text>
           </Pressable>
+        ) : null}
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Cover options"
+          accessibilityState={{ expanded: showCoverOptions }}
+          onPress={() => setShowCoverOptions(!showCoverOptions)}
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 12,
+            marginTop: 16,
+            minHeight: 48,
+          }}
+        >
+          <TaskCover task={currentTask} project={project} size={36} />
+          <Text style={{ flex: 1, color: theme.colors.ink, fontSize: theme.type.row }}>
+            Cover options
+          </Text>
+          <Ionicons
+            name={showCoverOptions ? "chevron-up" : "chevron-down"}
+            size={18}
+            color={theme.colors.muted}
+          />
+        </Pressable>
+        {showCoverOptions ? (
+          <>
+            <Text style={{ color: theme.colors.muted, fontSize: theme.type.meta }}>
+              Leave the URL blank to use a link or email in the task, the project image, or
+              initials.
+            </Text>
+            <ImageUploadButton
+              key={`image-${taskId}`}
+              entityId={taskId}
+              onUploaded={async (url) => {
+                await updateTask({ taskId, imageUrl: url });
+                setImageUrl(url);
+              }}
+            />
+            <Text style={[styles.label, { color: theme.colors.ink }]}>Image URL</Text>
+            <TextInput
+              accessibilityLabel="Task image URL"
+              value={imageUrl}
+              onChangeText={setImageUrl}
+              onBlur={() => void saveImageUrl()}
+              autoCapitalize="none"
+              autoCorrect={false}
+              placeholder="https://…"
+              placeholderTextColor={theme.colors.muted}
+              style={inputStyle}
+            />
+          </>
         ) : null}
 
         {section !== "updates" ? <TaskUpdates taskId={task.id} /> : null}
