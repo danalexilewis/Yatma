@@ -199,6 +199,14 @@ export function TodayEntryRow(props: {
             onLongPress={disabled ? undefined : props.drag}
             disabled={props.dragging}
             onPress={openDetails}
+            onKeyDown={(event) => {
+              // RN Web renders this imperative link without an anchor or native Enter action.
+              if (Platform.OS !== "web" || !entry.taskId || props.dragging) return;
+              if (event.nativeEvent.key !== "Enter" || event.nativeEvent.repeat) return;
+              event.preventDefault();
+              event.stopPropagation();
+              openDetails();
+            }}
             style={styles.copy}
           >
             <Text
