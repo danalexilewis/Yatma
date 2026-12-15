@@ -16,6 +16,7 @@ export default function TaskRoute() {
   useEffect(() => {
     if (Platform.OS !== "web") return;
     function escape(event: KeyboardEvent) {
+      if (event.defaultPrevented || document.querySelector('[aria-modal="true"]')) return;
       if (event.key === "Escape") navigation.closeTask();
       if (event.key === "Tab") {
         const panel = document.querySelector('[role="dialog"][aria-label="Task details"]');
@@ -47,6 +48,7 @@ export default function TaskRoute() {
   return (
     <View style={styles.overlay}>
       <Pressable
+        tabIndex={-1}
         style={StyleSheet.absoluteFill}
         onPress={navigation.closeTask}
         accessibilityLabel="Close task details"

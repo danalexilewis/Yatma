@@ -1,9 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
-import { StyleSheet } from "react-native";
+import { StyleSheet, useWindowDimensions } from "react-native";
 
+import { workspaceScene } from "../../src/ui/WorkspaceFocus";
 import { useTheme } from "../../src/theme/theme";
-import { useDesktopLayout } from "../../src/ui/useDesktopLayout";
+import { workspaceLayout } from "../../src/ui/workspaceLayout";
 
 function TabIcon(props: {
   readonly name: keyof typeof Ionicons.glyphMap;
@@ -15,16 +16,18 @@ function TabIcon(props: {
 
 export default function TabsLayout() {
   const theme = useTheme();
-  const desktop = useDesktopLayout();
+  const { width, height } = useWindowDimensions();
+  const tabs = workspaceLayout(width, height) === "tabs";
 
   return (
     <Tabs
+      screenLayout={workspaceScene}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: theme.colors.pine,
         tabBarInactiveTintColor: theme.colors.muted,
         tabBarStyle: {
-          display: desktop ? "none" : "flex",
+          display: tabs ? "flex" : "none",
           backgroundColor: theme.colors.chrome,
           borderTopColor: theme.colors.line,
           borderTopWidth: StyleSheet.hairlineWidth,

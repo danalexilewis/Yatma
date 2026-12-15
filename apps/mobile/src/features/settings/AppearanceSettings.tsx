@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Platform, Pressable, StyleSheet, Text, View, type ViewProps } from "react-native";
 
 import { accents, type AccentId } from "../../theme/accents";
 import type { AppearanceMode } from "../../theme/appearance";
@@ -10,6 +10,21 @@ const modes = [
   { id: "dark", label: "Dark" },
   { id: "system", label: "System" },
 ] as const satisfies ReadonlyArray<{ readonly id: AppearanceMode; readonly label: string }>;
+
+/** Tab visits the selected value once. Arrow keys move and select within its group. */
+function moveRadio(event: Parameters<NonNullable<ViewProps["onKeyDown"]>>[0]) {
+  const key = event.nativeEvent.key;
+  if (!["ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"].includes(key)) return;
+  if (typeof HTMLElement === "undefined" || !(event.currentTarget instanceof HTMLElement)) return;
+  const options = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]'));
+  const index = options.findIndex(option => option === document.activeElement);
+  if (index === -1) return;
+  event.preventDefault();
+  const step = key === "ArrowUp" || key === "ArrowLeft" ? -1 : 1;
+  const next = options[(index + step + options.length) % options.length];
+  next?.focus();
+  next?.click();
+}
 
 /** Colour swatches and light, dark, or system appearance. */
 export function AppearanceSettings() {
@@ -27,7 +42,7 @@ export function AppearanceSettings() {
   return (
     <View>
       <Text style={[styles.label, { color: theme.colors.muted }]}>Colour</Text>
-      <View style={styles.swatches}>
+      <View role="radiogroup" accessibilityLabel="Colour" onKeyDown={moveRadio} style={styles.swatches}>
         {accents.map((accent) => {
           const selected = preference.accent === accent.id;
           const fill = theme.scheme === "dark" ? accent.dark : accent.light;
@@ -36,8 +51,10 @@ export function AppearanceSettings() {
             <Pressable
               key={accent.id}
               accessibilityRole="radio"
+              tabIndex={Platform.OS === "web" ? (selected ? 0 : -1) : undefined}
               accessibilityLabel={`${accent.label} theme`}
-              accessibilityState={{ selected }}
+              aria-checked={selected}
+              accessibilityState={{ checked: selected }}
               onPress={() => chooseAccent(accent.id)}
               style={[
                 styles.swatchHit,
@@ -56,15 +73,17 @@ export function AppearanceSettings() {
       </Text>
 
       <Text style={[styles.label, { color: theme.colors.muted, marginTop: 16 }]}>Appearance</Text>
-      <View style={[styles.modes, { backgroundColor: theme.colors.wash }]}>
+      <View role="radiogroup" accessibilityLabel="Appearance" onKeyDown={moveRadio} style={[styles.modes, { backgroundColor: theme.colors.wash }]}>
         {modes.map((mode) => {
           const selected = preference.mode === mode.id;
           return (
             <Pressable
               key={mode.id}
               accessibilityRole="radio"
+              tabIndex={Platform.OS === "web" ? (selected ? 0 : -1) : undefined}
               accessibilityLabel={`${mode.label} appearance`}
-              accessibilityState={{ selected }}
+              aria-checked={selected}
+              accessibilityState={{ checked: selected }}
               onPress={() => chooseMode(mode.id)}
               style={[
                 styles.mode,

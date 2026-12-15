@@ -26,6 +26,9 @@ export function ScreenHeader(props: ScreenHeaderProps) {
     >
       <View style={styles.textCol}>
         <Text
+          role="heading"
+          aria-level={1}
+          {...{ dataSet: { workspaceTitle: "true" } }}
           style={{
             color: theme.colors.ink,
             fontSize: theme.type.title,

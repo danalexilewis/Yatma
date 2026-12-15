@@ -158,8 +158,11 @@ planning/adaptation actions. There is no separate floating player or compact doc
 Original bundled forest, rainy-window and coast scenes accompany continuous
 forest/rain/ocean soundscapes. A sliding scene chooser controls scene, gain and
 mute independently of work state. Focus entry uses a restrained slide/fade and
-honors reduced motion. Desktop has a collapsible workspace menu and keyboard
-quick switch; narrow layouts keep touch navigation.
+honors reduced motion. Workspace navigation uses bottom tabs through 768 logical pixels. Wider
+windows use a hamburger menu with an overlay drawer until 1,000 pixels, where
+the drawer docks and can collapse to icons. When the height reaches 1.7 times
+the width, a compact popover replaces either drawer. Quick switch and New task
+remain visible outside the menu. Focus mode hides workspace navigation.
 
 ## Projects and priorities
 

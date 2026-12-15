@@ -32,6 +32,7 @@ export function ChoiceMenu(props: {
 }) {
   const theme = useTheme();
   const { width, height } = useWindowDimensions();
+  const firstChoice = useRef<ComponentRef<typeof View>>(null);
   const trigger = useRef<ComponentRef<typeof View>>(null);
   const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null);
   const [open, setOpen] = useState(false);
@@ -87,8 +88,15 @@ export function ChoiceMenu(props: {
         </Text>
         <Ionicons name="chevron-down" size={12} color={theme.colors.muted} />
       </Pressable>
-      <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
+      <Modal
+        visible={open}
+        transparent
+        animationType="fade"
+        onRequestClose={close}
+        onShow={() => firstChoice.current?.focus()}
+      >
         <Pressable
+          tabIndex={-1}
           accessibilityLabel="Close menu"
           onPress={close}
           style={[StyleSheet.absoluteFill, { backgroundColor: compact ? "#0005" : "transparent" }]}
@@ -119,9 +127,11 @@ export function ChoiceMenu(props: {
                     {group.title}
                   </Text>
                 ) : null}
-                {group.options.map((option) => (
+                {group.options.map((option, choice) => (
                   <Pressable
                     key={option.label}
+                    ref={index === 0 && choice === 0 ? firstChoice : undefined}
+                    aria-checked={!!option.selected}
                     accessibilityRole="radio"
                     accessibilityLabel={option.label}
                     accessibilityState={{ selected: option.selected ?? false }}

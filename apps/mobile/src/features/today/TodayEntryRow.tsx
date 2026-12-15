@@ -71,6 +71,7 @@ export function TodayEntryRow(props: {
 
   return (
     <Pressable
+      tabIndex={Platform.OS === "web" ? -1 : undefined}
       onPointerEnter={() => setHovered(true)}
       onPointerLeave={() => setHovered(false)}
       onFocus={() => setKeyboardFocused(true)}
