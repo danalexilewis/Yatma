@@ -140,6 +140,7 @@ export function PageScreen() {
             placeholderTextColor={theme.colors.muted}
             style={[styles.titleInput, { color: theme.colors.ink, borderColor: theme.colors.line }]}
             accessibilityLabel="Page title"
+            autoFocus
           />
           <TextInput
             value={draftBody}
@@ -158,7 +159,7 @@ export function PageScreen() {
         </>
       ) : (
         <>
-          <Text style={{ color: theme.colors.ink, fontSize: 24, fontWeight: "700", marginTop: 4 }}>
+          <Text role="heading" aria-level={1} {...{ dataSet: { workspaceTitle: "true" } }} style={{ color: theme.colors.ink, fontSize: 24, fontWeight: "700", marginTop: 4 }}>
             {activePage.title}
           </Text>
           <View style={styles.actions}>

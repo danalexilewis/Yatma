@@ -140,6 +140,7 @@ export function TaskToolbar(props: {
       <Ionicons name="search-outline" size={16} color={theme.colors.muted} />
       <TextInput
         autoFocus={compact}
+        {...{ dataSet: { workspaceInput: "true" } }}
         accessibilityLabel="Search tasks"
         placeholder="Search"
         placeholderTextColor={theme.colors.muted}

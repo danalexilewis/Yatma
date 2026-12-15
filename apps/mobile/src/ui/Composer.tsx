@@ -100,6 +100,7 @@ export function Composer(props: ComposerProps) {
         >
           <TextInput
             {...props.inputAccessibility}
+            {...{ dataSet: { workspaceInput: "true" } }}
             ref={setInput}
             accessibilityLabel={props.inputLabel}
             selection={props.selection}

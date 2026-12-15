@@ -1,8 +1,4 @@
-import {
-  generateEventId,
-  PRIORITISATION_METHODS,
-  resolvedApprovedMethods,
-} from "@yatma/core";
+import { generateEventId, PRIORITISATION_METHODS, resolvedApprovedMethods } from "@yatma/core";
 import { useEffect, useLayoutEffect, useId, useRef, useState, type ComponentRef } from "react";
 import {
   Platform,
@@ -30,6 +26,7 @@ import { showThreadTasks } from "../../application/threadCapture";
 import { useAppStore } from "../../state/atoms";
 import { useTheme } from "../../theme/theme";
 import { Composer } from "../../ui";
+import { ListBox } from "../../ui/ListBox";
 
 type ThreadComposerProps = {
   readonly value: string;
@@ -130,7 +127,7 @@ export function ThreadComposer(props: ThreadComposerProps) {
     resolvedApprovedMethods(store.state.folded.stackPreferences.get("default")),
   );
   const commands = showMentions ? [] : matchingCommands(props.value, catalog);
-  const showCommands = commands.length > 0;
+  const showCommands = commands.length > 0 && dismissedQuery !== props.value;
   const menuCount = showMentions ? suggestions.length : commands.length;
   const selectedIndex = Math.min(activeIndex, Math.max(0, menuCount - 1));
   const disabled = saving || props.busy;
@@ -164,7 +161,8 @@ export function ThreadComposer(props: ThreadComposerProps) {
     const pending = pendingCaret.current;
     if (!pending || pending.text !== props.value) return;
     let settleFrame: number | undefined;
-    const applyFrame = requestAnimationFrame(() => {
+    function applyCaret() {
+      if (!pending) return;
       if (pendingCaret.current !== pending || latestValue.current !== pending.text) return;
       input.current?.focus();
       const node: unknown = input.current;
@@ -179,9 +177,12 @@ export function ThreadComposer(props: ThreadComposerProps) {
       settleFrame = requestAnimationFrame(() => {
         if (pendingCaret.current === pending) pendingCaret.current = null;
       });
-    });
+    }
+    // Apply before the next keyboard event so a later Tab cannot have its focus stolen.
+    const applyFrame = Platform.OS === "web" ? undefined : requestAnimationFrame(applyCaret);
+    if (Platform.OS === "web") applyCaret();
     return () => {
-      cancelAnimationFrame(applyFrame);
+      if (applyFrame !== undefined) cancelAnimationFrame(applyFrame);
       if (settleFrame !== undefined) cancelAnimationFrame(settleFrame);
     };
   }, [props.value]);
@@ -207,16 +208,17 @@ export function ThreadComposer(props: ThreadComposerProps) {
     locallyEditedValue.current = result.text;
     props.onChangeText(result.text);
     setSelection(result.selection);
-    requestAnimationFrame(() => input.current?.focus());
+    input.current?.focus();
   }
   function chooseCommand(command: ThreadCommand) {
     const text = command.insert;
+    setDismissedQuery(text);
     pendingCaret.current = { text, selection: { start: text.length, end: text.length } };
     locallyEditedValue.current = text;
     props.onChangeText(text);
     setSelection({ start: text.length, end: text.length });
     setActiveIndex(0);
-    requestAnimationFrame(() => input.current?.focus());
+    input.current?.focus();
   }
   async function send(textOverride?: string) {
     const submitted = textOverride ?? props.value;
@@ -271,6 +273,7 @@ export function ThreadComposer(props: ThreadComposerProps) {
   const onKeyPress: TextInputProps["onKeyPress"] = (event) => {
     const key = event.nativeEvent.key;
     if ("isComposing" in event.nativeEvent && event.nativeEvent.isComposing) return;
+    if (key === "Tab" && "shiftKey" in event.nativeEvent && event.nativeEvent.shiftKey) return;
     if ((showMentions || showCommands) && menuCount && (key === "ArrowDown" || key === "ArrowUp")) {
       event.preventDefault();
       setActiveIndex((index) => (index + (key === "ArrowDown" ? 1 : -1) + menuCount) % menuCount);
@@ -281,15 +284,18 @@ export function ThreadComposer(props: ThreadComposerProps) {
       chooseMention(suggestions[selectedIndex]!);
       return;
     }
-    if (showMentions && key === "Escape") {
+    if ((showMentions || showCommands) && key === "Escape") {
       event.preventDefault();
-      setDismissedQuery(queryKey);
+      setDismissedQuery(showMentions ? queryKey : props.value);
       return;
     }
     if (showCommands && (key === "Tab" || key === "Enter")) {
       const command = commands[selectedIndex];
       const complete =
-        key === "Tab" || !command || props.value.trim().toLowerCase() !== command.name || command.name === "/search";
+        key === "Tab" ||
+        !command ||
+        props.value.trim().toLowerCase() !== command.name ||
+        command.name === "/search";
       if (complete && command) {
         event.preventDefault();
         chooseCommand(command);
@@ -317,9 +323,6 @@ export function ThreadComposer(props: ThreadComposerProps) {
         ) : null}
         {showMentions ? (
           <View
-            nativeID={suggestionsId}
-            role="list"
-            aria-label="Entity mention suggestions"
             style={[
               styles.suggestions,
               { backgroundColor: theme.colors.surface, borderColor: theme.colors.line },
@@ -335,46 +338,54 @@ export function ThreadComposer(props: ThreadComposerProps) {
               style={{ maxHeight: suggestionHeight }}
               keyboardShouldPersistTaps="always"
             >
-              {suggestions.map((suggestion, index) => (
-                <Pressable
-                  key={`${suggestion.kind}:${suggestion.id}`}
-                  nativeID={`${suggestionsId}-${index}`}
-                  onLayout={(event) => {
-                    const offset = event.nativeEvent.layout.y;
-                    suggestionLayouts.current.set(`${suggestion.kind}:${suggestion.id}`, offset);
-                    if (index === selectedIndex)
-                      suggestionScroll.current?.scrollTo({
-                        y: Math.max(0, offset - 4),
-                        animated: false,
-                      });
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${suggestion.label} · ${suggestion.context}`}
-                  accessibilityState={{ selected: selectedIndex === index, disabled }}
-                  disabled={disabled}
-                  onPress={() => chooseMention(suggestion)}
-                  style={[
-                    styles.suggestion,
-                    {
-                      backgroundColor:
-                        selectedIndex === index ? theme.colors.pineSoft : "transparent",
-                    },
-                  ]}
-                >
-                  <Text
-                    numberOfLines={1}
-                    style={{ color: theme.colors.ink, fontSize: theme.type.row, fontWeight: "600" }}
+              <ListBox id={suggestionsId} label="Entity mention suggestions">
+                {suggestions.map((suggestion, index) => (
+                  <Pressable
+                    key={`${suggestion.kind}:${suggestion.id}`}
+                    nativeID={`${suggestionsId}-${index}`}
+                    onLayout={(event) => {
+                      const offset = event.nativeEvent.layout.y;
+                      suggestionLayouts.current.set(`${suggestion.kind}:${suggestion.id}`, offset);
+                      if (index === selectedIndex)
+                        suggestionScroll.current?.scrollTo({
+                          y: Math.max(0, offset - 4),
+                          animated: false,
+                        });
+                    }}
+                    role={Platform.OS === "web" ? "option" : "button"}
+                    tabIndex={Platform.OS === "web" ? -1 : undefined}
+                    aria-selected={selectedIndex === index}
+                    accessibilityLabel={`${suggestion.label} · ${suggestion.context}`}
+                    accessibilityState={{ selected: selectedIndex === index, disabled }}
+                    disabled={disabled}
+                    onPress={() => chooseMention(suggestion)}
+                    style={[
+                      styles.suggestion,
+                      {
+                        backgroundColor:
+                          selectedIndex === index ? theme.colors.pineSoft : "transparent",
+                      },
+                    ]}
                   >
-                    {suggestion.label}
-                  </Text>
-                  <Text
-                    numberOfLines={2}
-                    style={{ color: theme.colors.muted, fontSize: theme.type.meta }}
-                  >
-                    {suggestion.context}
-                  </Text>
-                </Pressable>
-              ))}
+                    <Text
+                      numberOfLines={1}
+                      style={{
+                        color: theme.colors.ink,
+                        fontSize: theme.type.row,
+                        fontWeight: "600",
+                      }}
+                    >
+                      {suggestion.label}
+                    </Text>
+                    <Text
+                      numberOfLines={2}
+                      style={{ color: theme.colors.muted, fontSize: theme.type.meta }}
+                    >
+                      {suggestion.context}
+                    </Text>
+                  </Pressable>
+                ))}
+              </ListBox>
             </ScrollView>
             {candidates.length > suggestions.length ? (
               <Text style={[styles.help, { color: theme.colors.muted }]}>
@@ -389,25 +400,33 @@ export function ThreadComposer(props: ThreadComposerProps) {
               { backgroundColor: theme.colors.surface, borderColor: theme.colors.line },
             ]}
           >
-            {commands.map((command, index) => (
-              <Pressable
-                key={command.name}
-                accessibilityRole="button"
-                accessibilityLabel={`${command.name}. ${command.detail}`}
-                accessibilityState={{ selected: selectedIndex === index, disabled }}
-                disabled={disabled}
-                onPress={() => chooseCommand(command)}
-                style={[
-                  styles.suggestion,
-                  {
-                    backgroundColor: selectedIndex === index ? theme.colors.pineSoft : "transparent",
-                  },
-                ]}
-              >
-                <Text style={{ color: theme.colors.pine, fontWeight: "600" }}>{command.name}</Text>
-                <Text style={{ color: theme.colors.muted }}>{command.detail}</Text>
-              </Pressable>
-            ))}
+            <ListBox id={suggestionsId} label="Command suggestions">
+              {commands.map((command, index) => (
+                <Pressable
+                  key={command.name}
+                  nativeID={`${suggestionsId}-${index}`}
+                  role={Platform.OS === "web" ? "option" : "button"}
+                  tabIndex={Platform.OS === "web" ? -1 : undefined}
+                  aria-selected={selectedIndex === index}
+                  accessibilityLabel={`${command.name}. ${command.detail}`}
+                  accessibilityState={{ selected: selectedIndex === index, disabled }}
+                  disabled={disabled}
+                  onPress={() => chooseCommand(command)}
+                  style={[
+                    styles.suggestion,
+                    {
+                      backgroundColor:
+                        selectedIndex === index ? theme.colors.pineSoft : "transparent",
+                    },
+                  ]}
+                >
+                  <Text style={{ color: theme.colors.pine, fontWeight: "600" }}>
+                    {command.name}
+                  </Text>
+                  <Text style={{ color: theme.colors.muted }}>{command.detail}</Text>
+                </Pressable>
+              ))}
+            </ListBox>
           </View>
         ) : null}
         <Composer
@@ -424,9 +443,11 @@ export function ThreadComposer(props: ThreadComposerProps) {
           inputAccessibility={{
             role: "combobox",
             "aria-expanded": showMentions || showCommands,
-            "aria-controls": showMentions ? suggestionsId : undefined,
+            "aria-controls": showMentions || showCommands ? suggestionsId : undefined,
             "aria-activedescendant":
-              showMentions && suggestions.length ? `${suggestionsId}-${selectedIndex}` : undefined,
+              (showMentions || showCommands) && menuCount
+                ? `${suggestionsId}-${selectedIndex}`
+                : undefined,
             "aria-autocomplete": "list",
           }}
           placeholder="Plan your day, ask a question, /list, /create-skill…"

@@ -8,7 +8,8 @@
     "scheme": "yatma",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": false,
+      "supportsTablet": true,
+      "requireFullScreen": true,
       "bundleIdentifier": "com.yatma.app",
       "usesAppleSignIn": true,
       "infoPlist": {

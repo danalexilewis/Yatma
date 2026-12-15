@@ -14,6 +14,7 @@ import { AuthProvider } from "../src/features/auth/AuthProvider";
 import { requestCaptureOpen } from "../src/features/capture/captureIntent";
 import { AppStateProvider, useAppStore } from "../src/state/atoms";
 import { ThemeProvider } from "../src/theme/ThemeProvider";
+import { workspaceScene } from "../src/ui/WorkspaceFocus";
 import { useTheme } from "../src/theme/theme";
 import { EmptyState } from "../src/ui/EmptyState";
 import { PlayerProvider } from "../src/features/player/PlayerProvider";
@@ -74,6 +75,7 @@ function ThemedApp() {
                   <SyncUpgradeNotice />
                   <WorkspaceShell>
                     <Stack
+                      screenLayout={workspaceScene}
                       screenOptions={{
                         headerShown: false,
                         headerTintColor: theme.colors.pine,

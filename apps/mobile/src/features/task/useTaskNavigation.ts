@@ -7,9 +7,9 @@ let originFocus: Element | null = null;
 export function useTaskNavigation() {
   const router = useRouter();
   const pathname = usePathname();
-  function openTask(taskId: string) {
+  function openTask(taskId: string, returnTo?: Element | null) {
     if (Platform.OS === "web" && typeof document !== "undefined")
-      originFocus = document.activeElement;
+      originFocus = returnTo ?? document.activeElement;
     router.push({ pathname: "/task/[id]", params: { id: taskId, origin: pathname } });
   }
   function closeTask() {

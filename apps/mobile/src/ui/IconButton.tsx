@@ -7,6 +7,7 @@ type IconName = keyof typeof Ionicons.glyphMap;
 
 type IconButtonProps = {
   readonly name: IconName;
+  readonly nativeID?: string;
   readonly tooltip?: string;
   readonly onPress?: () => void;
   readonly onLongPress?: () => void;
@@ -23,6 +24,7 @@ export function IconButton(props: IconButtonProps) {
   const size = props.size ?? 22;
   return (
     <Pressable
+      nativeID={props.nativeID}
       onPress={props.onPress}
       onLongPress={props.onLongPress}
       disabled={props.disabled}
