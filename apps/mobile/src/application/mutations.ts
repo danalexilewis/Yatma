@@ -16,11 +16,20 @@ import {
   type UndoRevert,
   planProjectConsolidation,
   legacyHeadingProjectId,
+  PERSONAL_THREAD_ID,
+  closeSession,
+  isApprovedMethod,
+  formatClosedSummary,
+  formatPrioritisationMessage,
+  parsePrioritisationMessage,
+  type OpenPrioritisationSession,
+  type Task,
 } from "@yatma/core";
 import * as Result from "effect/Result";
 
 import type { HydratedLocalState } from "../db/database";
 import { lastSeenAtFromEvents } from "../db/entities";
+import { activityBaselineConflict, planActivityTaskCommands } from "./activity";
 
 export type LocalMutationResult = {
   readonly events: readonly Event[];
@@ -31,7 +40,12 @@ export type LocalMutationResult = {
 export type LocalUndoResult = LocalMutationResult & { readonly skipped: readonly UndoSkip[] };
 
 export type LocalMutationFailure = Error & {
-  readonly code: "session_changed" | "planning_failed" | "stamping_failed" | "storage_failed";
+  readonly code:
+    | "session_changed"
+    | "planning_failed"
+    | "stamping_failed"
+    | "storage_failed"
+    | "activity_conflict";
   readonly detail?: unknown;
 };
 
@@ -110,7 +124,116 @@ export function createLocalMutationWriter(deps: LocalMutationWriterDeps) {
     });
   }
 
-  return { execute, executeUndo, serialize, consolidateProjects };
+  async function finishActivity(
+    input: {
+      readonly messageId: string;
+      readonly session: OpenPrioritisationSession | null;
+      readonly baseline: readonly Task[];
+      readonly tasks: readonly Task[];
+      readonly discard: boolean;
+      readonly reviewText?: string;
+    },
+    actor: Actor,
+  ): Promise<void> {
+    const generation = deps.sessionGeneration();
+    await serialize(async () => {
+      const snapshot = await readCurrentSnapshot(deps, generation);
+      const batchId = BatchIdSchema.make(
+        `${input.discard ? "activity-discard" : "activity-finish"}:${input.messageId}`,
+      );
+      if (snapshot.folded.events.some((event) => event.batch === batchId)) return;
+      const chat = snapshot.folded.chats.get(PERSONAL_THREAD_ID);
+      const message = chat?.messages.find((entry) => entry.id === input.messageId);
+      const parsed = message ? parsePrioritisationMessage(message.text) : null;
+      if (input.session) {
+        if (parsed?.session?.status === "closed")
+          throw mutationFailure(
+            "activity_conflict",
+            "This activity was closed elsewhere. Review the current result.",
+          );
+        if (
+          parsed?.session?.status !== "open" ||
+          JSON.stringify(parsed.session) !== JSON.stringify(input.session)
+        ) {
+          throw mutationFailure(
+            "activity_conflict",
+            "This activity changed elsewhere. Review the current decision before saving.",
+          );
+        }
+        if (
+          !input.discard &&
+          !isApprovedMethod(snapshot.folded.stackPreferences.get("default"), input.session.method)
+        )
+          throw mutationFailure(
+            "activity_conflict",
+            "Approval for this activity was withdrawn. Review it before saving.",
+          );
+      } else if (!input.discard && message) {
+        throw mutationFailure("activity_conflict", "This activity message already exists.");
+      }
+
+      if (!input.discard) {
+        const conflict = activityBaselineConflict(
+          input.session,
+          input.baseline,
+          input.tasks,
+          snapshot.folded.tasks,
+        );
+        if (conflict) throw mutationFailure("activity_conflict", conflict);
+      }
+      const commands: BatchCommand[] = input.discard
+        ? input.session && message
+          ? [
+              {
+                type: "chat.message",
+                chatId: PERSONAL_THREAD_ID,
+                messageId: input.messageId,
+                role: message.role,
+                text: "Activity cancelled",
+              },
+            ]
+          : []
+        : planActivityTaskCommands(input.session, input.baseline, input.tasks);
+      if (!input.discard && input.session && message) {
+        const taskPlan = planBatch(snapshot.folded, commands, {
+          actor,
+          now: (deps.now ?? (() => new Date().toISOString()))(),
+        });
+        if (Result.isFailure(taskPlan))
+          throw mutationFailure("planning_failed", taskPlan.failure.message, taskPlan.failure);
+        const closed = closeSession(
+          input.session,
+          taskPlan.success.finalSnapshot.tasks,
+          snapshot.folded.projects,
+        );
+        commands.push({
+          type: "chat.message",
+          chatId: PERSONAL_THREAD_ID,
+          messageId: input.messageId,
+          role: message.role,
+          text: formatPrioritisationMessage(formatClosedSummary(closed), closed),
+        });
+      } else if (!input.discard && input.reviewText) {
+        if (!snapshot.folded.chats.has(PERSONAL_THREAD_ID))
+          commands.push({
+            type: "chat.create",
+            chatId: PERSONAL_THREAD_ID,
+            input: { projectId: null, title: "My thread" },
+          });
+        commands.push({
+          type: "chat.message",
+          chatId: PERSONAL_THREAD_ID,
+          messageId: input.messageId,
+          role: "system",
+          text: input.reviewText,
+        });
+      }
+      if (commands.length === 0) return;
+      await executeFromSnapshot(deps, generation, snapshot, commands, actor, { batchId });
+    });
+  }
+
+  return { execute, executeUndo, serialize, consolidateProjects, finishActivity };
 }
 
 function withUndoReason(command: BatchCommand, reason: string): BatchCommand {

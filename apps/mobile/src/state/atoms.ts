@@ -9,6 +9,8 @@ import type {
   ProjectId,
   TaskId,
   TaskUpdateInput,
+  Task,
+  OpenPrioritisationSession,
 } from "@yatma/core";
 import {
   emptyFolded,
@@ -142,6 +144,14 @@ type AppStore = {
     events: readonly Event[],
     reason: string,
   ) => Promise<LocalUndoResult>;
+  readonly finishActivity: (input: {
+    readonly messageId: string;
+    readonly session: OpenPrioritisationSession | null;
+    readonly baseline: readonly Task[];
+    readonly tasks: readonly Task[];
+    readonly discard: boolean;
+    readonly reviewText?: string;
+  }) => Promise<void>;
   readonly mergeRemoteEvents: (
     events: readonly Event[],
     cursor?: { readonly key: string; readonly after: number },
@@ -391,6 +401,12 @@ export function AppStateProvider(props: { readonly children: ReactNode }) {
     );
   }
 
+  async function finishActivity(input: Parameters<AppStore["finishActivity"]>[0]): Promise<void> {
+    if (switchingAccountRef.current) throw new Error("Local account is switching");
+    if (state.accountId !== stateRef.current.accountId) throw new Error("Local account changed");
+    await mutationWriterRef.current!.finishActivity(input, localUserActor(stateRef.current.deviceId));
+  }
+
   async function executeLocalCommands(
     commands: readonly BatchCommand[],
     context?: LocalCommandContext,
@@ -544,6 +560,7 @@ export function AppStateProvider(props: { readonly children: ReactNode }) {
     dispatchLocalEvent,
     executeLocalCommands,
     undoBatch,
+    finishActivity,
     mergeRemoteEvents,
     resetState,
     switchLocalAccount,

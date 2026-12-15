@@ -1,6 +1,9 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { installHoverTooltips } from "./installHoverTooltips";
+
+vi.mock("react-native", () => ({ StyleSheet: { hairlineWidth: 1 } }));
+
 let cleanup: () => void;
 beforeEach(() => {
   vi.useFakeTimers();
@@ -64,4 +67,12 @@ it("does not show tooltips for text buttons, text links or icons alongside text"
     expect(text()).toBeUndefined();
     expect(control.hasAttribute("title")).toBe(false);
   }
+});
+
+it("keeps a mini card's full task title even when it starts with an action verb", () => {
+  document.body.innerHTML =
+    '<button data-tooltip-text="Finish the report"><span>FR</span></button>';
+  hover(document.querySelector("span")!);
+  vi.advanceTimersByTime(150);
+  expect(text()).toBe("Finish the report");
 });

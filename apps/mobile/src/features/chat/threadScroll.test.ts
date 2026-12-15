@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { planThreadScroll, readThreadViewport } from "./threadScroll";
+import {
+  planStickCorrection,
+  planStickToEnd,
+  planThreadScroll,
+  readThreadViewport,
+} from "./threadScroll";
 
 describe("conversation scroll", () => {
   it("treats a short transcript and the bottom edge as the latest line", () => {
@@ -77,6 +82,32 @@ describe("conversation scroll", () => {
         offset: 400,
       }),
     ).toEqual({ type: "none" });
+  });
+
+  it("sticks to the latest line in one move", () => {
+    expect(planStickToEnd({ height: 420, viewport: 800, offset: 0 })).toEqual({ type: "none" });
+    expect(planStickToEnd({ height: 1600, viewport: 700, offset: 900 })).toEqual({ type: "none" });
+    expect(planStickToEnd({ height: 1600, viewport: 700, offset: 880 })).toEqual({
+      type: "offset",
+      offset: 900,
+    });
+    expect(planStickToEnd({ height: 0, viewport: 0, offset: 0 })).toEqual({ type: "end" });
+  });
+
+  it("corrects only when layout moved the end past the scroll just issued", () => {
+    expect(
+      planStickCorrection({ height: 1600, viewport: 700, issuedOffset: 900 }),
+    ).toEqual({ type: "none" });
+    expect(
+      planStickCorrection({ height: 1648, viewport: 700, issuedOffset: 900 }),
+    ).toEqual({ type: "offset", offset: 948 });
+    expect(planStickCorrection({ height: 0, viewport: 0, issuedOffset: null })).toEqual({
+      type: "none",
+    });
+    expect(planStickCorrection({ height: 1600, viewport: 700, issuedOffset: null })).toEqual({
+      type: "offset",
+      offset: 900,
+    });
   });
 
   it("does not fight a jump to a search result", () => {

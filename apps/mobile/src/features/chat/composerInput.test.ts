@@ -32,7 +32,6 @@ describe("conversation command boundaries", () => {
   it("keeps command-looking prose and former capture modes as ordinary LLM messages", () => {
     for (const text of [
       "/lists",
-      "/list today",
       "Show /list here",
       "/list\nthen prioritize",
       "/searching",
@@ -50,5 +49,10 @@ describe("conversation command boundaries", () => {
     }
     expect(parseComposerInput("  Plan my day  ")).toEqual({ kind: "message", text: "Plan my day" });
     expect(parseComposerInput("   ")).toEqual({ kind: "message", text: "" });
+  });
+
+  it("recognizes the Today task review scope", () => {
+    expect(parseComposerInput("/list today")).toEqual({ kind: "list", today: true });
+    expect(parseComposerInput(" /LIST TODAY ")).toEqual({ kind: "list", today: true });
   });
 });

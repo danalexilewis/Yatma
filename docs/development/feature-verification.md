@@ -22,6 +22,12 @@ If bundling stalls, check port ownership, OpenSSL and the project-local certific
 
 The credentials and sync environment variables are blanked. The missing-key case visits the actual local proxy without a key. Scripted responses replace OpenRouter in the tool and multi-round Undo cases. These cases verify local writes, change reasons, Undo after reload and JSONL file contents. The key test saves synthetic strings and exports without sending a model request. The local profile does not exercise Clerk, real provider quality, OS dialogs or multi-device sync. Use a separate opt-in development session with a disposable, budgeted key for a live round trip. Send one short instruction, inspect one committed task and one reply, check usage and remove the key.
 
+## Conversation screenshots
+
+Run `pnpm test:web e2e/web/conversation.spec.ts` with the same local setup. Inspect `test-results/conversation-*/` before a new run replaces it. Each activity has entry, draft and result images at 390, 744 and 1280 CSS pixels. Compare the held frames with entry, then hover and placement. Check the five-task view after cancellation and the dark phone view. The web job retains these synthetic PNGs for seven days even when the tests pass.
+
+The two [action row baselines](../../e2e/web/conversation.spec.ts-snapshots/) use macOS Chromium. Inspect the expected image, actual image and diff before intentionally refreshing either baseline. Other operating systems check the action geometry and capture the rendered page. The tablet drag uses Chromium touch emulation. Physical input and native builds still need separate checks.
+
 ## Evidence rules
 
 Keep [the index](../feature-index.md) current alongside the code. Give each ID and surface one row, link source, a named focused assertion and an E2E case where present, then add the score and next gap. The [rubric](../plans/feature-audit.md#proposed-scoring-v1) caps unrun evidence. A named assertion may support several outcomes only when it actually observes each one. Update the summary and run record together. The checker verifies structure. Review whether assertions justify the claimed behavior separately.

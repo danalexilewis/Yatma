@@ -1,5 +1,11 @@
 // @vitest-environment happy-dom
-import { TaskId, type ClosedPrioritisationSession } from "@yatma/core";
+import {
+  DeviceId,
+  TaskId,
+  type ClosedPrioritisationSession,
+  type OpenPrioritisationSession,
+  type Task,
+} from "@yatma/core";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -7,7 +13,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { PrioritisationCard } from "./PrioritisationCard";
 
 vi.mock("react-native", () => vi.importActual<typeof import("react-native")>("react-native-web"));
-vi.mock("../../application/prioritisationSession", () => ({}));
+vi.mock("../../application/prioritisationSession", () => ({
+  approveAndStartPrioritisation: vi.fn(),
+}));
 vi.mock("../../state/atoms", () => ({
   useAppStore: () => ({ state: { folded: { tasks: new Map(), projects: new Map() } } }),
 }));
@@ -19,6 +27,10 @@ vi.mock("../../theme/theme", () => ({
       surface: "#111111",
       line: "#333333",
       wash: "#222222",
+      pine: "#44aa77",
+      pineSoft: "#225533",
+      onPine: "#ffffff",
+      danger: "#ff5555",
     },
     type: { row: 16, meta: 12 },
   }),
@@ -28,6 +40,62 @@ vi.mock("../task/TaskCover", () => ({
   TaskCover: ({ task }: { task: { imageUrl?: string } }) =>
     createElement("img", { src: task.imageUrl }),
 }));
+
+function task(id: string, title: string, position: string): Task {
+  return {
+    id: TaskId.make(id),
+    projectId: null,
+    title,
+    notes: "",
+    status: "todo",
+    quadrant: null,
+    priority: null,
+    position,
+    dueDate: null,
+    createdAt: "2026-12-15T00:00:00.000Z",
+    updatedAt: "2026-12-15T00:00:00.000Z",
+    completedAt: null,
+    deletedAt: null,
+    lastReason: null,
+    createdBy: { kind: "user", deviceId: DeviceId.make("device_123") },
+  };
+}
+
+function openSession(
+  method: OpenPrioritisationSession["method"],
+  tasks: readonly Task[],
+): OpenPrioritisationSession {
+  return {
+    v: 1,
+    status: "open",
+    method,
+    tasks: tasks.map((entry) => ({
+      id: entry.id,
+      baseline:
+        method === "eisenhower"
+          ? entry.quadrant
+          : method === "importance"
+            ? (entry.priority ?? null)
+            : entry.position,
+    })),
+    ...(method === "cards"
+      ? {
+          ranked: tasks.length ? [tasks[0]!.id] : [],
+          pending: tasks.slice(1).map((entry) => entry.id),
+          lo: 0,
+          hi: tasks.length ? 1 : 0,
+        }
+      : {}),
+  };
+}
+
+async function click(label: string) {
+  const control = Array.from(container.querySelectorAll<HTMLElement>("button,[role=button]")).find(
+    (node) => node.getAttribute("aria-label") === label || node.textContent?.trim() === label,
+  );
+  if (!control) throw new Error(`Missing control: ${label}`);
+  await act(async () => control.click());
+}
 let root: Root;
 let container: HTMLDivElement;
 beforeEach(() => {
@@ -35,6 +103,89 @@ beforeEach(() => {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
+});
+
+describe("staged activity boards", () => {
+  it("stages matrix placement and exposes every quadrant as a tap target", async () => {
+    const taskA = task("t_AAAAAAA1", "Write notes", "a");
+    const session = openSession("eisenhower", [taskA]);
+    const onChange = vi.fn();
+    await act(async () =>
+      root.render(
+        createElement(PrioritisationCard, {
+          session,
+          messageId: "m1",
+          activity: { tasks: [taskA], session, onChange, paneWidth: 390 },
+        }),
+      ),
+    );
+    await click("Place Write notes in Urgent & important");
+    expect(onChange).toHaveBeenCalledOnce();
+    expect(onChange.mock.calls[0]?.[0][0]?.quadrant).toBe("do");
+    expect(onChange.mock.calls[0]?.[1]).toBe(session);
+  });
+
+  it("applies a completed card insertion to the local desired task order", async () => {
+    const first = task("t_AAAAAAA1", "First", "a");
+    const second = task("t_AAAAAAA2", "Second", "b");
+    const session = openSession("cards", [first, second]);
+    const onChange = vi.fn();
+    await act(async () =>
+      root.render(
+        createElement(PrioritisationCard, {
+          session,
+          messageId: "m1",
+          activity: { tasks: [first, second], session, onChange, paneWidth: 390 },
+        }),
+      ),
+    );
+    await click("More important: Second");
+    expect(onChange.mock.calls[0]?.[0].map((entry: Task) => entry.id)).toEqual([
+      second.id,
+      first.id,
+    ]);
+    expect(onChange.mock.calls[0]?.[1].ranked).toEqual([second.id, first.id]);
+  });
+
+  it("reorders the rank subset through the explicit button alternative", async () => {
+    const first = task("t_AAAAAAA1", "First", "a");
+    const second = task("t_AAAAAAA2", "Second", "b");
+    const third = task("t_AAAAAAA3", "Third", "c");
+    const session = openSession("rank", [first, second, third]);
+    const onChange = vi.fn();
+    await act(async () =>
+      root.render(
+        createElement(PrioritisationCard, {
+          session,
+          messageId: "m1",
+          activity: { tasks: [first, second, third], session, onChange, paneWidth: 744 },
+        }),
+      ),
+    );
+    await click("Move Third up");
+    expect(onChange.mock.calls[0]?.[0].map((entry: Task) => entry.id)).toEqual([
+      first.id,
+      third.id,
+      second.id,
+    ]);
+  });
+
+  it("uses an explicit None choice to clear an importance value", async () => {
+    const high = { ...task("t_AAAAAAA1", "First", "a"), priority: "high" as const };
+    const session = openSession("importance", [high]);
+    const onChange = vi.fn();
+    await act(async () =>
+      root.render(
+        createElement(PrioritisationCard, {
+          session,
+          messageId: "m1",
+          activity: { tasks: [high], session, onChange, paneWidth: 390 },
+        }),
+      ),
+    );
+    await click("None");
+    expect(onChange.mock.calls[0]?.[0][0]?.priority).toBeNull();
+  });
 });
 afterEach(async () => {
   await act(async () => root.unmount());
@@ -62,6 +213,14 @@ describe("closed prioritisation visuals", () => {
       await act(async () =>
         root.render(createElement(PrioritisationCard, { session, messageId: "message-one" })),
       );
+      expect(container.textContent).not.toContain("Original title");
+      await act(async () => {
+        container
+          .querySelector<HTMLButtonElement>(
+            `button[aria-label="Show ${method === "cards" ? "Card pick" : method === "rank" ? "Rank" : method === "eisenhower" ? "Eisenhower" : "Importance"} snapshot"]`,
+          )
+          ?.click();
+      });
       expect(container.textContent).toContain("Original title");
       expect(container.querySelector("img")?.src).toBe("https://example.com/frozen.png");
       const title = Array.from(container.querySelectorAll<HTMLElement>("div")).find(

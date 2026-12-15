@@ -25,18 +25,14 @@ test("task edits and completion survive switching views and reload", async ({ pa
   await page.goto("/");
   await send(page, "/list");
   await expect(page.getByLabel(`Complete ${title}`).first()).toBeVisible();
-  await send(page, "Separate these selections");
-  await expect(page.getByText(/Message saved.*Save an OpenRouter API key/)).toBeVisible();
-  await send(page, "/list");
-  await page
-    .getByLabel(/Show list$/)
-    .first()
-    .click();
-  const copies = page.getByLabel(`Complete ${title}`);
-  await expect(copies).toHaveCount(2);
-  await copies.last().click();
-  await expect(page.getByLabel(`Reopen ${title}`)).toHaveCount(2);
-  await expect(copies).toHaveCount(0);
+  await expect(page.getByLabel("Message Yatma")).toHaveCount(0);
+  await page.getByLabel(`Complete ${title}`).last().click();
+  await page.getByLabel("Cancel activity").click();
+  await page.getByText("Keep editing").click();
+  await expect(page.getByLabel(`Reopen ${title}`).last()).toBeVisible();
+  await page.getByText("Confirm changes").click();
+  await expect(page.getByLabel("Message Yatma")).toBeVisible();
+  await expect(page.getByText(/1 completed/).first()).toBeVisible();
   await page.goto("/tasks");
   await page.getByRole("button", { name: "Open tasks" }).click();
   await page.getByText("Completed", { exact: true }).click();
@@ -171,16 +167,15 @@ test("local profiles isolate saved data", async ({ page, browser, baseURL }) => 
 test("priority board closes to a durable receipt and triage redirects", async ({ page }) => {
   await page.goto("/");
   await send(page, "/eisenhower");
-  await page.getByLabel("Welcome to Yatma", { exact: true }).last().click();
   await page
-    .getByLabel(/^Place in /)
+    .getByLabel(/^Place .* in /)
     .first()
     .click();
-  await page.getByLabel("Done", { exact: true }).click();
-  await expect(page.getByLabel("Done", { exact: true })).toHaveCount(0);
+  await page.getByText("Confirm changes").click();
+  await expect(page.getByLabel("Message Yatma")).toBeVisible();
   await page.reload();
   await expect(page.getByText(/Eisenhower/).first()).toBeVisible();
-  await expect(page.getByLabel("Done", { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("Cancel activity", { exact: true })).toHaveCount(0);
   await page.goto("/triage");
   await expect(page).toHaveURL(/\/today$/);
 });
@@ -344,13 +339,18 @@ for (const method of ["importance", "rank", "cards"]) {
         .first()
         .click();
     } else {
-      await page.getByLabel("Walk", { exact: true }).last().click();
-      await page
-        .getByLabel(method === "rank" ? "Move to end" : "Place in High", { exact: true })
-        .click();
+      if (method === "rank")
+        await page
+          .getByLabel(/^Move .* down$/)
+          .first()
+          .click();
+      else await page.getByLabel("High", { exact: true }).click();
     }
-    await page.getByLabel("Done", { exact: true }).click();
-    await expect(page.getByLabel("Done", { exact: true })).toHaveCount(0);
+    await page
+      .getByText(/^(Confirm changes|Finish)$/)
+      .last()
+      .click();
+    await expect(page.getByLabel("Message Yatma")).toBeVisible();
     await page.reload();
     await expect(
       page
@@ -405,9 +405,9 @@ test("disabling a method requires approval before starting", async ({ page }) =>
   await expect(page.getByLabel("Allow Rank")).not.toBeChecked();
   await page.goto("/");
   await send(page, "/rank");
-  await expect(page.getByLabel("Done", { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("Cancel activity", { exact: true })).toHaveCount(0);
   await page.getByLabel("Approve Rank and start").click();
-  await expect(page.getByLabel("Done", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Cancel activity", { exact: true })).toBeVisible();
 });
 
 test("one recovered Undo reverses all tool rounds and protects a later edit", async ({
@@ -528,4 +528,16 @@ test("duplicate project mentions preserve the selected identity", async ({ page 
   expect(id).toMatch(/^p_/);
   await options.last().click();
   await expect(composer).toHaveValue(`[Greenhouse](project:${id}) `);
+});
+
+test("discarding a placement returns to an unchanged board", async ({ page }) => {
+  await page.goto("/");
+  await send(page, "/eisenhower");
+  const place = page.getByLabel(/^Place .* in /).first();
+  await place.click();
+  await page.keyboard.press("Escape");
+  await page.getByText("Discard changes").click();
+  await expect(page.getByLabel("Message Yatma")).toBeVisible();
+  await send(page, "/eisenhower");
+  await expect(place).toBeVisible();
 });
