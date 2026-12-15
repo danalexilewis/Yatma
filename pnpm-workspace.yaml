@@ -32,3 +32,7 @@ catalog:
 patchedDependencies:
   expo-sqlite@58.0.10: patches/expo-sqlite@58.0.10.patch
   react-native-draggable-flatlist@4.0.3: patches/react-native-draggable-flatlist@4.0.3.patch
+
+# Node adapters must match the pinned Effect runtime.
+overrides:
+  "@effect/platform-node-shared": 4.0.1

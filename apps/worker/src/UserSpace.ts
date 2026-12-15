@@ -1,3 +1,4 @@
+import { personalEncryptionKey } from "./personalWorkspace.ts";
 import { imageRpcGroup, ImageContentType } from "@yatma/contracts/images";
 import * as Schema from "effect/Schema";
 import { imagePrefix, decodeImage, encodeImage } from "./images.ts";
@@ -52,12 +53,13 @@ export const UserSpaceLive = UserSpace.make(
     const model = yield* Config.String("OPENROUTER_MODEL").pipe(
       Config.withDefault("openai/gpt-4o-mini"),
     );
-    const openRouterKey = Option.getOrNull(
-      yield* Config.option(Config.String("OPENROUTER_API_KEY")),
-    );
-    const encryptionSecret = Option.getOrNull(
-      yield* Config.option(Config.String("AI_SETTINGS_ENCRYPTION_KEY")),
-    );
+    const personal = (yield* Alchemy.Stack).stage === "personal";
+    const openRouterKey = personal
+      ? null
+      : Option.getOrNull(yield* Config.option(Config.String("OPENROUTER_API_KEY")));
+    const encryptionSecret = personal
+      ? personalEncryptionKey(yield* Config.String("YATMA_SETUP").pipe(Config.withDefault("")))
+      : Option.getOrNull(yield* Config.option(Config.String("AI_SETTINGS_ENCRYPTION_KEY")));
     const whisperUrl = Option.getOrNull(yield* Config.option(Config.String("WHISPER_API_URL")));
     const whisperKey = Option.getOrNull(yield* Config.option(Config.String("WHISPER_API_KEY")));
 
@@ -533,14 +535,17 @@ export const UserSpaceLive = UserSpace.make(
             yield* EventStore.clearAll.pipe(
               Effect.mapError(() => new InternalError({ message: "account_delete_incomplete" })),
             );
-            const clerk = yield* deleteClerkUser(userId).pipe(Effect.result);
-            if (clerk._tag === "Failure" || (!clerk.success.deleted && userId !== "user_test")) {
-              yield* AccountDeletion.markRemoteFailure(
-                userId,
-                deletion.requestId,
-                "clerk_delete_failed",
-              );
-              return yield* Effect.fail(new InternalError({ message: "clerk_delete_unavailable" }));
+            // The personal Worker holds no publisher secrets. The app deletes the Clerk user.
+            if (!personal) {
+              const clerk = yield* deleteClerkUser(userId).pipe(Effect.result);
+              if (clerk._tag === "Failure" || (!clerk.success.deleted && userId !== "user_test")) {
+                yield* AccountDeletion.markRemoteFailure(
+                  userId,
+                  deletion.requestId,
+                  "clerk_delete_failed",
+                );
+                return yield* Effect.fail(new InternalError({ message: "clerk_delete_unavailable" }));
+              }
             }
             yield* AccountDeletion.markRemoteComplete(userId, deletion.requestId);
             yield* state.storage

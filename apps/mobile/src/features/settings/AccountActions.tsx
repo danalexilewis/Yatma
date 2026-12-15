@@ -79,8 +79,9 @@ export function AccountActions(props: {
           {confirming ? (
             <>
               <Text style={{ color: theme.colors.ink }}>
-                Delete your account, synced history and private uploads permanently? This also
-                clears local data on this device.
+                Permanently delete your Yatma sign-in and local data on this device? This also
+                clears history and uploads on the linked Worker. Unlinked storage, other devices
+                and Cloudflare resources must be cleared separately.
               </Text>
               {button("Cancel", () => setConfirming(false))}
               {button(

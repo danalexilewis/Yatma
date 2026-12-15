@@ -53,6 +53,8 @@ import {
 } from "@yatma/core";
 import * as Schema from "effect/Schema";
 
+import { syncServerUrl } from "./syncServer";
+
 const decodeSyncBatch = Schema.decodeUnknownSync(SyncBatchSchema);
 const decodeTurnFrame = Schema.decodeUnknownSync(TurnFrameSchema);
 const decodeChatStreamItem = Schema.decodeUnknownSync(ChatStreamItemSchema);
@@ -120,14 +122,7 @@ type ExitEncoded =
  * Methods: ping, sync.push, sync.subscribe, account.delete, chat.send/stop/wrapUp, transcribe, usage.get.
  */
 export function createSyncClient(options: SyncClientOptions) {
-  const socketUrl = new URL(options.url);
-  if (socketUrl.protocol !== "wss:" && socketUrl.protocol !== "https:") {
-    throw new Error(
-      "The sync server must use HTTPS or WSS. Insecure HTTP and WS connections are disabled.",
-    );
-  }
-  if (socketUrl.username || socketUrl.password)
-    throw new Error("Do not include credentials in the sync server URL.");
+  const socketUrl = syncServerUrl(options.url);
   socketUrl.protocol = "wss:";
   const apiUrl = new URL(socketUrl);
   apiUrl.protocol = "https:";
@@ -148,7 +143,8 @@ export function createSyncClient(options: SyncClientOptions) {
       fetch: (input, init) => fetch(input, { ...init, redirect: "error" }),
       headers: async (): Promise<HeadersInit> => {
         const token = await options.getToken();
-        return token ? { Authorization: `Bearer ${token}` } : {};
+        if (!token) throw new Error("Workspace session ended");
+        return { Authorization: `Bearer ${token}` };
       },
     },
   );
@@ -396,13 +392,14 @@ export function createSyncClient(options: SyncClientOptions) {
       if (generation !== connectionGeneration) throw new Error("sync connection cancelled");
       if (!token) {
         options.onStatus("idle");
-        throw new Error("missing clerk token");
+        throw new Error("missing workspace token");
       }
       const url = new URL(socketUrl);
-      url.searchParams.set("token", token);
+      const personal = token.startsWith("p1.");
+      if (!personal) url.searchParams.set("token", token);
 
       await new Promise<void>((resolve, reject) => {
-        const connectedSocket = new WebSocket(url.toString());
+        const connectedSocket = new WebSocket(url.toString(), personal ? ["yatma", token] : undefined);
         socket = connectedSocket;
         connectedSocket.onopen = () => {
           options.onStatus("connected");
@@ -455,7 +452,7 @@ export function createSyncClient(options: SyncClientOptions) {
   }
 
   async function ping(): Promise<PingResult> {
-    const result = await callUnary("ping", {});
+    const result = await callUnary("ping", null);
     return result as PingResult;
   }
 
@@ -491,7 +488,7 @@ export function createSyncClient(options: SyncClientOptions) {
   }
 
   async function deleteAccount(): Promise<{ readonly ok: true }> {
-    const result = await callUnary("account.delete", {});
+    const result = await callUnary("account.delete", null);
     return result as { readonly ok: true };
   }
 
@@ -562,7 +559,7 @@ export function createSyncClient(options: SyncClientOptions) {
   }
 
   async function usageGet(): Promise<UsageGetResult> {
-    const result = await callUnary("usage.get", {});
+    const result = await callUnary("usage.get", null);
     return result as UsageGetResult;
   }
 

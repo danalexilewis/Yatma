@@ -1,3 +1,6 @@
+import { parseWorkspaceSetup } from "@yatma/core";
+import * as Redacted from "effect/Redacted";
+import { pairingApi } from "./personalWorkspace.ts";
 import { handleImages } from "./http/images.ts";
 import { createGmailApi, type GmailApiContext } from "./http/gmail.ts";
 import { createReviewApi, type ReviewApiContext } from "./http/review.ts";
@@ -6,6 +9,7 @@ import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import { HttpServerRequest } from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
@@ -18,8 +22,8 @@ import { corsHeaders } from "./http/cors.ts";
 import { UserSpace, UserSpaceLive } from "./UserSpace.ts";
 
 /**
- * Edge Worker: Clerk (or dev stub) on connect, then forward the socket to
- * `UserSpace` addressed by Clerk user id.
+ * Personal deployments authenticate a paired device. Legacy test deployments
+ * use Clerk or an isolated development stub.
  */
 export class Api extends Cloudflare.Worker<Api, {}, UserSpace>()("Api") {}
 
@@ -91,7 +95,9 @@ export const ApiLive = Api.make(
     );
 
     const clerkSecretRaw = yield* Config.option(Config.Redacted("CLERK_SECRET_KEY"));
+    const personalSetup = optionalRedacted(yield* Config.option(Config.Redacted("YATMA_SETUP")));
     const authConfig: AuthConfig = {
+      personalSetup,
       stage,
       clerkSecretKey: optionalRedacted(clerkSecretRaw),
       clerkPublishableKey: Option.getOrNull(
@@ -110,6 +116,12 @@ export const ApiLive = Api.make(
         if (!headers) return HttpServerResponse.text("Origin not allowed", { status: 403 });
         if (raw.method === "OPTIONS") return HttpServerResponse.empty({ status: 204, headers });
         const response = yield* Effect.gen(function* () {
+          if (stage === "personal" && url.pathname === "/api/pair") {
+            const setup = personalSetup && parseWorkspaceSetup(Redacted.value(personalSetup));
+            if (!setup) return HttpServerResponse.text("Workspace setup required", { status: 503 });
+            const result = yield* Effect.promise(() => pairingApi(setup, url.origin)(raw, undefined));
+            return HttpServerResponse.fromWeb(result);
+          }
           if (url.pathname === "/api/images" || url.pathname.startsWith("/api/images/")) {
             const verified = yield* verifyClerkRequest(authConfig, raw).pipe(Effect.option);
             const principal = Option.getOrNull(verified);
@@ -124,20 +136,18 @@ export const ApiLive = Api.make(
           if (url.pathname.startsWith("/api/settings/")) {
             const verified = yield* verifyClerkRequest(authConfig, raw).pipe(Effect.option);
             const principal = Option.isSome(verified) ? verified.value : null;
+            const client = principal ? yield* userSpaces.getByName(principal.userId) : null;
             const context: ModelSettingsApiContext = {
               getModelSettings: async (id) => {
-                if (id !== principal?.userId) throw new Error("principal mismatch");
-                const client = await Effect.runPromise(userSpaces.getByName(id));
+                if (!client || id !== principal?.userId) throw new Error("principal mismatch");
                 return Effect.runPromise(client["model.settings.get"]());
               },
               saveModelSettings: async (id, input) => {
-                if (id !== principal?.userId) throw new Error("principal mismatch");
-                const client = await Effect.runPromise(userSpaces.getByName(id));
+                if (!client || id !== principal?.userId) throw new Error("principal mismatch");
                 return Effect.runPromise(client["model.settings.save"](input));
               },
               removeModelSettings: async (id) => {
-                if (id !== principal?.userId) throw new Error("principal mismatch");
-                const client = await Effect.runPromise(userSpaces.getByName(id));
+                if (!client || id !== principal?.userId) throw new Error("principal mismatch");
                 return Effect.runPromise(client["model.settings.remove"]());
               },
             };
@@ -269,14 +279,27 @@ export const ApiLive = Api.make(
 
           const { userId } = verified.value;
           return yield* userSpaces.fetch(userId, request);
-        });
+        }).pipe(Effect.scoped);
+        // Upgrade headers from the Durable Object are immutable. Select only the public
+        // subprotocol so the short-lived credential stays out of URLs and responses.
+        if (response.body._tag === "Raw" && response.body.body instanceof Response) {
+          const upgrade = response.body.body;
+          if (upgrade.status === 101 && upgrade.webSocket) {
+            if (stage !== "personal") return HttpServerResponse.raw(upgrade);
+            return HttpServerResponse.raw(new Response(null, {
+              status: 101,
+              webSocket: upgrade.webSocket,
+              headers: { "Sec-WebSocket-Protocol": "yatma" },
+            }));
+          }
+        }
         return HttpServerResponse.setHeaders(response, {
           ...headers,
           "Strict-Transport-Security": "max-age=31536000",
         });
       }),
     };
-  }).pipe(Effect.provide(UserSpaceLive)),
+  }).pipe(Effect.provide(UserSpaceLive.pipe(Layer.provide(Cloudflare.R2.ReadWriteBucketBinding)))),
 );
 
 export default ApiLive;

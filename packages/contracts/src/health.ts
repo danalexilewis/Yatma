@@ -25,3 +25,18 @@ export const healthContract = {
     errors: {},
   },
 } as const satisfies ContractDef;
+
+/** Verify the personal Worker before sending credentials or workspace content. */
+export const pairingContract = {
+  proveWorkspace: {
+    method: "POST",
+    path: "/api/pair",
+    body: Schema.toStandardSchemaV1(
+      Schema.Struct({ nonce: Schema.String.check(Schema.isPattern(/^[a-f0-9]{64}$/)) }),
+    ),
+    output: Schema.toStandardSchemaV1(
+      Schema.Struct({ proof: Schema.String.check(Schema.isPattern(/^[a-f0-9]{64}$/)) }),
+    ),
+    errors: {},
+  },
+} as const satisfies ContractDef;

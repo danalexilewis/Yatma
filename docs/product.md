@@ -207,7 +207,7 @@ unlinked triage screen is not the Eisenhower method.
 
 - The phone keeps an append-only event log in `expo-sqlite`. Task management works offline; chat needs a connection.
 - One Cloudflare Worker plus one Durable Object per user (`UserSpace`) owns that user’s log, runs the agent, and schedules curation.
-- Typed HTTPS endpoints handle journal and turn operations alongside WebSocket RPC and streamed observations. The Worker checks the Clerk token on connect, then forwards to the user’s `UserSpace`.
+- Typed HTTPS endpoints handle journal and turn operations alongside WebSocket RPC and streamed observations. Clerk handles app identity. The personal Worker verifies a paired device credential before forwarding requests to the owner’s `UserSpace`.
 
 ## Scheduling and importance
 
@@ -260,9 +260,9 @@ approval protocol.
 
 ### Image storage setup
 
-The owner deploys Yatma into their own Cloudflare account. Settings explains how
-to enable R2 Object Storage; deployment provisions the private bucket and Durable
-Object. Task and project details offer an image picker for JPEG, PNG, and WebP,
+After signing in to the hosted app, the user opens **Settings → Account → Set up
+cloud storage**. Cloudflare deploys the personal Worker, private R2 bucket and
+Durable Object in the user’s own account. Task and project details offer an image picker for JPEG, PNG, and WebP,
 up to 2 MiB. Uploads require a connected backend and attach only after storage
 succeeds. Reads require the same account's authentication. Built-in covers need
 no cloud storage. See [setup and verification limits](development/cloudflare-images.md).
@@ -287,7 +287,7 @@ In Review settings, choose a local time and timezone for invitations. Disable th
 
 ## Settings and accounts
 
-Theme changes appearance and accent. Reopen Settings to verify persistence. In AI chat, save, replace or remove a personal key. A connected account stores it encrypted on the Worker. Unsigned local development stores a separate key on this device. Use a disposable browser profile for local testing. Removing a key can leave a configured server fallback. Check the displayed source before sending a request. Refresh usage shows the daily token budget for a connected account. Ping sync server checks connectivity. If either fails, check sign-in and connection before retrying.
+Theme changes appearance and accent. Reopen Settings to verify persistence. In AI chat, save, replace or remove a personal key. A connected account stores it encrypted on the Worker. Unsigned local development stores a separate key on this device. Use a disposable browser profile for local testing. Personal deployments have no server key fallback. Check the displayed source before sending a request. Refresh usage shows the daily token budget for a connected account. Ping sync server checks connectivity. If either fails, check sign-in and connection before retrying.
 
 In Conversation, start dictation and allow microphone access. Review the transcript before sending unless Auto-send after dictate is enabled. A denied request leaves typing available. Check the resulting task before retrying an interrupted command. A connected model turn can change several items. After a reload, Conversation shows the latest saved agent change and its reasons. Use Undo with a reason. One Undo covers the tool writes in that turn. Check the message for fields kept because of a later edit. Older development writes recorded as manual actions do not produce a recovered agent card. After a disconnect, look for the existing reply before submitting again.
 

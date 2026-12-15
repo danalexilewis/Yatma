@@ -1,4 +1,5 @@
 // Copyright (c) T3 Tools / MIT — adapted for Yatma
+import { personalOwner } from "./personalWorkspace.ts";
 import { createClerkClient, verifyToken } from "@clerk/backend";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -11,6 +12,7 @@ export class AuthFailed extends Schema.TaggedError<AuthFailed>()("AuthFailed", {
 
 export type AuthConfig = {
   readonly stage: string;
+  readonly personalSetup?: Redacted.Redacted<string> | null;
   readonly clerkSecretKey: Redacted.Redacted<string> | null;
   readonly clerkPublishableKey: string | null;
   readonly clerkJwtAudience: string | null;
@@ -45,19 +47,33 @@ function hasExpectedAudience(audience: unknown, expected: string): boolean {
 }
 
 /**
- * Verify Clerk session JWT, or accept `test-token` in STAGE=dev when no secret.
+ * Personal deployments require a workspace credential. Only legacy hosts use Clerk or dev auth.
  * Metro unsigned clients send that stub; a Clerk secret (testers/prod) rejects it.
  */
 export function verifyClerkRequest(config: AuthConfig, request: Request) {
   return Effect.gen(function* () {
-    const token = extractBearerToken(request);
+    const personalSocket =
+      config.stage === "personal" && request.headers.get("upgrade")?.toLowerCase() === "websocket";
+    const token = personalSocket
+      ? request.headers
+          .get("sec-websocket-protocol")
+          ?.match(/^yatma,\s*(p1\.[0-9]+\.[a-f0-9]+)$/)?.[1]
+      : config.stage === "personal"
+        ? request.headers.get("authorization")?.match(/^Bearer (.+)$/i)?.[1]
+        : extractBearerToken(request);
     if (!token) {
       return yield* Effect.fail(new AuthFailed({ reason: "missing_bearer" }));
     }
 
-    const secret = config.clerkSecretKey
-      ? Redacted.value(config.clerkSecretKey).trim()
-      : "";
+    if (config.stage === "personal") {
+      const owner =
+        config.personalSetup &&
+        personalOwner(Redacted.value(config.personalSetup), new URL(request.url).origin, token);
+      if (!owner) return yield* Effect.fail(new AuthFailed({ reason: "workspace_auth_failed" }));
+      return { userId: owner, mode: "personal" as const };
+    }
+
+    const secret = config.clerkSecretKey ? Redacted.value(config.clerkSecretKey).trim() : "";
 
     if (!secret) {
       if (config.stage === "dev" && token === DEV_TEST_TOKEN) {
@@ -89,7 +105,7 @@ export function verifyClerkRequest(config: AuthConfig, request: Request) {
     return { userId: verified.sub, mode: "clerk_session" as const };
   }).pipe(
     Effect.catchTag("AuthFailed", (err) => {
-      if (!config.clerkSecretKey || !config.clerkPublishableKey) {
+      if (config.stage === "personal" || !config.clerkSecretKey || !config.clerkPublishableKey) {
         return Effect.fail(err);
       }
       const secret = Redacted.value(config.clerkSecretKey).trim();
@@ -106,9 +122,7 @@ function verifyClerkOAuth(config: AuthConfig, token: string, secret: string) {
     try: async () => {
       const client = createClerkClient({
         secretKey: secret,
-        ...(config.clerkPublishableKey
-          ? { publishableKey: config.clerkPublishableKey }
-          : {}),
+        ...(config.clerkPublishableKey ? { publishableKey: config.clerkPublishableKey } : {}),
       });
       const state = await client.authenticateRequest(
         new Request("https://yatma.local", {
@@ -154,8 +168,7 @@ export function deleteClerkUser(userId: string) {
         const client = createClerkClient({ secretKey: secret });
         await client.users.deleteUser(userId);
       },
-      catch: (cause) =>
-        new AuthFailed({ reason: `clerk_delete_failed:${String(cause)}` }),
+      catch: (cause) => new AuthFailed({ reason: `clerk_delete_failed:${String(cause)}` }),
     });
     return { deleted: true as const, reason: "ok" as const };
   });

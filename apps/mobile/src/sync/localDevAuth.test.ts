@@ -10,7 +10,7 @@ import {
 const url = "wss://yatma.example.com/rpc";
 
 describe("local-dev sync auth", () => {
-  it("uses a Clerk token when signed in", () => {
+  it("never sends a signed-in account to the build-time server", () => {
     expect(
       resolveSyncAuth({
         isDev: true,
@@ -18,7 +18,7 @@ describe("local-dev sync auth", () => {
         userId: "user_abc",
         syncUrl: url,
       }),
-    ).toEqual({ tokenMode: "clerk", url });
+    ).toBeNull();
   });
 
   it("uses the test-token stub when unsigned in development", () => {
@@ -54,13 +54,13 @@ describe("local-dev sync auth", () => {
     ).toBeNull();
   });
 
-  it("returns the well-known stub for test-token mode and the Clerk getter otherwise", async () => {
+  it("returns the well-known stub for test-token mode and the workspace signer otherwise", async () => {
     expect(
-      await tokenForSyncAuth({ tokenMode: "test-token", url }, async () => "clerk-jwt"),
+      await tokenForSyncAuth({ tokenMode: "test-token", url }, async () => "workspace-proof"),
     ).toBe(LOCAL_DEV_TEST_TOKEN);
-    expect(await tokenForSyncAuth({ tokenMode: "clerk", url }, async () => "clerk-jwt")).toBe(
-      "clerk-jwt",
-    );
+    expect(
+      await tokenForSyncAuth({ tokenMode: "personal", url }, async () => "workspace-proof"),
+    ).toBe("workspace-proof");
   });
 
   it("tells Metro how to connect when the Worker URL is missing", () => {

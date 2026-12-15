@@ -154,7 +154,7 @@ describe("AI settings", () => {
     expect(input.value).toBe("");
   });
 
-  it("uploads an on-device key once the unsigned workspace connects", async () => {
+  it("never promotes a local key just because a Worker connected", async () => {
     harness.accountId = null;
     harness.connection = "connected";
     harness.engineOn = true;
@@ -165,13 +165,9 @@ describe("AI settings", () => {
     });
     saveModelSettings.mockResolvedValue(configured);
     await render();
-    await vi.waitFor(() =>
-      expect(saveModelSettings).toHaveBeenCalledWith({
-        apiKey: "sk-or-v1-local-device-key",
-        model: "openai/gpt-4o-mini",
-      }),
-    );
-    expect(container.textContent).toContain("Using your OpenRouter key");
+    expect(saveModelSettings).not.toHaveBeenCalled();
+    expect(harness.local.read).not.toHaveBeenCalled();
+    expect(container.textContent).toContain("Add an OpenRouter key");
   });
 
   it("ignores an old account's in-flight response after switching accounts", async () => {

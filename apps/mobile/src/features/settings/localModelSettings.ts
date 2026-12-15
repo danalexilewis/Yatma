@@ -42,7 +42,7 @@ function status(stored: StoredKey | null): ModelSettings {
   };
 }
 
-/** Raw on-device key for promoting onto a STAGE=dev Worker after connect. */
+/** Raw on-device key for unsigned local development only. */
 export async function readLocalOpenRouterCredentials(
   accountId: string | null,
 ): Promise<StoredKey | null> {

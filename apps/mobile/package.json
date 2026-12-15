@@ -22,6 +22,7 @@
     "@expo/metro-runtime": "~58.0.13",
     "@expo/vector-icons": "^15.1.1",
     "@legendapp/list": "catalog:",
+    "@noble/hashes": "1.8.0",
     "@yatma/contracts": "workspace:*",
     "@yatma/core": "workspace:*",
     "effect": "catalog:",

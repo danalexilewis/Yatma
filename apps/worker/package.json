@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build:personal": "node build-personal.mjs",
     "deploy": "alchemy deploy",
     "destroy": "alchemy destroy",
     "test": "vp test run --config ../../vite.config.ts",
@@ -20,6 +21,7 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20260601.1",
+    "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:",

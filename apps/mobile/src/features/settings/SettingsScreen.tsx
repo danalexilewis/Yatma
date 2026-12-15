@@ -12,6 +12,9 @@ import {
 import { useEffect, useState, type ReactNode } from "react";
 import { Alert, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 
+import { storeWorkspaceKey } from "../auth/workspaceKey";
+import { usePersonalCloud } from "../auth/workspaceContext";
+import { resolveClerkPublishableKey } from "../auth/cloudConfig";
 import { wipeLocalData } from "../../db/database";
 import { AccountActions } from "./AccountActions";
 import { getSyncEngine } from "../../sync/engine";
@@ -25,13 +28,9 @@ import { ModelSettingsPanel } from "./ModelSettingsPanel";
 import { SkillsSettingsPanel } from "./SkillsSettingsPanel";
 import { radius } from "../../ui/geometry";
 
-function isClerkConfigured(): boolean {
-  return Boolean(process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim());
-}
-
 /** Account, usage, export, delete account, sign out. */
 export function SettingsScreen() {
-  if (!isClerkConfigured()) {
+  if (!resolveClerkPublishableKey()) {
     return (
       <SettingsBody
         signedIn={false}
@@ -47,6 +46,7 @@ export function SettingsScreen() {
 function ClerkSettingsBody() {
   const { isSignedIn, signOut } = useAuth();
   const { user } = useUser();
+  const cloud = usePersonalCloud();
   const { state } = useAppStore();
   async function onSignOut() {
     if (isSignedIn) await signOut();
@@ -54,11 +54,23 @@ function ClerkSettingsBody() {
 
   async function onDeleteAccount() {
     const engine = getSyncEngine();
-    if (!engine || !user?.id || !isSignedIn || !state.ready || state.accountId !== user.id)
+    if (
+      !user?.id ||
+      !isSignedIn ||
+      !state.ready ||
+      state.accountId !== user.id ||
+      !cloud ||
+      cloud.loading ||
+      cloud.loadFailed ||
+      (cloud.origin && !engine)
+    )
       throw new Error("Account deletion is unavailable while offline.");
-    await engine.deleteAccount();
+    if (engine) await engine.deleteAccount();
+    if (getSyncEngine() !== engine) throw new Error("Account changed");
+    engine?.stop();
+    await storeWorkspaceKey(user.id, null);
     await wipeLocalData(user.id);
-    if (getSyncEngine() === engine) await signOut();
+    await user.delete();
   }
 
   return (
@@ -80,6 +92,7 @@ function SettingsBody(props: {
 }) {
   const theme = useTheme();
   const { state, executeLocalCommands } = useAppStore();
+  const cloud = usePersonalCloud();
   const approved = resolvedApprovedMethods(state.folded.stackPreferences.get("default"));
   const [autoSend, setAutoSend] = useState(false);
   const [savingAutoSend, setSavingAutoSend] = useState(true);
@@ -171,15 +184,34 @@ function SettingsBody(props: {
         <Text style={{ color: theme.colors.ink, fontSize: theme.type.row }}>
           {props.email ?? (props.signedIn ? "Signed in" : "Signed out")}
         </Text>
-        {!props.signedIn ? (
-          <Link href="/(auth)/sign-in" style={{ color: theme.colors.pine, marginTop: 10 }}>
-            Sign in to connect your devices
-          </Link>
-        ) : null}
+        {!cloud?.origin ? (
+          <>
+            <Text style={{ color: theme.colors.muted, lineHeight: 21, marginTop: 6 }}>
+              Yatma doesn’t host your workspace. Cloud storage lets your agent work while your
+              phone is offline and keeps your devices in sync.
+            </Text>
+            <Link
+              href="/(auth)/sign-in"
+              style={{ color: theme.colors.pine, fontWeight: "600", lineHeight: 20, paddingVertical: 14 }}
+            >
+              Set up cloud storage
+            </Link>
+          </>
+        ) : (
+          <Text style={{ color: theme.colors.muted, lineHeight: 21, marginTop: 6 }}>
+            Your Cloudflare workspace · {cloud.origin}
+          </Text>
+        )}
       </Section>
 
       <Section title="AI chat">
-        <ModelSettingsPanel key={state.accountId ?? "anonymous"} />
+        {resolveClerkPublishableKey() && !cloud?.origin ? (
+          <Text style={{ color: theme.colors.muted }}>
+            Connect your Cloudflare workspace above before adding your OpenRouter key.
+          </Text>
+        ) : (
+          <ModelSettingsPanel key={state.accountId ?? "anonymous"} />
+        )}
       </Section>
 
       <Section title="Image storage">

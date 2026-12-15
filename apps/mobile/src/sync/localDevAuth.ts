@@ -6,7 +6,7 @@
 export const LOCAL_DEV_TEST_TOKEN = "test-token";
 
 export type SyncAuth =
-  | { readonly tokenMode: "clerk"; readonly url: string }
+  | { readonly tokenMode: "personal"; readonly url: string }
   | { readonly tokenMode: "test-token"; readonly url: string };
 
 /** Decide whether this session may open the Worker, and with which credential. */
@@ -17,20 +17,18 @@ export function resolveSyncAuth(input: {
   readonly syncUrl: string | null;
 }): SyncAuth | null {
   if (!input.syncUrl) return null;
-  if (input.isSignedIn && input.userId) {
-    return { tokenMode: "clerk", url: input.syncUrl };
-  }
+  if (input.isSignedIn || input.userId) return null;
   if (input.isDev) return { tokenMode: "test-token", url: input.syncUrl };
   return null;
 }
 
-/** Token for the current mode. Clerk tokens come from `getClerkToken`. */
+/** Only the personal workspace can issue a production sync credential. */
 export async function tokenForSyncAuth(
   auth: SyncAuth,
-  getClerkToken: () => Promise<string | null>,
+  getWorkspaceToken: () => Promise<string | null>,
 ): Promise<string | null> {
   if (auth.tokenMode === "test-token") return LOCAL_DEV_TEST_TOKEN;
-  return getClerkToken();
+  return getWorkspaceToken();
 }
 
 /** Chat composer copy when the Worker client is not running. */
@@ -44,5 +42,5 @@ export function disconnectedChatMessage(
     }
     return "Message saved. Waiting to connect to the local-dev Worker.";
   }
-  return "Message saved. Connect to chat with Yatma.";
+  return "Message saved. Connect to chat with Yatma. Open Settings → Account to set up cloud storage or sign in.";
 }
