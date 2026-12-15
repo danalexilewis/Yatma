@@ -13,9 +13,15 @@ import { radius, stroke } from "./geometry";
 
 export const destinations = [
   {
+    title: "Home",
+    subtitle: "Morning review and daily plan",
+    href: "/",
+    icon: "leaf-outline",
+  },
+  {
     title: "Conversation",
     subtitle: "Your permanent thread",
-    href: "/",
+    href: "/chat",
     icon: "chatbubble-ellipses-outline",
   },
   {
@@ -100,6 +106,38 @@ function NavigationItem(props: {
             {props.title}
           </Text>
         ) : null}
+      </Pressable>
+    </Link>
+  );
+}
+
+/** The Yatma mark returns to the workspace Home from every navigation layout. */
+function HomeLink(props: {
+  readonly active: boolean;
+  readonly showTitle?: boolean;
+  readonly onSelect?: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Link href="/" asChild>
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel="Home"
+        aria-current={props.active ? "page" : undefined}
+        onPress={() => {
+          props.onSelect?.();
+          if (props.active) requestAnimationFrame(focusWorkspace);
+        }}
+        style={({ pressed }) => [
+          styles.home,
+          props.showTitle && styles.homeWithTitle,
+          pressed && { backgroundColor: colors.chromeHover },
+        ]}
+      >
+        <View style={[styles.mark, { backgroundColor: colors.pine }]}>
+          <Ionicons name="leaf-outline" color={colors.onPine} size={18} />
+        </View>
+        {props.showTitle ? <Text style={[styles.title, { color: colors.chromeInk }]}>Yatma</Text> : null}
       </Pressable>
     </Link>
   );
@@ -229,15 +267,8 @@ export function WorkspaceNavigation(props: NavigationProps) {
       }
     >
       {!popover ? (
-        <View style={styles.brand}>
-          {collapsed ? null : (
-            <>
-              <View style={[styles.mark, { backgroundColor: colors.pine }]}>
-                <Ionicons name="leaf-outline" color={colors.onPine} size={18} />
-              </View>
-              <Text style={[styles.title, { color: colors.chromeInk, flex: 1 }]}>Yatma</Text>
-            </>
-          )}
+        <View style={[styles.brand, collapsed && styles.collapsedBrand]}>
+          <HomeLink active={props.pathname === "/"} showTitle={!collapsed} onSelect={close} />
           <IconButton
             name={
               !docked
@@ -268,7 +299,7 @@ export function WorkspaceNavigation(props: NavigationProps) {
       >
         {docked ? <View style={{ marginBottom: 16 }}>{actions}</View> : null}
         {destinations
-          .filter((item) => item.href !== "/settings")
+          .filter((item) => item.href !== "/settings" && (popover || item.href !== "/"))
           .map((item) => (
             <NavigationItem
               key={item.href}
@@ -333,17 +364,19 @@ export function WorkspaceNavigation(props: NavigationProps) {
   return (
     <View style={[styles.toolbar, { backgroundColor: colors.chrome, paddingTop: insets.top + 4 }]}>
       <StatusBar style={surface === "neutral" && scheme === "light" ? "dark" : "light"} />
-      <Pressable
-        ref={trigger}
-        accessibilityRole="button"
-        accessibilityLabel="Open workspace navigation"
-        accessibilityState={{ expanded: props.open }}
-        onPress={open}
-        style={({ pressed }) => [styles.action, pressed && { backgroundColor: colors.chromeHover }]}
-      >
-        <Ionicons name="menu-outline" size={24} color={colors.chromeInk} />
-        <Text style={[styles.title, { color: colors.chromeInk }]}>Yatma</Text>
-      </Pressable>
+      <View style={styles.toolbarNavigation}>
+        <Pressable
+          ref={trigger}
+          accessibilityRole="button"
+          accessibilityLabel="Open workspace navigation"
+          accessibilityState={{ expanded: props.open }}
+          onPress={open}
+          style={({ pressed }) => [styles.action, pressed && { backgroundColor: colors.chromeHover }]}
+        >
+          <Ionicons name="menu-outline" size={24} color={colors.chromeInk} />
+        </Pressable>
+        <HomeLink active={props.pathname === "/"} />
+      </View>
       {actions}
       <Modal
         transparent
@@ -394,10 +427,21 @@ const styles = StyleSheet.create({
     gap: 10,
     marginBottom: 12,
   },
+  collapsedBrand: { flexDirection: "column", gap: 0 },
+  toolbarNavigation: { flexDirection: "row", alignItems: "center" },
+  home: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    minWidth: 48,
+    minHeight: 48,
+    borderRadius: radius.control,
+    gap: 8,
+  },
+  homeWithTitle: { flex: 1, justifyContent: "flex-start", paddingHorizontal: 10 },
   mark: {
     height: 28,
     width: 28,
-    marginLeft: 10,
     borderRadius: radius.tile,
     alignItems: "center",
     justifyContent: "center",

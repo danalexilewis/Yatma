@@ -33,7 +33,7 @@ function modelSettingsClient(accountId: string | null) {
 	};
 }
 
-/** Signed-in users save to their paired Worker. Only unsigned development can use a local key. */
+/** Browser and native settings use the Worker when connected, otherwise this device. */
 export function ModelSettingsPanel() {
 	const theme = useTheme();
 	const { state } = useAppStore();
@@ -82,7 +82,7 @@ export function ModelSettingsPanel() {
 		if (busy || nextModel === model) return;
 		if (state.accountId || getSyncEngine()) {
 			setModel(nextModel);
-			setNotice('Enter your OpenRouter key and save to change the model.');
+			setNotice("Enter your OpenRouter key and save to change the model.");
 			return;
 		}
 		const previous = model;

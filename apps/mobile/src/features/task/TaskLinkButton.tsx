@@ -1,10 +1,10 @@
-import { radius } from "../../ui/geometry";
 import type { Task } from "@yatma/core";
 import { useEffect, useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useTheme } from "../../theme/theme";
 import { writeClipboard } from "../../ui/clipboard";
+import { radius } from "../../ui/geometry";
 
 /** The visible code can change, so links always use the permanent task ID. */
 export function TaskLinkButton({ task }: { task: Task }) {

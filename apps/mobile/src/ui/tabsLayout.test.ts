@@ -28,5 +28,10 @@ it("registers projects, routines, and settings without hiding them from the tab 
     expect(block).toContain("tabBarButton:");
     expect(block).not.toMatch(/href:\s*null/);
   }
-  expect(screenBlock("chat")).toMatch(/href:\s*null/);
+});
+
+it("shows Home and Conversation as distinct tabs", () => {
+  expect(screenBlock("index")).toContain('title: "Home"');
+  expect(screenBlock("chat")).toContain('title: "Conversation"');
+  expect(screenBlock("chat")).not.toMatch(/href:\s*null|tabBarButton:/);
 });

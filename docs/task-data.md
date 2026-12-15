@@ -9,7 +9,7 @@ Yatma uses one Markdown file per task and keeps event history for sync,
 undo and JSON Lines (JSONL) export. The same frontmatter convention appears
 in our [acceptance specs](specs/thread-task-widgets.spec.md).
 
-## Use a task folder on your phone
+## Use a workspace folder
 
 Choose an empty workspace folder during phone setup. Yatma puts project files
 in `projects/` and task files in `tasks/`, including unassigned and deleted
@@ -18,6 +18,24 @@ project's stable ID, so renaming a project or moving a task preserves links.
 The private app folder keeps a copy and the journal. Reconnect the same
 folder if asked for access. Disconnecting leaves your files in place.
 Installed-device provider behavior still needs verification.
+
+In browser dev mode, open **Settings → Workspace folder → Choose workspace
+folder** in desktop Chrome or Edge on localhost or HTTPS. Choose an empty
+folder. Yatma copies in your task and project Markdown and keeps the journal
+and chat history in browser storage. If the browser asks for access again,
+choose **Reconnect folder** and select the original folder.
+
+To sync those documents, set up [Google Drive for desktop](https://support.google.com/drive/answer/10838124),
+[iCloud Drive](https://support.apple.com/en-us/118443),
+[Dropbox](https://help.dropbox.com/installs/locate-dropbox-folder), or
+[OneDrive](https://support.microsoft.com/en-us/onedrive/sync-your-computer-s-files-and-folders-with-onedrive).
+When the web dev server runs on this computer over HTTPS localhost, Yatma
+suggests sync folders it finds in common locations or in desktop client
+configuration. Copy a suggested path, create an empty Yatma subfolder there,
+and approve it in your browser's folder picker. You can choose a different
+name or location in the picker, including a custom sync folder. Browse to
+**My Drive** for Google Drive or use the provider's entry in Finder or File
+Explorer if your folder is absent from the suggestions.
 
 > **Use one writer at a time.** Collaboration through shared drives is
 > untested. Concurrent edits can overwrite work or create duplicate files.
@@ -31,7 +49,7 @@ is paused while the new job protocol is evaluated. See the
 
 Look under `workspaces/personal/` or an account-specific folder inside Expo
 Documents on native and origin-private browser storage on web. These are
-app-managed locations. The web app has no external directory picker.
+app-managed locations.
 
 - `tasks/<id>.md` contains an editable v2 task. A fresh v1 file with a new ID
   is accepted on reconciliation and expanded to v2.

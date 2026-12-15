@@ -35,7 +35,7 @@ function useDictateShortcut() {
       const host = parsed.hostname ?? "";
       if (path === "capture" || host === "capture" || url.includes("://capture")) {
         requestCaptureOpen();
-        router.push("/(tabs)");
+        router.navigate("/chat");
       }
     }
 
@@ -136,6 +136,8 @@ function ThemedApp() {
 function StorageGate(props: { readonly children: ReactNode }) {
   const { state, switchLocalAccount } = useAppStore();
   const [waiting, setWaiting] = useState(false);
+  const [reconnectError, setReconnectError] = useState("");
+  const needsFolder = state.storageError?.startsWith("Reconnect task folder");
   useEffect(() => {
     if (state.ready || Platform.OS !== "web") return;
     const timer = setTimeout(() => setWaiting(true), 1500);
@@ -147,18 +149,24 @@ function StorageGate(props: { readonly children: ReactNode }) {
       <View style={{ flex: 1 }} accessibilityRole={state.storageError ? "alert" : undefined}>
         <EmptyState
           message={
-            state.storageError ??
+            (needsFolder && reconnectError ? reconnectError : state.storageError) ??
             (waiting
               ? "Waiting for local storage. Close any Yatma tabs running an older version; this workspace will open automatically."
               : "Opening your local workspace…")
           }
           actionLabel={
-            state.storageError ? (Platform.OS === "web" ? "Reload" : "Retry") : undefined
+            needsFolder ? "Reconnect folder" : state.storageError ? (Platform.OS === "web" ? "Reload" : "Retry") : undefined
           }
           onAction={() => {
-            if (Platform.OS === "web") window.location.reload();
-            else if(state.storageError?.startsWith("Reconnect task folder"))
-              void reconnectFolder().then(()=>switchLocalAccount(state.accountId)).catch(()=>{});
+            if (needsFolder) {
+              setReconnectError("");
+              void reconnectFolder()
+                .then(() => switchLocalAccount(state.accountId))
+                .catch((error) => {
+                  if (error instanceof Error && error.name === "AbortError") return;
+                  setReconnectError("Could not reconnect. Choose the same workspace folder and retry.");
+                });
+            } else if (Platform.OS === "web") window.location.reload();
             else void switchLocalAccount(state.accountId).catch(() => {});
           }}
         />

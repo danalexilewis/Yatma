@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("resizing preserves drafts and adapts workspace navigation", async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 1024 });
-  await page.goto("/");
+  await page.goto("/chat");
   const draft = page.getByLabel("Message Yatma");
   const trigger = page.getByRole("button", { name: "Open workspace navigation" });
   const panel = page.getByRole("navigation", { name: "Workspace navigation" });
@@ -42,6 +42,22 @@ test("resizing preserves drafts and adapts workspace navigation", async ({ page 
   await expect(page.getByLabel("Search pages, projects and tasks")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.getByLabel("Search pages, projects and tasks")).toBeHidden();
+});
+
+test("the Yatma mark opens Home and capture still opens Conversation", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/chat/legacy-thread");
+  await expect(page).toHaveURL(/\/chat$/);
+  await expect(page.getByLabel("Message Yatma")).toBeVisible();
+
+  const navigation = page.getByRole("navigation", { name: "Workspace navigation" });
+  await navigation.getByRole("link", { name: "Home", exact: true }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("heading", { name: "Today's tasks" })).toBeVisible();
+
+  await navigation.getByRole("button", { name: "Create a task" }).click();
+  await expect(page).toHaveURL(/\/chat$/);
+  await expect(page.getByText("Capture", { exact: true })).toBeVisible();
 });
 
 test.describe("touch tablet", () => {

@@ -1,4 +1,3 @@
-import { radius, stroke } from "../../ui/geometry";
 import { Ionicons } from "@expo/vector-icons";
 import type { Project, ProjectId, TaskCatalogFilter } from "@yatma/core";
 import { useState } from "react";
@@ -16,6 +15,7 @@ import {
 import { useTheme } from "../../theme/theme";
 import { SelectionMark } from "./SelectionMark";
 import { IconButton } from "../../ui";
+import { radius, stroke } from "../../ui/geometry";
 
 export function TaskToolbar(props: {
   query: string;

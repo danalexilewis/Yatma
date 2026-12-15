@@ -31,6 +31,10 @@ import type { HydratedLocalState } from "../db/database";
 import { lastSeenAtFromEvents } from "../db/entities";
 import { activityBaselineConflict, planActivityTaskCommands } from "./activity";
 
+export type LocalCommandSource =
+  | readonly BatchCommand[]
+  | ((folded: FoldedEntities) => readonly BatchCommand[]);
+
 export type LocalMutationResult = {
   readonly events: readonly Event[];
   readonly noops: readonly { readonly commandIndex: number; readonly reason: "unchanged" }[];
@@ -77,13 +81,14 @@ export function createLocalMutationWriter(deps: LocalMutationWriterDeps) {
   }
 
   async function execute(
-    commands: readonly BatchCommand[],
+    source: LocalCommandSource,
     actor: Actor,
     context?: { readonly batchId?: BatchId; readonly undoes?: BatchId },
   ): Promise<LocalMutationResult> {
     const generation = deps.sessionGeneration();
     return serialize(async () => {
       const snapshot = await readCurrentSnapshot(deps, generation);
+      const commands = typeof source === "function" ? source(snapshot.folded) : source;
       return executeFromSnapshot(deps, generation, snapshot, commands, actor, context);
     });
   }

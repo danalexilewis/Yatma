@@ -123,6 +123,24 @@ spoken reply stays short. The usable result is a card under that message.
 - Snapshots belong to that turn. They do not become tasks or handbook pages.
   Images are declined. Mail, Slack, and other integrations can come later.
 
+## Home and morning review
+
+Yatma opens to Home, where today's scheduled tasks appear in their working order.
+Select the Yatma mark or Home tab to return. **Open Today** opens the daily stack
+and player.
+
+**Settings → Morning review** controls the automatic prompt. The default is
+8:00 a.m. in the device's timezone. Completing a review hides the prompt for
+that date on this workspace copy. You can reopen the review at any time.
+
+Review offers up to three unfinished tasks planned in the last seven days.
+Approve a suggestion to schedule it for today. Use the row controls to change
+the order or take a commitment off today. Use **Talk through your list** with
+connected transcription, or type short instructions using the visible task
+titles. Try “Add Budget check”, “Remove Supplier quote”, or “Move Payroll first”.
+Preview the changes, then apply them as one undoable edit. Manual review and
+typed previews work offline.
+
 ## Daily stack and player
 
 Local implementation delivered; device/backend acceptance remains pending. See the

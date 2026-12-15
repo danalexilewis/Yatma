@@ -1,8 +1,8 @@
-import { radius, stroke } from "../../ui/geometry";
 import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, View } from "react-native";
 
 import { useTheme } from "../../theme/theme";
+import { radius, stroke } from "../../ui/geometry";
 
 export function SelectionMark({ checked }: { checked: boolean | "mixed" }) {
   const theme = useTheme();

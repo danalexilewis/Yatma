@@ -177,7 +177,7 @@ export function PageScreen() {
         </>
       )}
 
-      <Pressable style={[styles.ask, { backgroundColor: theme.colors.pine, marginTop: 24 }]} onPress={() => router.dismissTo({ pathname: "/", params: { pageId: activePage.id } })}>
+      <Pressable style={[styles.ask, { backgroundColor: theme.colors.pine, marginTop: 24 }]} onPress={() => router.dismissTo({ pathname: "/chat", params: { pageId: activePage.id } })}>
         <Text style={{ color: theme.colors.onPine, fontWeight: "600" }}>Ask about this</Text>
       </Pressable>
 

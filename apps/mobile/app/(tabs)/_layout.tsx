@@ -47,7 +47,16 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "Conversations",
+          title: "Home",
+          tabBarIcon: ({ color, size }) => (
+            <TabIcon name="leaf-outline" size={size} color={String(color)} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="chat"
+        options={{
+          title: "Conversation",
           tabBarIcon: ({ color, size }) => (
             <TabIcon name="chatbubble-ellipses-outline" size={size} color={String(color)} />
           ),
@@ -91,12 +100,6 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen name="triage" options={{ tabBarButton: () => null }} />
-      <Tabs.Screen
-        name="chat"
-        options={{
-          href: null,
-        }}
-      />
       <Tabs.Screen
         name="projects"
         options={{

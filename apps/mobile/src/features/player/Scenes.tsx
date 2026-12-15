@@ -85,6 +85,7 @@ export function SceneBackdrop(props: { readonly scene: StackPreferences["scene"]
                 position: "absolute",
                 width: "150%",
                 height: 320,
+                // Keep the curve of each illustrated hillside independent of UI corners.
                 borderRadius: 180,
                 bottom: -100 + layer * 45,
                 left: -100 + layer * 40,

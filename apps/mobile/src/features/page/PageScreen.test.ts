@@ -246,7 +246,7 @@ describe("PageScreen", () => {
     ]);
     await act(async () => button("Ask about this").click());
     expect(harness.dismissTo).toHaveBeenCalledWith({
-      pathname: "/",
+      pathname: "/chat",
       params: { pageId: "page-one" },
     });
   });

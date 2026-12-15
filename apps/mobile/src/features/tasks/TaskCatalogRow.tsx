@@ -1,4 +1,3 @@
-import { stroke } from "../../ui/geometry";
 import type { Task } from "@yatma/core";
 import type { ReactNode } from "react";
 import { SelectionMark } from "./SelectionMark";
@@ -9,6 +8,7 @@ import { TaskMetadata } from "../task/TaskMetadata";
 import { TaskStatusCircle, TaskStatusSkeleton } from "../task/TaskStatusCircle";
 import { useTheme } from "../../theme/theme";
 import { IconButton } from "../../ui";
+import { stroke } from "../../ui/geometry";
 
 /** Catalog rows keep bulk select and completion as independent controls. */
 export function TaskCatalogRow(props: {

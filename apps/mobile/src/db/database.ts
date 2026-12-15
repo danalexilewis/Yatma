@@ -241,6 +241,39 @@ export async function setSyncMeta(key: string, value: string) {
   });
 }
 
+/** Read or update local presentation metadata without reconciling tasks or emitting events. */
+export async function workspacePreference(
+  accountId: string | null,
+  key: string,
+  update?: (current: string | null) => string,
+) {
+  const generation = runtime.accountSelectionGeneration;
+  const expected = await accountDatabaseName(accountId);
+  return withLocalWriteLock(async (name) => {
+    function checkAccount() {
+      if (name !== expected || name !== runtime.activeDatabaseName ||
+          generation !== runtime.accountSelectionGeneration)
+        throw Error("Account changed");
+    }
+    checkAccount();
+    const files = await readWorkspace(name);
+    checkAccount();
+    const history = readHistory(files[statePath]);
+    const value = history.meta[key] ?? null;
+    const next = update ? update(value) : value;
+    if (next !== value && next !== null) {
+      history.meta[key] = next;
+      await commitWorkspace(name, files, {
+        ...files,
+        [statePath]: JSON.stringify({ version: 1, ...history }),
+      });
+      notifyDatabaseChanged(name);
+    }
+    checkAccount();
+    return next;
+  });
+}
+
 export async function bindWorkspaceOrigin(owner: string, origin: string) {
   await workspace(async ({ meta }, name) => {
     if (name !== (await accountDatabaseName(owner))) throw Error("Account changed");

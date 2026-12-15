@@ -1,4 +1,3 @@
-import { radius, stroke } from "../../ui/geometry";
 import { classifyRefPlacement, extractRefs, type EntityRef } from '@yatma/core';
 import { Link } from 'expo-router';
 import { type ReactNode } from 'react';
@@ -12,6 +11,7 @@ import { useTaskNavigation } from '../task/useTaskNavigation';
 import { useFoldedState } from '../../state/atoms';
 import { selectPage } from '../../state/selectors';
 import { useTheme } from '../../theme/theme';
+import { radius, stroke } from "../../ui/geometry";
 
 export type RefKind = EntityRef['kind'];
 export type ParsedRef = {

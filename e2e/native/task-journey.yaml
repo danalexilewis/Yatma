@@ -13,7 +13,7 @@ name: Task persistence across Conversation and Tasks
 - tapOn: "Schedule for today"
 - assertVisible: "Unschedule from Today"
 - tapOn: "Close task details"
-- tapOn: "Conversations"
+- tapOn: "Conversation"
 - tapOn: "Message Yatma"
 - inputText: "/list"
 - tapOn: "Send"

@@ -25,6 +25,7 @@ import { Screen } from "../../ui";
 import { Link } from "expo-router";
 import { useAppStore } from "../../state/atoms";
 import { AppearanceSettings } from "./AppearanceSettings";
+import { MorningReviewSettings } from "./MorningReviewSettings";
 import { ModelSettingsPanel } from "./ModelSettingsPanel";
 import { SkillsSettingsPanel } from "./SkillsSettingsPanel";
 import { radius } from "../../ui/geometry";
@@ -171,6 +172,10 @@ function SettingsBody(props: {
     >
       <Section title="Theme">
         <AppearanceSettings />
+      </Section>
+
+      <Section title="Morning review">
+        <MorningReviewSettings key={state.accountId ?? "personal"} />
       </Section>
 
       <Section title="Account">

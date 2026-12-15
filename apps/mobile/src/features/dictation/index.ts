@@ -1,5 +1,5 @@
 import { File } from "expo-file-system";
-import { AppState } from "react-native";
+import { AppState, Platform } from "react-native";
 import { useEffect, useRef, useState } from "react";
 import {
   AudioModule,
@@ -20,6 +20,29 @@ export type DictationResult = {
 };
 
 type Rpc = (method: string, payload: unknown) => Promise<unknown>;
+
+function discardAudio(uri: string) {
+  try {
+    if (Platform.OS === "web") URL.revokeObjectURL(uri);
+    else new File(uri).delete();
+  } catch {
+    // The recorder cache may already have reclaimed the file.
+  }
+}
+
+async function readAudio(uri: string) {
+  if (Platform.OS !== "web") {
+    return { audioBase64: await new File(uri).base64(), mimeType: "audio/m4a" };
+  }
+  const blob = await (await fetch(uri)).blob();
+  const dataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+  return { audioBase64: dataUrl.slice(dataUrl.indexOf(",") + 1), mimeType: blob.type.split(";")[0] || "audio/webm" };
+}
 
 /** Records a local audio file, then sends it to the configured transcription RPC. */
 export function useDictation() {
@@ -58,14 +81,14 @@ export function useDictation() {
       preparing.current = false;
       setRecording(false);
       setError("Recording stopped because the app was interrupted.");
-      void lifecycle.stop().catch(() => {});
+      void lifecycle.stop().then(() => { if (recorder.uri) discardAudio(recorder.uri); }).catch(() => {});
     });
     return () => {
       mounted.current = false;
       generation.current += 1;
       subscription.remove();
       if (lifecycleRef.current === lifecycle) lifecycleRef.current = null;
-      void lifecycle.dispose().catch(() => {});
+      void lifecycle.dispose().then(() => { if (recorder.uri) discardAudio(recorder.uri); }).catch(() => {});
     };
   }, [recorder]);
 
@@ -95,15 +118,17 @@ export function useDictation() {
     setRecording(false);
     transcribingRef.current = true;
     setTranscribing(true);
+    let uri: string | null = null;
     try {
       await lifecycle.stop();
+      uri = recorder.uri;
       if (!current()) return null;
-      if (!recorder.uri) throw new Error("No audio was saved. Please record again.");
+      if (!uri) throw new Error("No audio was saved. Please record again.");
       if (!callRpc) throw new Error("Connect to the transcription service before dictating.");
-      const audioBase64 = await new File(recorder.uri).base64();
+      const audio = await readAudio(uri);
       if (!current()) return null;
-      if (!audioBase64) throw new Error("The recording was empty. Please try again.");
-      const text = await transcribeWithWhisperRpc({ audioBase64, mimeType: "audio/m4a", callRpc });
+      if (!audio.audioBase64) throw new Error("The recording was empty. Please try again.");
+      const text = await transcribeWithWhisperRpc({ ...audio, callRpc });
       return current() ? { text, source: "whisper_rpc" } : null;
     } catch (cause) {
       if (!current()) return null;
@@ -112,16 +137,19 @@ export function useDictation() {
       setError(message);
       throw new Error(message);
     } finally {
+      if (uri) discardAudio(uri);
       transcribingRef.current = false;
-      if (current()) setTranscribing(false);
+      if (mounted.current) setTranscribing(false);
     }
   }
 
   async function cancelRecording() {
+    if (!preparing.current && !transcribingRef.current && !lifecycleRef.current?.isRecording()) return;
     generation.current += 1;
     preparing.current = false;
     setRecording(false);
     await lifecycleRef.current?.stop();
+    if (recorder.uri) discardAudio(recorder.uri);
   }
 
   function clearError() {

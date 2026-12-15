@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { deriveEntryTime, forecastDay, nextBreakThreshold, type DayEntry } from "@yatma/core";
 import { Link, usePathname, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useRef, useState, type ComponentRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from "react";
 import {
   Animated,
   Easing,
@@ -116,7 +116,7 @@ export function FocusScreen() {
     animation.start();
     return () => animation.stop();
   }, [focusReveal, reducedMotion]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!scenesOpen) return;
     sceneSlide.setValue(reducedMotion ? 0 : 360);
     const animation = Animated.timing(sceneSlide, {

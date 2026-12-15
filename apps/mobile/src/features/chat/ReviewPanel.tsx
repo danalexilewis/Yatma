@@ -493,7 +493,11 @@ function ReviewItemCard(props: {
           onPress={() => void decide("later")}
           style={[
             styles.button,
-            { borderWidth: stroke.outline, borderColor: theme.colors.line, opacity: saving ? 0.5 : 1 },
+            {
+              borderWidth: stroke.outline,
+              borderColor: theme.colors.line,
+              opacity: saving ? 0.5 : 1,
+            },
           ]}
         >
           <Text style={{ color: theme.colors.ink, fontSize: 13 }}>Later</Text>
@@ -567,7 +571,12 @@ function ReviewItemCard(props: {
 }
 const styles = StyleSheet.create({
   actions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 16 },
-  button: { minHeight: 48, paddingHorizontal: 0, justifyContent: "center", borderRadius: radius.control },
+  button: {
+    minHeight: 48,
+    paddingHorizontal: 0,
+    justifyContent: "center",
+    borderRadius: radius.control,
+  },
   modal: {
     flex: 1,
     padding: 20,

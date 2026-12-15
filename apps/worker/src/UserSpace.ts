@@ -554,7 +554,13 @@ export const UserSpaceLive = UserSpace.make(
               try: async () => {
                 const bytes = Uint8Array.from(atob(payload.audioBase64), (c) => c.charCodeAt(0));
                 const form = new FormData();
-                form.append("file", new Blob([bytes], { type: mimeType }), "audio.m4a");
+                const extension = ({
+                  "audio/webm": "webm",
+                  "audio/ogg": "ogg",
+                  "audio/wav": "wav",
+                  "audio/mp4": "mp4",
+                } as Readonly<Record<string, string>>)[mimeType] ?? "m4a";
+                form.append("file", new Blob([bytes], { type: mimeType }), `audio.${extension}`);
                 form.append("model", "whisper-1");
                 const headers: Record<string, string> = {};
                 if (apiKey) headers.authorization = `Bearer ${apiKey}`;
