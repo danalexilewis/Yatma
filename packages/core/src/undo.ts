@@ -208,7 +208,7 @@ export function latestWritesFromEvents(events: readonly Event[]): LatestWrites {
         write(
           "project",
           event.projectId,
-          ["title", "color", "description", "targetDate", "bookmarks", "imageUrl", "archived"],
+          ["title", "color", "description", "taskPrefix", "targetDate", "bookmarks", "imageUrl", "archived"],
           event.id,
         );
         break;

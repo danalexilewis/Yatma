@@ -240,7 +240,7 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
           accessibilityRole="header"
           style={{ flex: 1, color: theme.colors.ink, fontSize: 18, fontWeight: "600" }}
         >
-          Task
+          {currentTask.taskCode ?? "Task"}
         </Text>
         <IconButton
           name="chatbubble-outline"

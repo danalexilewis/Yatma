@@ -1,4 +1,5 @@
 // Copyright (c) T3 Tools / MIT — adapted for Yatma
+import { availablePrefix, taskNumberAllocator, UNASSIGNED_PREFIX } from "./taskCodes.ts";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
@@ -145,6 +146,7 @@ function applyProjectCreated(projects: Map<ProjectId, Project>, event: ProjectCr
   if (projects.has(event.projectId)) return;
   projects.set(event.projectId, {
     id: event.projectId,
+    taskPrefix: availablePrefix(event.title, projects.values()),
     title: event.title,
     color: event.color ?? null,
     imageUrl: event.imageUrl ?? null,
@@ -167,6 +169,9 @@ function applyProjectUpdated(projects: Map<ProjectId, Project>, event: ProjectUp
     color: set.color !== undefined ? set.color : existing.color,
     imageUrl: set.imageUrl !== undefined ? set.imageUrl : (existing.imageUrl ?? null),
     description: set.description ?? existing.description ?? "",
+    taskPrefix: set.taskPrefix
+      ? availablePrefix(set.taskPrefix, projects.values(), event.projectId)
+      : existing.taskPrefix,
     targetDate: set.targetDate !== undefined ? set.targetDate : (existing.targetDate ?? null),
     bookmarks: set.bookmarks ?? existing.bookmarks ?? [],
     archivedAt:
@@ -328,6 +333,7 @@ export function foldEvents(events: readonly Event[]): FoldedEntities {
   const stack = copyStackMaps();
   const reviewItems = new Map<string, ReviewItem>();
 
+  const numberFor = taskNumberAllocator();
   for (const event of ordered) {
     applyStackEvent(stack, event);
     applyReviewEvent(reviewItems, event);
@@ -340,9 +346,12 @@ export function foldEvents(events: readonly Event[]): FoldedEntities {
         break;
       case "task.created":
         applyTaskCreated(tasks, event);
+        numberFor(event.projectId, event.taskId);
         break;
       case "task.updated":
         applyTaskUpdated(tasks, event);
+        if (event.set.projectId !== undefined && tasks.has(event.taskId))
+          numberFor(event.set.projectId, event.taskId);
         break;
       case "page.created":
         applyPageCreated(pages, event);
@@ -368,6 +377,12 @@ export function foldEvents(events: readonly Event[]): FoldedEntities {
     }
   }
 
+  for (const [id, task] of tasks) {
+    const project = task.projectId ? projects.get(task.projectId) : undefined;
+    const prefix = project?.taskPrefix ?? UNASSIGNED_PREFIX;
+    const number = numberFor(task.projectId, id);
+    tasks.set(id, { ...task, taskCode: `${prefix}-${String(number).padStart(3, "0")}` });
+  }
   reconcileTerminalIntervals(stack, ordered);
   return {
     ...stack,

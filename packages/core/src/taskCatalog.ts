@@ -42,7 +42,7 @@ export function selectTaskCatalog(tasks: readonly Task[], filter: TaskCatalogFil
             : true) &&
         (filter.projectId === undefined || task.projectId === filter.projectId) &&
         matchesSchedule(task) &&
-        (!query || `${task.title} ${task.notes}`.toLocaleLowerCase().includes(query)) &&
+        (!query || `${task.taskCode ?? ""} ${task.title} ${task.notes}`.toLocaleLowerCase().includes(query)) &&
         (filter.due === "all" ||
           (filter.due === "undated"
             ? task.dueDate === null

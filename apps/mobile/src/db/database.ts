@@ -347,9 +347,11 @@ export async function loadCachedEntities(databaseName?: string): Promise<CachedE
         reviewItems.set(row.id, parsed as ReviewItem);
         break;
       case "project":
+        if (!(parsed as Project | null)?.taskPrefix) return null;
         projects.set(row.id as ProjectId, parsed as Project);
         break;
       case "task":
+        if (!(parsed as Task | null)?.taskCode) return null;
         tasks.set(row.id as TaskId, parsed as Task);
         break;
       case "page":

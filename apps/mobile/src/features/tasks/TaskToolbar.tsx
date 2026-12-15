@@ -13,6 +13,7 @@ import {
 } from "react-native";
 
 import { useTheme } from "../../theme/theme";
+import { SelectionMark } from "./SelectionMark";
 import { IconButton } from "../../ui";
 
 export function TaskToolbar(props: {
@@ -38,7 +39,6 @@ export function TaskToolbar(props: {
   onAssign: (id: ProjectId | null) => void;
   selectedProject: ProjectId | null | undefined;
   busy: boolean;
-  onCreate: () => void;
 }) {
   const theme = useTheme();
   const { width } = useWindowDimensions();
@@ -130,13 +130,7 @@ export function TaskToolbar(props: {
       ],
     });
   const search = (
-    <View
-      style={[
-        styles.search,
-        { backgroundColor: theme.colors.wash },
-        compact && { flex: 1 },
-      ]}
-    >
+    <View style={[styles.search, { backgroundColor: theme.colors.wash }, compact && { flex: 1 }]}>
       <Ionicons name="search-outline" size={16} color={theme.colors.muted} />
       <TextInput
         autoFocus={compact}
@@ -155,9 +149,24 @@ export function TaskToolbar(props: {
       style={[
         styles.toolbar,
         { borderColor: theme.colors.line },
-        compact && { paddingHorizontal: 8, gap: 0 },
+        compact && { paddingRight: 8, gap: 0 },
       ]}
     >
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityLabel="Select all visible tasks"
+        accessibilityState={{
+          checked: props.allSelected ? true : props.selected ? "mixed" : false,
+        }}
+        disabled={props.busy || !props.count}
+        onPress={props.allSelected ? props.onClear : props.onSelectAll}
+        style={styles.select}
+        {...(Platform.OS === "web"
+          ? { dataSet: { tooltip: props.allSelected ? "Clear selection" : "Select all" } }
+          : {})}
+      >
+        <SelectionMark checked={props.allSelected ? true : props.selected ? "mixed" : false} />
+      </Pressable>
       {props.selected ? (
         <>
           <IconButton
@@ -202,26 +211,6 @@ export function TaskToolbar(props: {
         </>
       ) : (
         <>
-          {!compact ? (
-            <Pressable
-              accessibilityRole="checkbox"
-              accessibilityLabel="Select all visible tasks"
-              accessibilityState={{
-                checked: props.allSelected,
-                disabled: props.busy || !props.count,
-              }}
-              disabled={props.busy || !props.count}
-              onPress={props.onSelectAll}
-              style={styles.select}
-              {...(Platform.OS === "web" ? { dataSet: { tooltip: "Select all" } } : {})}
-            >
-              <Ionicons
-                name={props.allSelected ? "checkbox" : "square-outline"}
-                size={17}
-                color={theme.colors.muted}
-              />
-            </Pressable>
-          ) : null}
           <ChoiceMenu
             label={compact && props.status === "open" ? "Open" : statusLabels[props.status]}
             groups={[
@@ -271,25 +260,6 @@ export function TaskToolbar(props: {
               },
             ]}
           />
-          {compact ? (
-            <IconButton
-              name="add-outline"
-              accessibilityLabel="Add task"
-              onPress={props.onCreate}
-              color={theme.colors.pine}
-            />
-          ) : (
-            <Pressable
-              accessibilityRole="button"
-              onPress={props.onCreate}
-              style={[styles.button, { backgroundColor: theme.colors.pineSoft, marginLeft: 8 }]}
-            >
-              <Ionicons name="add" size={16} color={theme.colors.pine} />
-              <Text style={{ color: theme.colors.pine, fontSize: 13, fontWeight: "600" }}>
-                Add task
-              </Text>
-            </Pressable>
-          )}
         </>
       )}
     </View>
@@ -300,18 +270,10 @@ const styles = StyleSheet.create({
     minHeight: 56,
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 12,
+    paddingLeft: 16,
+    paddingRight: 12,
     gap: 4,
     borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  button: {
-    minHeight: 34,
-    paddingHorizontal: 12,
-    borderRadius: 999,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    flexShrink: 0,
   },
   select: { width: 32, minHeight: 44, alignItems: "center", justifyContent: "center" },
   search: {

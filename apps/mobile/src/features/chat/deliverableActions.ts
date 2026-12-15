@@ -1,3 +1,4 @@
+import { writeClipboard } from "../../ui/clipboard";
 import { deliverTextFile } from "../../export/textFile";
 
 export type ClipboardWriter = (text: string) => Promise<void>;
@@ -20,13 +21,4 @@ export async function shareDeliverableFile(input: {
     mimeType: input.filename.toLowerCase().endsWith(".txt") ? "text/plain" : "text/markdown",
     dialogTitle: "Share file",
   });
-}
-
-async function writeClipboard(text: string): Promise<void> {
-  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(text);
-    return;
-  }
-  const Clipboard = await import("expo-clipboard");
-  await Clipboard.setStringAsync(text);
 }
