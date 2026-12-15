@@ -147,8 +147,8 @@ Each Expo route and contract module has a primary owner below. Layout and redire
 |---|---|
 | [(auth)/sign-in.tsx](../apps/mobile/app/%28auth%29/sign-in.tsx) | AUTH-001 |
 | [(tabs)/_layout.tsx](../apps/mobile/app/%28tabs%29/_layout.tsx) | NAV-001 |
-| [(tabs)/chat.tsx](../apps/mobile/app/%28tabs%29/chat.tsx) | CHAT-001 |
-| [(tabs)/index.tsx](../apps/mobile/app/%28tabs%29/index.tsx) | CHAT-001, CHAT-002, CHAT-003, CHAT-004, CHAT-005, CHAT-006, CHAT-007, CHAT-008, CHAT-009, CHAT-010, TASK-004, TRIAGE-001, REVIEW-001, REVIEW-002, GMAIL-001 |
+| [(tabs)/chat.tsx](../apps/mobile/app/%28tabs%29/chat.tsx) | CHAT-001, CHAT-002, CHAT-003, CHAT-004, CHAT-005, CHAT-006, CHAT-007, CHAT-008, CHAT-009, CHAT-010, TASK-004, TRIAGE-001, REVIEW-001, REVIEW-002, GMAIL-001 |
+| [(tabs)/index.tsx](../apps/mobile/app/%28tabs%29/index.tsx) | NAV-001, TODAY-001 |
 | [(tabs)/more.tsx](../apps/mobile/app/%28tabs%29/more.tsx) | NAV-001 |
 | [(tabs)/projects.tsx](../apps/mobile/app/%28tabs%29/projects.tsx) | PROJECT-001 |
 | [(tabs)/routines.tsx](../apps/mobile/app/%28tabs%29/routines.tsx) | PLAYER-002, PLAYER-004, PLAYER-005 |
