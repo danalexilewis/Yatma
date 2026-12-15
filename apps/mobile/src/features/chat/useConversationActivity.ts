@@ -218,6 +218,7 @@ export function useConversationActivity(busy: boolean) {
     error: stale
       ? "This activity changed elsewhere. Discard this draft to see the latest version."
       : error,
+    restored: loaded === key,
     locked: !!active || !!open || loaded !== key,
   };
 }

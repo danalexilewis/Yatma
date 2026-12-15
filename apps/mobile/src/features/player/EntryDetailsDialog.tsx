@@ -1,13 +1,13 @@
+import { textField } from "../../ui/inputStyle";
 import type { DayEntry } from "@yatma/core";
 import { useState } from "react";
 import { Modal, Pressable, Text, TextInput, View } from "react-native";
 
-import { focus } from "../../ui/focus";
 import { ModalBackdrop } from "../../ui/ModalBackdrop";
 import { LiftIn } from "../../ui/Motion";
 import { useStackPlayer } from "./PlayerProvider";
 import { useTheme } from "../../theme/theme";
-import { radius, stroke } from "../../ui/geometry";
+import { radius } from "../../ui/geometry";
 
 /** Activity and break details share one editor across Today and Focus. */
 export function EntryDetailsDialog(props: {
@@ -70,15 +70,11 @@ export function EntryDetailsDialog(props: {
           </Text>
           <TextInput
             autoFocus
-            {...focus.underline}
             accessibilityLabel="Entry title"
             value={title}
             onChangeText={setTitle}
             style={{
-              minHeight: 44,
-              borderBottomWidth: stroke.divider,
-              borderBottomColor: theme.colors.line,
-              color: theme.colors.ink,
+              ...textField(theme.colors),
               fontSize: 17,
             }}
           />
@@ -86,16 +82,12 @@ export function EntryDetailsDialog(props: {
             Daily allocation in minutes
           </Text>
           <TextInput
-            {...focus.underline}
             accessibilityLabel="Entry allocation in minutes"
             keyboardType="decimal-pad"
             value={minutes}
             onChangeText={setMinutes}
             style={{
-              minHeight: 44,
-              borderBottomWidth: stroke.divider,
-              borderBottomColor: theme.colors.line,
-              color: theme.colors.ink,
+              ...textField(theme.colors),
             }}
           />
           {error || player.runtimeState.error ? (

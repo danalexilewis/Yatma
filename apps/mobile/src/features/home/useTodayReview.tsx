@@ -374,7 +374,7 @@ export function useTodayReview() {
               alignItems: "center",
               padding: 8,
               borderWidth: stroke.outline,
-              borderColor: colors.line,
+              borderColor: colors.inputBorder,
               backgroundColor: colors.surface,
               borderRadius: radius.card,
             }}
@@ -522,18 +522,23 @@ export function useTodayReview() {
       close={() => setMenu(null)}
     />
   ) : null;
-  const prompt =
-    !reviewing && clock.ready ? (
-      <ReviewButton
-        primary={clock.due}
-        label={clock.due ? "Review today's tasks" : "Review plan"}
-        onPress={() => {
-          setStatus("");
-          setReviewing(true);
-        }}
-      />
-    ) : null;
-  return { drag, reviewing, header, footer, dialog, prompt, plannedRow, planButton, updates };
+  function startReview() {
+    setStatus("");
+    setReviewing(true);
+  }
+  return {
+    drag,
+    reviewing,
+    header,
+    footer,
+    dialog,
+    startReview,
+    reviewDue: clock.due,
+    reviewReady: clock.ready,
+    plannedRow,
+    planButton,
+    updates,
+  };
 }
 
 function ReviewButton(props: {

@@ -115,7 +115,7 @@ function TimeReportDialog(props: {
                     minHeight: touch,
                     paddingHorizontal: 12,
                     borderWidth: stroke.outline,
-                    borderColor: colors.line,
+                    borderColor: colors.inputBorder,
                     color: colors.ink,
                     fontSize: 16,
                     borderRadius: radius.control,

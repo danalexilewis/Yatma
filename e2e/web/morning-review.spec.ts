@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { scheduleToday } from "./task-rows";
 
-test("Morning review previews a review change and remembers completion after reload", async ({ page }) => {
+test("Morning review previews a review change and remembers completion after reload", async ({
+  page,
+}) => {
   await page.clock.setFixedTime(new Date(2026, 11, 15, 10));
   await page.setViewportSize({ width: 1280, height: 880 });
   await page.goto("/tasks");
@@ -47,7 +49,10 @@ for (const [width, colorScheme] of [
     expect(bounds.width).toBeGreaterThanOrEqual(44);
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
     await expect(page.getByLabel("Review transcript")).toBeVisible();
-    await page.screenshot({ path: test.info().outputPath("empty-review.png"), animations: "disabled" });
+    await page.screenshot({
+      path: test.info().outputPath("empty-review.png"),
+      animations: "disabled",
+    });
   });
 }
 
@@ -78,7 +83,7 @@ test("a morning review resolves yesterday and fills today from saved priorities"
     }
 
     await page.goto("/chat");
-    await page.getByLabel("Message Yatma").fill("/rank");
+    await page.getByLabel("Message Cogsworth").fill("/rank");
     await page.getByLabel("Send", { exact: true }).click();
     await page.getByLabel("Move Review designs up").click();
     await button("Confirm changes").click();
@@ -89,7 +94,7 @@ test("a morning review resolves yesterday and fills today from saved priorities"
       .click();
     await page.getByPlaceholder("Dictate or type a change…").fill("Reply to customer");
     await page.getByLabel("Save capture as a task").click();
-    await expect(page.getByLabel("Needs review, 1 items")).toBeVisible();
+    await expect(page.getByLabel("Review 1 item")).toBeVisible();
   });
 
   await test.step("Start Tuesday with suggestions and set aside two hours for tasks", async () => {
@@ -187,7 +192,7 @@ test("a morning review resolves yesterday and fills today from saved priorities"
     await expect(page.getByLabel("Add Review designs to today")).toHaveCount(0);
     await expect(page.getByText(/Planned yesterday/)).toHaveCount(0);
     await page.goto("/chat");
-    await expect(page.getByLabel("Needs review, 0 items")).toBeVisible();
+    await expect(page.getByLabel("Review inbox")).toBeVisible();
     await page.goto("/tasks");
     await expect(page.getByLabel("Open task: Call printer")).toContainText("Scheduled 2026-12-16");
     await expect(page.getByLabel("Open task: File receipts")).toContainText("Scheduled 2026-12-21");
@@ -199,7 +204,10 @@ test("a morning review resolves yesterday and fills today from saved priorities"
     await button("Completed").click();
     await page.getByText("Cancelled", { exact: true }).click();
     await expect(page.getByLabel("Reopen Book old venue")).toBeVisible();
-    await page.screenshot({ path: test.info().outputPath("cancelled.png"), animations: "disabled" });
+    await page.screenshot({
+      path: test.info().outputPath("cancelled.png"),
+      animations: "disabled",
+    });
   });
 });
 
@@ -281,6 +289,7 @@ test("waiting for a reply leaves today free and suggests one follow-up after a w
   const details = page.getByRole("dialog", { name: "Task details" });
   await expect(details.getByText("Reply received", { exact: true })).toBeVisible();
   await details.getByLabel("Close task details").click();
+  await expect(page).toHaveURL(/\/today$/);
   await expect(button("Review " + title)).toContainText("Reply received");
   await page.reload();
   await expect(button("Review " + title)).toContainText("Reply received");

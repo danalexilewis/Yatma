@@ -21,9 +21,8 @@ import {
   REPLY_OUTPUT_FORMAT,
   buildContext,
   contextText,
-  createSkillInstruction,
+  builtInSkillInstruction,
   generateEventId,
-  isCreateSkillTurn,
   generateShortId,
   assistantMessageId,
 } from "@yatma/core";
@@ -340,6 +339,7 @@ export function runAgentTurn(input: TurnInput) {
             apiKey: Redacted.make(input.openRouterKey ?? ""),
             model: input.model,
           };
+          const instruction = builtInSkillInstruction(input.text);
           const messages: OpenRouter.ChatMessage[] =
             roundIndex === 0
               ? [
@@ -348,9 +348,7 @@ export function runAgentTurn(input: TurnInput) {
                     content: AGENT_SYSTEM_PROMPT,
                   },
                   { role: "system", content: `Workspace context:\n${contextBlock}` },
-                  ...(isCreateSkillTurn(input.text)
-                    ? [{ role: "system" as const, content: createSkillInstruction() }]
-                    : []),
+                  ...(instruction ? [{ role: "system" as const, content: instruction }] : []),
                   { role: "user", content: input.text },
                 ]
               : roundMessages;
@@ -468,7 +466,12 @@ function dispatchTool(
         if (projectIdRaw !== undefined) {
           listInput.projectId = projectIdRaw === null ? null : ProjectIdSchema.make(projectIdRaw);
         }
-        if (args.status === "todo" || args.status === "in_progress" || args.status === "done" || args.status === "cancelled") {
+        if (
+          args.status === "todo" ||
+          args.status === "in_progress" ||
+          args.status === "done" ||
+          args.status === "cancelled"
+        ) {
           listInput.status = args.status;
         }
         if (args.quadrant === null || typeof args.quadrant === "string") {

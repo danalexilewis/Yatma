@@ -1,3 +1,5 @@
+import { textField } from "../../ui/inputStyle";
+import { DescriptionInput } from "../../ui/DescriptionInput";
 import {
   CREATE_SKILL_DESCRIPTION,
   CREATE_SKILL_NAME,
@@ -211,6 +213,7 @@ function SkillEditor(props: {
         autoCapitalize="none"
       />
       <CountedField
+        description
         label="Description"
         value={draft.description}
         max={SKILL_DESCRIPTION_MAX}
@@ -257,10 +260,12 @@ function CountedField(props: {
   readonly max: number;
   readonly onChangeText: (value: string) => void;
   readonly placeholder: string;
+  readonly description?: boolean;
   readonly multiline?: boolean;
   readonly autoCapitalize?: "none" | "sentences";
 }) {
   const theme = useTheme();
+  const Input = props.description ? DescriptionInput : TextInput;
   return (
     <View>
       <View style={styles.counterRow}>
@@ -272,8 +277,8 @@ function CountedField(props: {
           {props.value.length}/{props.max}
         </Text>
       </View>
-      <TextInput
-        {...focus.underline}
+      <Input
+        accessibilityLabel={props.label}
         value={props.value}
         onChangeText={props.onChangeText}
         maxLength={props.max}
@@ -283,9 +288,9 @@ function CountedField(props: {
         autoCapitalize={props.autoCapitalize ?? "sentences"}
         autoCorrect={false}
         style={{
-          color: theme.colors.ink,
+          ...textField(theme.colors),
           fontSize: theme.type.row,
-          minHeight: props.multiline ? 88 : 36,
+          minHeight: props.multiline ? 88 : 44,
           textAlignVertical: props.multiline ? "top" : "center",
         }}
       />

@@ -1,3 +1,4 @@
+import { DescriptionInput } from "../../ui/DescriptionInput";
 import { ProjectContacts } from "../contacts/ProjectContacts";
 import { ImageUploadButton } from "../task/ImageUploadButton";
 import type { ProjectBookmark } from "@yatma/core";
@@ -280,7 +281,7 @@ export function ProjectOverviewScreen() {
                 {
                   color: theme.colors.ink,
                   backgroundColor: theme.colors.surface,
-                  borderColor: theme.colors.line,
+                  borderColor: theme.colors.inputBorder,
                 },
               ]}
             />
@@ -295,28 +296,26 @@ export function ProjectOverviewScreen() {
                 maxLength={3}
                 style={[
                   styles.input,
-                  { width: 86, color: theme.colors.ink, borderColor: theme.colors.line },
+                  { width: 86, color: theme.colors.ink, borderColor: theme.colors.inputBorder },
                 ]}
               />
               <Text style={{ flex: 1, color: prefixError ? theme.colors.danger : theme.colors.muted }}>
                 {prefixError ?? `Example: ${prefix}-001. Applies to existing and new tasks.`}
               </Text>
             </View>
-            <TextInput
+            <DescriptionInput
               accessibilityLabel="Project purpose"
               value={description}
               onChangeText={setDescription}
               placeholder="What does a good outcome look like?"
               placeholderTextColor={theme.colors.muted}
-              multiline
               maxLength={2000}
               style={[
                 styles.input,
                 {
-                  minHeight: 90,
                   color: theme.colors.ink,
                   backgroundColor: theme.colors.surface,
-                  borderColor: theme.colors.line,
+                  borderColor: theme.colors.inputBorder,
                 },
               ]}
             />
@@ -337,7 +336,7 @@ export function ProjectOverviewScreen() {
                 {
                   color: theme.colors.ink,
                   backgroundColor: theme.colors.surface,
-                  borderColor: theme.colors.line,
+                  borderColor: theme.colors.inputBorder,
                 },
               ]}
             />
@@ -477,7 +476,7 @@ export function ProjectOverviewScreen() {
                 {
                   color: theme.colors.ink,
                   backgroundColor: theme.colors.surface,
-                  borderColor: theme.colors.line,
+                  borderColor: theme.colors.inputBorder,
                 },
               ]}
             />
@@ -496,7 +495,7 @@ export function ProjectOverviewScreen() {
                 {
                   color: theme.colors.ink,
                   backgroundColor: theme.colors.surface,
-                  borderColor: theme.colors.line,
+                  borderColor: theme.colors.inputBorder,
                 },
               ]}
             />

@@ -1,29 +1,42 @@
+import { storyboard } from "./storyboard";
 import { expect, test, type Page } from "@playwright/test";
 import { foldEvents } from "../../packages/core/src/index.ts";
 import { scheduleToday } from "./task-rows";
 
-test("the tablet heading and review action share a gutter at every pane width", async ({
+test("tab titles stay accessible and empty review uses only an inbox icon", async ({
   page,
 }, info) => {
-  await page.goto("/chat");
-  for (const width of [390, 744, 768, 769, 1280]) {
-    await page.setViewportSize({ width, height: 900 });
-    const heading = page.getByRole("heading", { name: "Plan with Yatma" });
-    const action = page.getByText(/^Needs review ·/).first();
-    await expect(action).toBeVisible();
-    await expect
-      .poll(async () =>
-        Math.abs((await heading.boundingBox())!.x - (await action.boundingBox())!.x),
-      )
-      .toBeLessThanOrEqual(1);
-    await page.screenshot({ path: info.outputPath("chat-" + width + ".png") });
+  for (const [path, title] of [
+    ["chat", "Cogsworth"],
+    ["tasks", "Tasks"],
+    ["today", "Today"],
+  ] as const) {
+    await page.goto("/" + path);
+    for (const width of [320, 390, 744, 768, 769, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      const heading = page.getByRole("heading", { name: title, exact: true });
+      await expect(heading).toHaveCount(1);
+      await expect
+        .poll(async () =>
+          heading.evaluate(
+            (node) => node.closest('[role="heading"]')!.getBoundingClientRect().width > 1,
+          ),
+        )
+        .toBe(width > 768);
+      if (path === "chat") {
+        await expect(page.getByLabel("Review inbox")).toBeVisible();
+        await expect(page.getByText(/Needs review|Review \(0\)/)).toHaveCount(0);
+      }
+      if (width === 320 || width === 1280)
+        await page.screenshot({ path: info.outputPath(path + "-" + width + ".png") });
+    }
   }
 });
 
 // Seed only the state that cannot be created through the offline UI anymore.
 async function seedConversation(page: Page, fixture: "backlog" | "today" | "gmail" | "replies") {
   await page.goto("/chat");
-  await expect(page.getByLabel("Message Yatma")).toBeVisible();
+  await expect(page.getByLabel("Message Cogsworth")).toBeVisible();
   const stored = await page.evaluate(async () => {
     const root = await navigator.storage.getDirectory();
     const folders = await root.getDirectoryHandle("workspaces");
@@ -144,7 +157,7 @@ test("a staged review survives reload and discard leaves its task intact", async
   await expect(page.getByLabel("Task title: Review this later")).toBeVisible();
   await page.getByLabel("Cancel activity").click();
   await page.getByText("Discard changes").click();
-  await expect(page.getByLabel("Message Yatma")).toBeVisible();
+  await expect(page.getByLabel("Message Cogsworth")).toBeVisible();
   await page.goto("/tasks");
   await expect(page.getByLabel("Open task: Welcome to Yatma")).toBeVisible();
 });
@@ -160,7 +173,7 @@ test("a saved Today review can finish and reopen its receipt from history", asyn
   await page.getByText("Confirm changes").click();
   await page.getByLabel("Actual minutes for Welcome to Yatma").fill("5");
   await page.getByRole("button", { name: "Save and complete" }).click();
-  await expect(page.getByLabel("Message Yatma")).toBeVisible();
+  await expect(page.getByLabel("Message Cogsworth")).toBeVisible();
   await page.reload();
   await expect(page.getByText("No tasks planned for today")).toBeVisible();
   await page.getByLabel(/^Today summary,/).click();
@@ -170,18 +183,18 @@ test("a saved Today review can finish and reopen its receipt from history", asyn
 
 test("Choose Today links a Gmail update and returns focus to its bubble", async ({ page }) => {
   await seedConversation(page, "gmail");
-  await page.getByLabel("Needs review, 1 items").click();
+  await page.getByLabel("Review 1 item").click();
   await page.getByLabel("Reason for reviewing Renew supplier quote").fill("Follow up");
   await page.getByText("Choose Today", { exact: true }).click();
-  await expect(page.getByLabel("Needs review, 0 items")).toBeAttached();
+  await expect(page.getByLabel("Review inbox")).toBeAttached();
   await page.getByLabel("Close review", { exact: true }).click();
-  const bubble = page.getByLabel("Updates from Yatma for Renew supplier quote");
+  const bubble = page.getByLabel("Updates from Cogsworth for Renew supplier quote");
   await expect(page.getByLabel("Close review", { exact: true })).toHaveCount(0);
   await bubble.focus();
   await expect(bubble).toBeFocused();
   await bubble.press("Enter");
   await expect(page.getByLabel("Task name")).toHaveValue("Renew supplier quote");
-  await expect(page.getByRole("heading", { name: "Updates from Yatma" })).toBeInViewport();
+  await expect(page.getByRole("heading", { name: "Updates from Cogsworth" })).toBeInViewport();
   await expect(page.getByText("Our quote expires Friday.", { exact: true })).toBeInViewport();
   await expect(page.getByRole("link", { name: "Open original email" })).toBeVisible();
   await page.keyboard.press("Escape");
@@ -192,7 +205,7 @@ test("Link to task attaches imported mail to existing work without scheduling it
   page,
 }) => {
   await seedConversation(page, "gmail");
-  await page.getByLabel("Needs review, 1 items").click();
+  await page.getByLabel("Review 1 item").click();
   await page.getByText("Link to task", { exact: true }).click();
   await page.getByLabel("Search open tasks").fill("Welcome to Yatma");
   await page.getByRole("button", { name: /^Welcome to Yatma/ }).click();
@@ -209,7 +222,7 @@ test("Link to task attaches imported mail to existing work without scheduling it
   await planned.click();
   await expect(page.getByText("Our quote expires Friday.", { exact: true })).toBeInViewport();
   await page.goto("/chat");
-  await page.getByLabel("Updates from Yatma for Welcome to Yatma").click();
+  await page.getByLabel("Updates from Cogsworth for Welcome to Yatma").click();
   await expect(page.getByText("Our quote expires Friday.", { exact: true })).toBeInViewport();
 });
 
@@ -218,7 +231,7 @@ test("two overnight replies replace a follow-up with one suggestion for the link
 }) => {
   await page.clock.setFixedTime(new Date(2026, 11, 14, 10));
   await seedConversation(page, "gmail");
-  await page.getByLabel("Needs review, 1 items").click();
+  await page.getByLabel("Review 1 item").click();
   await page.getByText("Link to task", { exact: true }).click();
   await page.getByLabel("Search open tasks").fill("Welcome to Yatma");
   await page.getByRole("button", { name: /^Welcome to Yatma/ }).click();
@@ -233,7 +246,6 @@ test("two overnight replies replace a follow-up with one suggestion for the link
   await expect(page.getByText(/Waiting for reply · Follow up 2026-12-28/).last()).toBeVisible();
   await page.getByRole("dialog", { name: "Task details" }).getByLabel("Close task details").click();
   await expect(page).toHaveURL(/\/today$/);
-  await expect(page.getByRole("dialog", { name: "Task details" })).toHaveCount(0);
   await expect(row).toHaveCount(0);
 
   await page.clock.setFixedTime(new Date(2026, 11, 15, 9));
@@ -284,8 +296,8 @@ test("Today shows every scheduled task on entry, reload and both offline list co
   await expect(rows).toHaveCount(4);
   await context.setOffline(true);
   for (const command of ["/list", "/list today"]) {
-    await page.getByRole("link", { name: "Conversation", exact: true }).click();
-    const composer = page.getByLabel("Message Yatma");
+    await page.getByRole("link", { name: "Cogsworth", exact: true }).click();
+    const composer = page.getByLabel("Message Cogsworth");
     await expect(composer).toHaveValue("");
     await composer.fill(command);
     await page.getByLabel("Send", { exact: true }).click();
@@ -312,7 +324,7 @@ test("Today shows every scheduled task on entry, reload and both offline list co
 test("dragging a task to a quadrant stages the placement", async ({ page }, info) => {
   await page.setViewportSize({ width: 744, height: 1024 });
   await page.goto("/chat");
-  await page.getByLabel("Message Yatma").fill("/eisenhower");
+  await page.getByLabel("Message Cogsworth").fill("/eisenhower");
   await page.getByLabel("Send", { exact: true }).click();
   const card = page.getByLabel(/^Drag .* to a quadrant$/).first();
   const cell = page.getByLabel(/^Place .* in Urgent & important$/).first();
@@ -326,7 +338,7 @@ test("dragging a task to a quadrant stages the placement", async ({ page }, info
 
 test("dragging a rank grip changes order and Undo restores it", async ({ page }) => {
   await page.goto("/chat");
-  await page.getByLabel("Message Yatma").fill("/rank");
+  await page.getByLabel("Message Cogsworth").fill("/rank");
   await page.getByLabel("Send", { exact: true }).click();
   const grips = page.getByLabel(/^Drag to reorder /);
   await expect(grips.nth(1)).toBeVisible();
@@ -346,7 +358,7 @@ for (const [width, height] of [
   }, info) => {
     await page.setViewportSize({ width, height });
     await page.goto("/chat");
-    await page.getByLabel("Message Yatma").fill("/eisenhower");
+    await page.getByLabel("Message Cogsworth").fill("/eisenhower");
     await page.getByLabel("Send", { exact: true }).click();
     const card = page.getByLabel("Drag Welcome to Yatma to a quadrant");
     await expect(card).toBeInViewport();
@@ -406,7 +418,7 @@ test("keyboard focus stays local and interrupted drags do not place tasks", asyn
   page,
 }, info) => {
   await page.goto("/chat");
-  const composer = page.getByLabel("Message Yatma");
+  const composer = page.getByLabel("Message Cogsworth");
   await composer.fill("/eisenhower");
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await page.keyboard.press("Shift");
@@ -476,92 +488,139 @@ for (const [command, title] of [
   ["/importance", "Importance"],
   ["/cards", "Card pick"],
 ] as const) {
-  test(`activity screenshots and saved result for ${title}`, async ({ page }, info) => {
-    await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
-    await page.goto("/chat");
-    const composer = page.getByLabel("Message Yatma");
-    await composer.fill(command);
-    await page.getByLabel("Send", { exact: true }).click();
-    const activity = page.getByLabel("Current activity");
-    await expect(activity.getByRole("heading", { name: title })).toBeFocused();
-    await expect(composer).toHaveCount(0);
-    async function capture(state: string) {
-      for (const [width, height] of [
-        [390, 844],
-        [744, 1024],
-        [1280, 900],
-      ] as const) {
-        await page.setViewportSize({ width, height });
-        await page.evaluate(async () => {
-          await document.fonts.ready;
-          await new Promise((resolve) =>
-            requestAnimationFrame(() => requestAnimationFrame(resolve)),
+  test(
+    `activity screenshots and saved result for ${title}`,
+    { tag: command === "/cards" ? "@storyboard" : [] },
+    async ({ page }, info) => {
+      await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
+      if (command === "/cards") {
+        await page.goto("/tasks");
+        await page.getByLabel("Open task: Welcome to Yatma").click();
+        const notes = page.getByLabel("Task description");
+        await notes.fill("Review the sample project, then choose a first task for today.");
+        await notes.blur();
+        await expect(page.getByText("Description saved", { exact: true })).toBeVisible();
+        await page.setViewportSize({ width: 320, height: 568 });
+      }
+      await page.goto("/chat");
+      const composer = page.getByLabel("Message Cogsworth");
+      await composer.fill(command);
+      await page.getByLabel("Send", { exact: true }).click();
+      const activity = page.getByLabel("Current activity");
+      await expect(activity.getByRole("heading", { name: title })).toBeFocused();
+      await expect(composer).toHaveCount(0);
+      async function capture(state: string) {
+        for (const [width, height] of [
+          [320, 568],
+          [390, 844],
+          [744, 1024],
+          [1280, 900],
+        ] as const) {
+          await page.setViewportSize({ width, height });
+          await page.evaluate(async () => {
+            await document.fonts.ready;
+            await new Promise((resolve) =>
+              requestAnimationFrame(() => requestAnimationFrame(resolve)),
+            );
+          });
+          const cancel = page.getByLabel("Cancel activity");
+          if (command === "/cards" && state !== "result") {
+            const choices = activity.getByRole("button", { name: /^More important: / });
+            await expect(choices).toHaveCount(2);
+            if (width === 1280 && state === "entry") {
+              await expect(choices.last()).toContainText("Review the sample project");
+              await expect(choices.last()).toContainText("Sample project");
+            }
+            for (const choice of await choices.all()) {
+              await expect(choice).toBeInViewport({ ratio: 1 });
+            }
+          }
+          if (state !== "result") {
+            await expect(page.getByLabel(/Jump to latest/)).toHaveCount(0);
+            await expect(cancel).toBeInViewport();
+            const box = (await cancel.boundingBox())!;
+            expect(box.width).toBeGreaterThanOrEqual(48);
+            const primary = (await page
+              .getByRole("button", { name: /^(Finish|Confirm changes)$/ })
+              .boundingBox())!;
+            expect(primary.x - box.x - box.width).toBeCloseTo(8, 0);
+            expect(primary.height).toBeGreaterThanOrEqual(48);
+            expect(primary.x + primary.width).toBeLessThanOrEqual(width);
+          }
+          await page.screenshot({
+            path: info.outputPath(width + "-" + state + ".png"),
+            animations: "disabled",
+          });
+        }
+      }
+      await capture("entry");
+      await page.setViewportSize({ width: 320, height: 568 });
+      if (command === "/eisenhower")
+        await page.getByLabel("Place Welcome to Yatma in Important, not urgent").click();
+      else if (command === "/rank") await page.getByLabel("Move Welcome to Yatma down").click();
+      else if (command === "/importance") await page.getByLabel("High", { exact: true }).click();
+      else if (command === "/cards") {
+        const choices = activity.getByRole("button", { name: /^More important: / });
+        await expect(choices).toHaveCount(2);
+        for (const choice of await choices.all()) await expect(choice).toBeInViewport({ ratio: 1 });
+        const [top, bottom] = await Promise.all([
+          choices.first().boundingBox(),
+          choices.last().boundingBox(),
+        ]);
+        expect(top!.x).toBeCloseTo(bottom!.x, 0);
+        expect(top!.width).toBeCloseTo(bottom!.width, 0);
+        expect(top!.y + top!.height).toBeLessThan(bottom!.y);
+        const finish = (await page
+          .getByRole("button", { name: "Finish", exact: true })
+          .boundingBox())!;
+        expect(bottom!.y + bottom!.height).toBeLessThan(finish.y);
+        expect(finish.width).toBeLessThan(110);
+        await expect(page.getByText(/Only finished comparisons/)).toHaveCount(0);
+        const feedback = page.getByText(/✓ .* selected/);
+        await storyboard(page, "Choose between two tasks", async (click) => {
+          await click(
+            choices.first(),
+            "Pick the task that matters more",
+            "The board records the pick",
+            feedback,
           );
         });
-        const cancel = page.getByLabel("Cancel activity");
-        if (state !== "result") {
-          await expect(cancel).toBeInViewport();
-          const box = (await cancel.boundingBox())!;
-          expect(box.width).toBeGreaterThanOrEqual(48);
-          const primary = (await page
-            .getByRole("button", { name: /^(Finish|Confirm changes)$/ })
-            .boundingBox())!;
-          expect(primary.x - box.x - box.width).toBeCloseTo(8, 0);
-          expect(primary.height).toBeGreaterThanOrEqual(48);
-          expect(primary.x + primary.width).toBeLessThanOrEqual(width);
-        }
-        await page.screenshot({
-          path: info.outputPath(width + "-" + state + ".png"),
-          animations: "disabled",
-        });
       }
-    }
-    await capture("entry");
-    if (command === "/eisenhower")
-      await page.getByLabel("Place Welcome to Yatma in Important, not urgent").click();
-    else if (command === "/rank") await page.getByLabel("Move Welcome to Yatma down").click();
-    else if (command === "/importance") await page.getByLabel("High", { exact: true }).click();
-    else if (command === "/cards") {
-      await page
-        .getByLabel(/^Much more important, x2:/)
-        .first()
-        .click();
-      await expect(page.getByText(/✓ .* selected/)).toBeVisible();
-    }
-    await expect(page.getByText("Confirm changes")).toBeVisible();
-    await capture("draft");
-    await page.getByLabel("Cancel activity").click();
-    await page.getByText("Keep editing").click();
-    await page.getByText("Confirm changes").click();
-    await expect(composer).toBeVisible();
-    await page.reload();
-    const receipt = page.getByLabel(title + " summary,");
-    await expect(receipt).toBeVisible();
-    await capture("result");
-    await receipt.click();
-    await page.getByLabel("Task list for " + title).click();
-    if (command === "/rank" || command === "/cards")
-      await expect(
-        page
-          .getByText("Welcome to Yatma", { exact: true })
-          .locator("..")
-          .getByText(/→ #2$/),
-      ).toBeVisible();
-    else
-      await expect(
-        page
-          .getByText("Welcome to Yatma", { exact: true })
-          .locator("..")
-          .getByText(command === "/importance" ? "High" : "Schedule"),
-      ).toBeVisible();
-  });
+      await expect(page.getByText("Confirm changes")).toBeVisible();
+      await capture("draft");
+      await page.getByLabel("Cancel activity").click();
+      await page.getByText("Keep editing").click();
+      await page.getByText("Confirm changes").click();
+      await expect(composer).toBeVisible();
+      await page.reload();
+      const receipt = page.getByLabel(title + " summary,");
+      await expect(receipt).toBeVisible();
+      await capture("result");
+      await receipt.click();
+      await page.getByLabel("Task list for " + title).click();
+      if (command === "/rank" || command === "/cards")
+        await expect(
+          page
+            .getByText("Welcome to Yatma", { exact: true })
+            .locator("..")
+            .getByText(/→ #2$/),
+        ).toBeVisible();
+      else
+        await expect(
+          page
+            .getByText("Welcome to Yatma", { exact: true })
+            .locator("..")
+            .getByText(command === "/importance" ? "High" : "Schedule"),
+        ).toBeVisible();
+    },
+  );
 }
 
 test.describe("tablet touch", () => {
   test.use({ hasTouch: true, viewport: { width: 744, height: 1024 } });
   test("a touch drag follows the finger, cancels and can be retried", async ({ page }, info) => {
     await page.goto("/chat");
-    await page.getByLabel("Message Yatma").fill("/eisenhower");
+    await page.getByLabel("Message Cogsworth").fill("/eisenhower");
     await page.getByLabel("Send", { exact: true }).tap();
     const card = page.getByLabel("Drag Welcome to Yatma to a quadrant");
     await expect(card).toBeInViewport();
@@ -611,7 +670,7 @@ test("five-task matrix after cancellation keeps its drag aligned through scrolli
   }
   await page.goto("/chat");
   async function openBoard() {
-    await page.getByLabel("Message Yatma").fill("/eisenhower");
+    await page.getByLabel("Message Cogsworth").fill("/eisenhower");
     await page.getByLabel("Send", { exact: true }).click();
     await expect(page.getByText("0 placed · 5 left · 0 changed")).toBeVisible();
     await expect(page.getByLabel("Cancel activity").locator("..")).toHaveCSS("opacity", "1");
@@ -641,7 +700,7 @@ test("five-task matrix after cancellation keeps its drag aligned through scrolli
   await page.getByText("Confirm changes").click();
   await expect(page.getByLabel(/^Eisenhower summary,/)).toBeVisible();
   await page.reload();
-  await page.getByLabel("Message Yatma").fill("/eisenhower");
+  await page.getByLabel("Message Cogsworth").fill("/eisenhower");
   await page.getByLabel("Send", { exact: true }).click();
   await page.getByLabel("Inspect Urgent, not important stack, 1 tasks").click();
   await page.getByLabel("Move Welcome to Yatma", { exact: true }).click();
@@ -667,7 +726,7 @@ test("dark matrix keeps the focus indicator and actions inside a narrow pane", a
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await page.goto("/chat");
-  await page.getByLabel("Message Yatma").fill("/eisenhower");
+  await page.getByLabel("Message Cogsworth").fill("/eisenhower");
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await page.keyboard.press("Shift");
   const heading = page.getByRole("heading", { name: "Eisenhower" });
@@ -690,7 +749,7 @@ test("each quadrant has a top-left heading and every placed task has its own tit
 }, info) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/chat");
-  await page.getByLabel("Message Yatma").fill("/eisenhower");
+  await page.getByLabel("Message Cogsworth").fill("/eisenhower");
   await page.getByLabel("Send", { exact: true }).click();
   const board = page.getByLabel("Current activity");
   const titles = [

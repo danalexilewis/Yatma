@@ -39,6 +39,7 @@ vi.mock("../../theme/theme", () => ({
   }),
   quadrantColor: () => "#77aa77",
 }));
+vi.mock("../task/TaskMetadata", () => ({ TaskMetadata: () => null }));
 vi.mock("../task/TaskCover", () => ({
   TaskCover: ({ task }: { task: { imageUrl?: string } }) =>
     createElement("img", { src: task.imageUrl }),

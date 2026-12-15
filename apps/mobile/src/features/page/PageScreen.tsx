@@ -1,9 +1,9 @@
+import { textField } from "../../ui/inputStyle";
 import { type Event } from "@yatma/core";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { focus } from "../../ui/focus";
 import { useAppStore, useFoldedState } from "../../state/atoms";
 import { selectPage } from "../../state/selectors";
 import { useTheme } from "../../theme/theme";
@@ -143,12 +143,11 @@ export function PageScreen() {
         <>
           <TextInput
             autoFocus
-            {...focus.underline}
             value={draftTitle}
             onChangeText={setDraftTitle}
             placeholder="Title"
             placeholderTextColor={theme.colors.muted}
-            style={[styles.titleInput, { color: theme.colors.ink, borderColor: theme.colors.line }]}
+            style={[textField(theme.colors), styles.titleInput]}
             accessibilityLabel="Page title"
           />
           <TextInput
@@ -158,7 +157,7 @@ export function PageScreen() {
             textAlignVertical="top"
             placeholder="Write page content in markdown…"
             placeholderTextColor={theme.colors.muted}
-            style={[styles.bodyInput, { color: theme.colors.ink, borderColor: theme.colors.line }]}
+            style={[textField(theme.colors), styles.bodyInput]}
             accessibilityLabel="Page content in markdown"
           />
           <View style={styles.actions}>
@@ -288,7 +287,7 @@ function InlineMarkdown(props: { readonly text: string }) {
 
 const styles = StyleSheet.create({
   centered: { flex: 1, alignItems: "center", justifyContent: "center" },
-  titleInput: { fontSize: 24, fontWeight: "700", marginTop: 8, paddingVertical: 8, borderBottomWidth: stroke.divider },
+  titleInput: { fontSize: 24, fontWeight: "700", marginTop: 8 },
   bodyInput: { fontSize: 16, lineHeight: 24, marginTop: 16, minHeight: 220, padding: 10, borderWidth: stroke.outline, borderRadius: radius.control },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 14 },
   action: { alignSelf: "flex-start", borderRadius: radius.control, paddingHorizontal: 14, paddingVertical: 9 },

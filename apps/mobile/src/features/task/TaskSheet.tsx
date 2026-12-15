@@ -1,9 +1,10 @@
+import { DescriptionInput } from "../../ui/DescriptionInput";
 import { TaskUpdates } from "./TaskUpdates";
 import { ImageUploadButton } from "./ImageUploadButton";
 import type { ProjectId, TaskStatus, TaskPriority } from "@yatma/core";
 import { ProjectId as ProjectIdSchema, TaskId as TaskIdSchema } from "@yatma/core";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 import { focus } from "../../ui/focus";
 import {
@@ -56,6 +57,8 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
 
   const [draftKey, setDraftKey] = useState<string | null>(null);
   const [title, setTitle] = useState("");
+  const notesRevision = useRef(0);
+  const [notesStatus, setNotesStatus] = useState<"saving" | "saved" | "failed" | null>(null);
   const [notes, setNotes] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [reported, setReported] = useState<string | null>(null);
@@ -71,6 +74,7 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
     setReplyError(null);
     setReported(null);
     setTitle(task.title);
+    setNotesStatus(null);
     setNotes(task.notes ?? "");
     setImageUrl(task.imageUrl ?? "");
     setEstimate(task.estimateMinutes == null ? "" : String(task.estimateMinutes));
@@ -91,7 +95,7 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
   const inputStyle = {
     color: theme.colors.ink,
     backgroundColor: theme.colors.surface,
-    borderColor: theme.colors.line,
+    borderColor: theme.colors.inputBorder,
     borderWidth: stroke.outline,
     borderRadius: radius.control,
     paddingHorizontal: 12,
@@ -215,8 +219,15 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
   }
 
   async function saveNotes() {
-    if (notes === currentTask.notes) return;
-    await updateTask({ taskId, notes });
+    if (notes === (currentTask.notes ?? "")) return;
+    const revision = ++notesRevision.current;
+    setNotesStatus("saving");
+    try {
+      await updateTask({ taskId, notes });
+      if (revision === notesRevision.current) setNotesStatus("saved");
+    } catch {
+      if (revision === notesRevision.current) setNotesStatus("failed");
+    }
   }
 
   async function saveImageUrl() {
@@ -424,6 +435,38 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
             </Text>
           </Pressable>
         ) : null}
+        <View style={{ flexDirection: "row", alignItems: "baseline", flexWrap: "wrap", gap: 8 }}>
+          <Text style={[styles.label, { color: theme.colors.ink }]}>Description</Text>
+          {notesStatus ? (
+            <Text
+              accessibilityLiveRegion="polite"
+              style={{
+                fontSize: theme.type.meta,
+                color: notesStatus === "failed" ? theme.colors.danger : theme.colors.muted,
+              }}
+            >
+              {notesStatus === "failed"
+                ? "Could not save. Edit to retry."
+                : notesStatus === "saving"
+                  ? "Saving…"
+                  : "Description saved"}
+            </Text>
+          ) : null}
+        </View>
+        <DescriptionInput
+          accessibilityLabel="Task description"
+          value={notes}
+          onChangeText={(value) => {
+            notesRevision.current++;
+            setNotesStatus(null);
+            setNotes(value);
+          }}
+          onBlur={() => void saveNotes()}
+          style={inputStyle}
+          placeholder="Add a description"
+          placeholderTextColor={theme.colors.muted}
+        />
+
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginTop: 16 }}>
           <TaskCover task={currentTask} project={project} size={56} />
           <Text style={{ color: theme.colors.muted, fontSize: theme.type.meta, flex: 1 }}>
@@ -451,18 +494,6 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
           placeholderTextColor={theme.colors.muted}
           style={inputStyle}
         />
-        <Text style={[styles.label, { color: theme.colors.ink }]}>Description</Text>
-        <TextInput
-          accessibilityLabel="Task description"
-          value={notes}
-          onChangeText={setNotes}
-          onBlur={() => void saveNotes()}
-          multiline
-          style={[inputStyle, { minHeight: 112, textAlignVertical: "top", lineHeight: 24 }]}
-          placeholder="Add a description"
-          placeholderTextColor={theme.colors.muted}
-        />
-
         <TaskTodosEditor
           key={currentTask.id}
           todos={currentTask.todos ?? []}

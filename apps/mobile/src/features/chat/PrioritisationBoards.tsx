@@ -1,3 +1,4 @@
+import { textField } from "../../ui/inputStyle";
 import {
   applyCardDecision,
   cardProgressOf,
@@ -13,6 +14,7 @@ import { useLayoutEffect, useRef, useState, type ComponentRef } from "react";
 import { Platform, TextInput, PanResponder, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { quadrantColor, useTheme } from "../../theme/theme";
+import { TaskMetadata } from "../task/TaskMetadata";
 import { TaskCover } from "../task/TaskCover";
 import { radius, stroke } from "../../ui/geometry";
 import { webDrag } from "../../ui/webDrag";
@@ -469,7 +471,7 @@ export function RankBoard(props: {
           <TextInput
             accessibilityLabel="Position"
             inputMode="numeric"
-            style={{ color: theme.colors.ink, minHeight: 48, flex: 1 }}
+            style={{ ...textField(theme.colors), minHeight: 48, flex: 1, minWidth: 64 }}
             value={destination}
             onChangeText={setDestination}
           />
@@ -494,6 +496,7 @@ export function RankBoard(props: {
           }}
           style={[
             styles.rankRow,
+            props.activity.paneWidth < 540 && { flexDirection: "column", alignItems: "stretch" },
             {
               borderTopWidth: dragTarget === index ? stroke.emphasis : 0,
               borderColor: dragTarget === index ? theme.colors.pine : theme.colors.line,
@@ -503,44 +506,46 @@ export function RankBoard(props: {
           ]}
         >
           <TaskLabel task={task} index={index} />
-          <View
-            {...(Platform.OS === "web" ? {} : grip(index))}
-            ref={webDrag(
-              () => begin(index),
-              (_, y, dy) => drag(index, y, dy),
-              (_, __, dy) => drop(index, dy),
-              () => {
-                setDragIndex(null);
-                setDragTarget(null);
-              },
-            )}
-            style={dragSurface}
-          >
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Drag to reorder ${task.title}`}
-              onPress={() => {
-                setMoving(index);
-                setDestination(String(index + 1));
-              }}
-              style={[styles.grip, { borderColor: theme.colors.line }]}
+          <View style={{ flexDirection: "row", gap: 8, justifyContent: "flex-end" }}>
+            <View
+              {...(Platform.OS === "web" ? {} : grip(index))}
+              ref={webDrag(
+                () => begin(index),
+                (_, y, dy) => drag(index, y, dy),
+                (_, __, dy) => drop(index, dy),
+                () => {
+                  setDragIndex(null);
+                  setDragTarget(null);
+                },
+              )}
+              style={dragSurface}
             >
-              <Text style={{ color: theme.colors.muted, fontSize: 22 }}>⠿</Text>
-            </Pressable>
-          </View>
-          <View style={styles.rankActions}>
-            <Action
-              caption="↑"
-              label={`Move ${task.title} up`}
-              disabled={props.disabled || index === 0}
-              onPress={() => move(index, index - 1)}
-            />
-            <Action
-              caption="↓"
-              label={`Move ${task.title} down`}
-              disabled={props.disabled || index === tasks.length - 1}
-              onPress={() => move(index, index + 1)}
-            />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Drag to reorder ${task.title}`}
+                onPress={() => {
+                  setMoving(index);
+                  setDestination(String(index + 1));
+                }}
+                style={[styles.grip, { borderColor: theme.colors.line }]}
+              >
+                <Text style={{ color: theme.colors.muted, fontSize: 22 }}>⠿</Text>
+              </Pressable>
+            </View>
+            <View style={styles.rankActions}>
+              <Action
+                caption="↑"
+                label={`Move ${task.title} up`}
+                disabled={props.disabled || index === 0}
+                onPress={() => move(index, index - 1)}
+              />
+              <Action
+                caption="↓"
+                label={`Move ${task.title} down`}
+                disabled={props.disabled || index === tasks.length - 1}
+                onPress={() => move(index, index + 1)}
+              />
+            </View>
           </View>
         </View>
       ))}
@@ -554,17 +559,21 @@ export function RankBoard(props: {
 export function CardPickBoard(props: {
   readonly activity: PrioritisationActivity;
   readonly disabled: boolean;
+  readonly paneHeight?: number;
 }) {
   const theme = useTheme();
-  const { session, tasks } = props.activity;
+  const { session, tasks, paneWidth } = props.activity;
+  const stacked = paneWidth < 460;
+  const preview = paneWidth >= 640 && (props.paneHeight ?? 0) >= 500;
+  const coverSize = preview ? 64 : stacked ? 44 : 36;
   const progress = cardProgressOf(session);
   const pair = nextCardPair(progress);
   const byId = new Map(tasks.map((task) => [task.id, task]));
   const left = pair ? byId.get(pair.candidate) : undefined;
   const right = pair ? byId.get(pair.pivot) : undefined;
   const [winnerTitle, setWinnerTitle] = useState<string | null>(null);
-  function pick(winner: TaskId, strength: 1 | 2) {
-    const decision = applyCardDecision(progress, winner, strength);
+  function pick(winner: TaskId) {
+    const decision = applyCardDecision(progress, winner, 1);
     const nextSession = withCardProgress(session, decision.progress);
     const nextTasks =
       decision.inserted && decision.insertIndex !== null
@@ -582,59 +591,55 @@ export function CardPickBoard(props: {
       <Text style={{ color: theme.colors.muted }}>
         {progress.ranked.length} ranked · {progress.pending.length} left
       </Text>
-      {winnerTitle ? (
-        <Text
-          accessibilityLiveRegion="polite"
-          style={{ color: theme.colors.pine, fontWeight: "700" }}
-        >
-          ✓ {winnerTitle} selected
-        </Text>
-      ) : null}
       {left && right ? (
-        <View
-          style={[
-            styles.compareRow,
-            props.activity.paneWidth < 460 ? { flexDirection: "column" } : null,
-          ]}
-        >
+        <View style={[styles.compareRow, stacked && styles.compareStack]}>
           {[left, right].map((task) => (
-            <View
+            <Pressable
               key={task.id}
-              style={[
+              accessibilityRole="button"
+              accessibilityLabel={`More important: ${task.title}`}
+              disabled={props.disabled}
+              onPress={() => pick(task.id)}
+              style={({ pressed }) => [
                 styles.compareCard,
-                { borderColor: theme.colors.line, backgroundColor: theme.colors.wash },
+                stacked && styles.compareStackCard,
+                preview && styles.previewCard,
+                {
+                  borderColor: theme.colors.line,
+                  backgroundColor: pressed ? theme.colors.pineSoft : "transparent",
+                },
               ]}
             >
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`More important: ${task.title}`}
-                disabled={props.disabled}
-                onPress={() => {
-                  pick(task.id, 1);
-                }}
-                style={styles.comparePick}
+              <TaskCover task={task} size={coverSize} />
+              <Text
+                numberOfLines={preview || stacked ? 3 : 6}
+                style={[
+                  { color: theme.colors.ink, fontWeight: "600", fontSize: theme.type.row },
+                  stacked && styles.compareStackTitle,
+                  preview && styles.previewTitle,
+                ]}
               >
-                <TaskCover task={task} size={56} />
-                <Text
-                  style={{ color: theme.colors.ink, fontWeight: "700", fontSize: theme.type.row }}
-                >
-                  {task.title}
-                </Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Much more important, x2: ${task.title}`}
-                disabled={props.disabled}
-                onPress={() => {
-                  pick(task.id, 2);
-                }}
-                style={[styles.x2, { borderColor: theme.colors.pine }]}
-              >
-                <Text style={{ color: theme.colors.pine, fontWeight: "700" }}>
-                  ×2 · Jump to edge
-                </Text>
-              </Pressable>
-            </View>
+                {task.title}
+              </Text>
+              {preview ? (
+                <>
+                  <TaskMetadata task={task} />
+                  {task.notes?.trim() ? (
+                    <Text numberOfLines={4} style={{ color: theme.colors.muted, lineHeight: 20 }}>
+                      {task.notes.trim()}
+                    </Text>
+                  ) : null}
+                  {task.dueDate || task.estimateMinutes != null ? (
+                    <Text style={{ color: theme.colors.pine, fontSize: theme.type.meta }}>
+                      {[
+                        task.dueDate && `Due ${task.dueDate}`,
+                        task.estimateMinutes != null && `${task.estimateMinutes} min`,
+                      ].filter(Boolean).join(" · ")}
+                    </Text>
+                  ) : null}
+                </>
+              ) : null}
+            </Pressable>
           ))}
         </View>
       ) : (
@@ -644,6 +649,15 @@ export function CardPickBoard(props: {
             : `Ranking complete · ${progress.ranked.length} tasks ranked`}
         </Text>
       )}
+      {winnerTitle ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          numberOfLines={1}
+          style={{ color: theme.colors.pine, fontWeight: "700" }}
+        >
+          ✓ {winnerTitle} selected
+        </Text>
+      ) : null}
       {!progress.pending.length
         ? tasks.map((task, i) => <TaskLabel key={task.id} task={task} index={i} />)
         : null}
@@ -812,16 +826,21 @@ const styles = StyleSheet.create({
     minWidth: 0,
     borderWidth: stroke.outline,
     borderRadius: radius.card,
-    padding: 10,
+    minHeight: 112,
+    padding: 12,
     gap: 8,
   },
-  comparePick: { minHeight: 100, alignItems: "center", justifyContent: "center", gap: 8 },
-  x2: {
-    minHeight: 48,
-    borderWidth: stroke.outline,
-    borderRadius: radius.control,
+  previewCard: { minHeight: 236, padding: 20, gap: 12 },
+  previewTitle: { fontSize: 21, lineHeight: 26, fontWeight: "700" },
+  compareStack: { flexDirection: "column" },
+  compareStackCard: {
+    flex: 0,
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
+    minHeight: 88,
+    paddingVertical: 12,
+    gap: 12,
   },
+  compareStackTitle: { flex: 1, minWidth: 0, lineHeight: 20 },
   choiceGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
 });

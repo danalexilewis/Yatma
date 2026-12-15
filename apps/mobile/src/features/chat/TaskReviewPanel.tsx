@@ -1,9 +1,9 @@
+import { textField } from "../../ui/inputStyle";
 import { ActivityReceipt } from "./ActivityReceipt";
 import { Ionicons } from "@expo/vector-icons";
 import type { Task } from "@yatma/core";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { focus } from "../../ui/focus";
 import type { TaskReviewScope, ReviewReceiptSnapshot } from "./taskReview";
 import { parseReviewReceipt } from "./taskReview";
 import { ActivityHeading } from "./ActivityHeading";
@@ -78,7 +78,6 @@ export function TaskReview(props: {
               />
             </Pressable>
             <TextInput
-              {...focus.underline}
               accessibilityLabel={`Task title: ${task.title}`}
               multiline
               submitBehavior="blurAndSubmit"
@@ -92,6 +91,7 @@ export function TaskReview(props: {
                 )
               }
               style={[
+                textField(theme.colors),
                 styles.input,
                 { color: theme.colors.ink, textDecorationLine: done ? "line-through" : "none" },
               ]}

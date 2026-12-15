@@ -66,6 +66,13 @@ describe("local task tools", () => {
     expect(prompt).toContain("save_skill");
   });
 
+  it("expands only the exact planning command", () => {
+    const prompt = (text: string) => localDevSystemPrompt(workspace(), new Date(), text);
+    expect(prompt("/plan-today with two hours")).toContain("Skill plan-today:");
+    expect(prompt("/plan-today-extra")).not.toContain("Skill plan-today:");
+    expect(prompt("plan today")).not.toContain("Skill plan-today:");
+  });
+
   it("includes saved skill bodies and injects create-skill only on that turn", () => {
     const current = workspace();
     const skills = new Map(current.skills);

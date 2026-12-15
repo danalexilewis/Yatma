@@ -87,6 +87,7 @@ describe("task catalog rows", () => {
     await act(async () =>
       root.render(
         createElement(TaskCatalogRow, {
+          compact: false,
           task,
           selected: true,
           busy: false,

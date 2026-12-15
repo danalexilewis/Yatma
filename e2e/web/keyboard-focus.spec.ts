@@ -30,7 +30,7 @@ test(
     const nav = page.getByRole("navigation");
     const link = (name: string) => nav.getByRole("link", { name, exact: true });
     const search = page.getByRole("textbox", { name: "Search tasks" });
-    const composer = page.getByLabel("Message Yatma");
+    const composer = page.getByLabel("Message Cogsworth");
     await expect(today).toBeFocused();
     await expect(today).toHaveCSS("outline-style", "none");
 
@@ -44,8 +44,8 @@ test(
         () => expectFramedField(search, 10),
       );
       await click(
-        link("Conversation"),
-        "Open Conversation",
+        link("Cogsworth"),
+        "Open Cogsworth",
         "One ring surrounds the message field",
         composer.locator("../.."),
         () => expectFramedField(composer, 16),
@@ -190,7 +190,7 @@ test.describe("touch navigation", () => {
 
 test("Quick switch has a moving indicator and a reversible keyboard loop", async ({ page }) => {
   await page.goto("/chat");
-  const composer = page.getByLabel("Message Yatma");
+  const composer = page.getByLabel("Message Cogsworth");
   await expect(composer).toBeFocused();
   await page.keyboard.press("Control+k");
   const search = page.getByRole("combobox", { name: "Search pages, projects and tasks" });
@@ -198,7 +198,7 @@ test("Quick switch has a moving indicator and a reversible keyboard loop", async
   const active = page.getByRole("option", { selected: true });
   await expect(active).toContainText("Today");
   await page.keyboard.press("ArrowDown");
-  await expect(active).toContainText("Conversation");
+  await expect(active).toContainText("Cogsworth");
   await page.keyboard.press("ArrowDown");
   await expect(active).toContainText("Tasks");
   await expect(active).toHaveCSS("outline-style", "solid");
@@ -249,9 +249,11 @@ test("navigation enters the selected screen and skips inactive tabs", async ({ p
   await page.keyboard.press("Tab");
   await expect(appearance).toBeFocused();
   await page.keyboard.press("Tab");
+  await expect(page.getByLabel("Assistant name")).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(page.getByLabel("Pine accent")).toBeFocused();
-  await nav.getByRole("link", { name: "Conversation" }).click();
-  const composer = page.getByLabel("Message Yatma");
+  await nav.getByRole("link", { name: "Cogsworth" }).click();
+  const composer = page.getByLabel("Message Cogsworth");
   await expect(composer).toBeFocused();
   await page.keyboard.press("Tab");
   const mic = page.getByRole("button", { name: "Dictate", exact: true });
@@ -281,7 +283,7 @@ test("a drawer opens at the current page and returns focus on Escape", async ({ 
   await page.keyboard.press("Enter");
   await expect(page.getByRole("link", { name: "Today", exact: true })).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "Conversation", exact: true })).toBeFocused();
+  await expect(page.getByRole("link", { name: "Cogsworth", exact: true })).toBeFocused();
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("textbox", { name: "Search tasks" })).toBeFocused();
@@ -296,6 +298,8 @@ test("settings groups are one Tab stop each", async ({ page }) => {
   await expect(appearance).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(appearance).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("Assistant name")).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByLabel("Pine accent")).toBeFocused();
   await page.keyboard.press("ArrowRight");
@@ -356,7 +360,7 @@ test("command suggestions release Tab after completion and allow reverse navigat
   page,
 }) => {
   await page.goto("/chat");
-  const composer = page.getByLabel("Message Yatma");
+  const composer = page.getByLabel("Message Cogsworth");
   await composer.fill("/");
   const active = page.getByRole("option", { selected: true });
   await expect(active).toContainText("/list");
@@ -383,8 +387,10 @@ test("opening Today from Conversation returns focus to the task after dismissal"
   await page.goto("/tasks");
   await scheduleToday(page, "Welcome to Yatma");
   await page.goto("/chat");
-  await expect(page.getByLabel("Message Yatma")).toBeFocused();
-  await expect(page.getByLabel(/^Updates from Yatma for /)).toHaveCount(0);
+  await expect(page.getByLabel("Message Cogsworth")).toBeFocused();
+  await expect(page.getByLabel(/^Updates from Cogsworth for /)).toHaveCount(0);
+  await page.keyboard.press("Shift+Tab");
+  await expect(page.getByLabel("Review inbox")).toBeFocused();
   await page.keyboard.press("Shift+Tab");
   const today = page.getByRole("link", { name: "Open Today", exact: true });
   await expect(today).toBeFocused();
@@ -399,3 +405,92 @@ test("opening Today from Conversation returns focus to the task after dismissal"
   await page.keyboard.press("Escape");
   await expect(row).toBeFocused();
 });
+
+test(
+  "empty skill fields have visible frames before focus in both themes",
+  { tag: "@storyboard" },
+  async ({ page }, info) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto("/settings?section=skills");
+    await storyboard(page, "Recognise editable fields", async (click) => {
+      await click(
+        page.getByText("New skill", { exact: true }),
+        "Add a skill",
+        "All three editors have visible edges",
+        page.getByPlaceholder("What it does and when to use it"),
+      );
+    });
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      const fields = page.getByRole("textbox");
+      await expect(fields).toHaveCount(3);
+      for (const field of await fields.all()) {
+        for (const side of ["top", "right", "bottom", "left"]) {
+          await expect(field).toHaveCSS(`border-${side}-style`, "solid");
+          await expect(field).toHaveCSS(`border-${side}-width`, "1px");
+        }
+        await expect(field).toHaveCSS("border-radius", "10px");
+        await expect(field).toHaveCSS(
+          "border-top-color",
+          colorScheme === "light" ? "rgb(129, 136, 148)" : "rgb(130, 139, 153)",
+        );
+      }
+      await page.screenshot({
+        path: info.outputPath(colorScheme + "-fields.png"),
+        animations: "disabled",
+      });
+    }
+  },
+);
+
+test(
+  "appearance palettes share columns across panel widths",
+  { tag: "@storyboard" },
+  async ({ page }, info) => {
+    await page.goto("/settings");
+    const accents = page.getByRole("radiogroup", { name: "Accent", exact: true });
+    const surfaces = page.getByRole("radiogroup", { name: "Surfaces", exact: true });
+    const positions = (group: Locator) =>
+      group
+        .getByRole("radio")
+        .evaluateAll((nodes) =>
+          nodes.slice(-8).map((node) => Math.round(node.getBoundingClientRect().x)),
+        );
+    for (const width of [1280, 1000, 769, 744, 390, 320]) {
+      await page.setViewportSize({ width, height: 940 });
+      await expect(surfaces).toBeVisible();
+      await expect
+        .poll(async () => {
+          const xs = await positions(accents);
+          return (
+            xs.length === 8 &&
+            [4, 8].includes(new Set(xs).size) &&
+            xs.join() === (await positions(surfaces)).join()
+          );
+        })
+        .toBe(true);
+      await page.screenshot({ path: info.outputPath("palette-" + width + ".png") });
+    }
+    await storyboard(page, "Choose independent colours", async (click) => {
+      await click(
+        page.getByLabel("Ocean accent", { exact: true }),
+        "Choose Ocean",
+        "Ocean is the active accent",
+        accents,
+        async () => {
+          await expect(page.getByLabel("Ocean accent", { exact: true })).toBeChecked();
+        },
+      );
+      await click(
+        page.getByLabel("Rose surfaces", { exact: true }),
+        "Choose Rose",
+        "The surface palette changes independently",
+        surfaces,
+        async () => {
+          await expect(page.getByLabel("Rose surfaces", { exact: true })).toBeChecked();
+        },
+      );
+    });
+  },
+);

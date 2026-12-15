@@ -177,7 +177,7 @@ function ClerkSignIn() {
           styles.input,
           {
             color: theme.colors.ink,
-            borderColor: theme.colors.line,
+            borderColor: theme.colors.inputBorder,
             backgroundColor: theme.colors.surface,
           },
         ]}
@@ -198,7 +198,7 @@ function ClerkSignIn() {
               styles.input,
               {
                 color: theme.colors.ink,
-                borderColor: theme.colors.line,
+                borderColor: theme.colors.inputBorder,
                 backgroundColor: theme.colors.surface,
               },
             ]}

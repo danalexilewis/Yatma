@@ -106,7 +106,7 @@ export function Composer(props: ComposerProps) {
             props.modeControl ? styles.withToolbar : undefined,
             {
               backgroundColor: theme.colors.wash,
-              borderColor: focused ? theme.colors.pine : "transparent",
+              borderColor: focused ? theme.colors.pine : theme.colors.inputBorder,
               minHeight: theme.touch,
             },
           ]}

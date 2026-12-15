@@ -44,7 +44,7 @@ export function MinutesField(props: {
             styles.input,
             {
               color: theme.colors.ink,
-              borderColor: theme.colors.line,
+              borderColor: theme.colors.inputBorder,
               minWidth: 64,
               maxWidth: 110,
             },

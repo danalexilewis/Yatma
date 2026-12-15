@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { searchConversation, type ConversationMessageHit } from './searchConversation';
 import { useTaskNavigation } from '../task/useTaskNavigation';
 import { useAppStore } from '../../state/atoms';
-import { useTheme } from '../../theme/theme';
+import { useAssistantName, useTheme } from '../../theme/theme';
 import { radius, stroke } from "../../ui/geometry";
 
 /** Local /search results. A message opens that point in the transcript; a task opens the task. */
@@ -13,6 +13,7 @@ export function ConversationSearch(props: {
 	readonly onOpenMessage: (hit: ConversationMessageHit) => void;
 }) {
 	const theme = useTheme();
+	const assistantName = useAssistantName();
 	const store = useAppStore();
 	const navigation = useTaskNavigation();
 	const results = searchConversation(store.state.folded, props.query);
@@ -79,7 +80,7 @@ export function ConversationSearch(props: {
 							<Pressable
 								key={`${hit.chatId}:${hit.messageId}`}
 								accessibilityRole='link'
-								accessibilityLabel={`${hit.snippet}. ${roleLabel(hit.role)}. ${hit.chatTitle}`}
+								accessibilityLabel={`${hit.snippet}. ${roleLabel(hit.role, assistantName)}. ${hit.chatTitle}`}
 								onPress={() => props.onOpenMessage(hit)}
 								style={styles.hit}
 							>
@@ -87,7 +88,7 @@ export function ConversationSearch(props: {
 									{hit.snippet}
 								</Text>
 								<Text style={{ color: theme.colors.muted, fontSize: theme.type.meta }}>
-									{roleLabel(hit.role)} · {formatWhen(hit.at)} · {hit.chatTitle}
+									{roleLabel(hit.role, assistantName)} · {formatWhen(hit.at)} · {hit.chatTitle}
 								</Text>
 							</Pressable>
 						))}
@@ -103,9 +104,9 @@ export function ConversationSearch(props: {
 	);
 }
 
-function roleLabel(role: ConversationMessageHit['role']) {
+function roleLabel(role: ConversationMessageHit['role'], assistantName: string) {
 	if (role === 'user') return 'You';
-	if (role === 'assistant') return 'Yatma';
+	if (role === 'assistant') return assistantName;
 	return 'Note';
 }
 

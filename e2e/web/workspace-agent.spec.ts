@@ -51,7 +51,7 @@ test("one chat request sets up a project, task and contact reminder with offline
   });
   await page.goto("/chat");
   await page
-    .getByLabel("Message Yatma")
+    .getByLabel("Message Cogsworth")
     .fill("Set up Garden, measure the fence and remind me about Sam Green's quote.");
   await page.getByLabel("Send", { exact: true }).click();
   await expect(page.getByText("Garden is ready.", { exact: true })).toBeVisible();

@@ -8,7 +8,7 @@ import { writeClipboard } from "../../ui/clipboard";
 import { radius } from "../../ui/geometry";
 
 /** The visible code can change, so links always use the permanent task ID. */
-export function TaskLinkButton({ task }: { task: Task }) {
+export function TaskLinkButton({ task, quiet = false }: { task: Task; quiet?: boolean }) {
   const theme = useTheme();
   const [feedback, setFeedback] = useState("");
   useEffect(() => {
@@ -32,7 +32,7 @@ export function TaskLinkButton({ task }: { task: Task }) {
       accessibilityLabel={`Copy task link for ${task.title} (${task.taskCode ?? task.id})`}
       {...(Platform.OS === "web" ? { dataSet: { tooltip: "Copy task link" } } : {})}
       onPress={() => void copyLink()}
-      style={styles.link}
+      style={[styles.link, quiet && { minHeight: 48, minWidth: 48 }]}
     >
       <Text
         numberOfLines={1}
@@ -40,9 +40,11 @@ export function TaskLinkButton({ task }: { task: Task }) {
         adjustsFontSizeToFit
         accessibilityLiveRegion="polite"
         style={[
-          styles.badge,
+          !quiet && styles.badge,
           styles.label,
-          { backgroundColor: theme.colors.wash, color: theme.colors.pine },
+          quiet
+            ? { color: theme.colors.muted, paddingHorizontal: 0, textAlign: "left" }
+            : { backgroundColor: theme.colors.wash, color: theme.colors.pine },
         ]}
       >
         {feedback || task.taskCode || task.id}

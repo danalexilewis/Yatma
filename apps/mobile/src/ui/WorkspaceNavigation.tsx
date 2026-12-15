@@ -7,51 +7,53 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { focus } from "./focus";
 import { ModalBackdrop } from "./ModalBackdrop";
-import { useTheme } from "../theme/theme";
+import { useAssistantName, useTheme } from "../theme/theme";
 import { focusWorkspace } from "./WorkspaceFocus";
 import { IconButton } from "./IconButton";
 import type { WorkspaceLayout } from "./workspaceLayout";
 import { radius, stroke } from "./geometry";
 
-export const destinations = [
-  {
-    title: "Today",
-    subtitle: "Plan and play your day",
-    href: "/today",
-    icon: "play-circle-outline",
-  },
-  {
-    title: "Conversation",
-    subtitle: "Your permanent thread",
-    href: "/chat",
-    icon: "chatbubble-ellipses-outline",
-  },
-  {
-    title: "Tasks",
-    subtitle: "All tasks, with or without a project",
-    href: "/tasks",
-    icon: "checkbox-outline",
-  },
-  {
-    title: "Routines",
-    subtitle: "Reusable plans and daily defaults",
-    href: "/routines",
-    icon: "repeat-outline",
-  },
-  { title: "Projects", subtitle: "All your projects", href: "/projects", icon: "folder-outline" },
-  {
-    title: "Contacts",
-    subtitle: "People, notes and what you’re waiting for",
-    href: "/contacts",
-    icon: "people-outline",
-  },
-  {
-    title: "Settings",
-    subtitle: "Workspace preferences",
-    href: "/settings",
-    icon: "settings-outline",
-  },
-] as const;
+export function destinations(assistantName: string) {
+  return [
+    {
+      title: "Today",
+      subtitle: "Plan and play your day",
+      href: "/today",
+      icon: "play-circle-outline",
+    },
+    {
+      title: assistantName,
+      subtitle: "Your permanent thread",
+      href: "/chat",
+      icon: "chatbubble-ellipses-outline",
+    },
+    {
+      title: "Tasks",
+      subtitle: "All tasks, with or without a project",
+      href: "/tasks",
+      icon: "checkbox-outline",
+    },
+    {
+      title: "Routines",
+      subtitle: "Reusable plans and daily defaults",
+      href: "/routines",
+      icon: "repeat-outline",
+    },
+    { title: "Projects", subtitle: "All your projects", href: "/projects", icon: "folder-outline" },
+    {
+      title: "Contacts",
+      subtitle: "People, notes and what you’re waiting for",
+      href: "/contacts",
+      icon: "people-outline",
+    },
+    {
+      title: "Settings",
+      subtitle: "Workspace preferences",
+      href: "/settings",
+      icon: "settings-outline",
+    },
+  ] as const;
+}
 
 function NavigationItem(props: {
   readonly title: string;
@@ -221,6 +223,7 @@ function WorkspaceActions(props: {
 /** One set of routes for the dock, overlay drawer and short anchored menu. */
 export function WorkspaceNavigation(props: NavigationProps) {
   const { colors, scheme, surface } = useTheme();
+  const assistantName = useAssistantName();
   const insets = useSafeAreaInsets();
   const [minimized, setMinimized] = useState(false);
   const trigger = useRef<ComponentRef<typeof View>>(null);
@@ -309,7 +312,7 @@ export function WorkspaceNavigation(props: NavigationProps) {
         keyboardShouldPersistTaps="handled"
       >
         {docked ? <View style={{ marginBottom: 16 }}>{actions}</View> : null}
-        {destinations
+        {destinations(assistantName)
           .filter((item) => item.href !== "/settings")
           .map((item) => (
             <NavigationItem
@@ -386,7 +389,10 @@ export function WorkspaceNavigation(props: NavigationProps) {
           accessibilityLabel="Open workspace navigation"
           accessibilityState={{ expanded: props.open }}
           onPress={open}
-          style={({ pressed }) => [styles.action, pressed && { backgroundColor: colors.chromeHover }]}
+          style={({ pressed }) => [
+            styles.action,
+            pressed && { backgroundColor: colors.chromeHover },
+          ]}
         >
           <Ionicons name="menu-outline" size={24} color={colors.chromeInk} />
         </Pressable>

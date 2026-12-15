@@ -87,7 +87,7 @@ export function ReviewSettings() {
   }
   const inputStyle = {
     color: theme.colors.ink,
-    borderColor: theme.colors.line,
+    borderColor: theme.colors.inputBorder,
     borderWidth: stroke.outline,
     borderRadius: radius.control,
     minHeight: 44,

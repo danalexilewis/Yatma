@@ -1,10 +1,16 @@
 import { ActivityDock } from "./ActivityDock";
 import { useConversationActivity } from "./useConversationActivity";
 import type { BatchCommand, ChatStreamItem } from "@yatma/core";
-import { assistantMessageId, formatRef, generateShortId, PERSONAL_THREAD_ID } from "@yatma/core";
-import { useGlobalSearchParams, useRouter } from "expo-router";
+import {
+  PLAN_TODAY_COMMAND,
+  assistantMessageId,
+  formatRef,
+  generateShortId,
+  PERSONAL_THREAD_ID,
+} from "@yatma/core";
+import { useIsFocused, useGlobalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 import { ReviewPanel } from "./ReviewPanel";
 import { latestAgentChange } from "./agentChange";
@@ -23,14 +29,13 @@ import {
   resumeChatTurn,
   sendChatTurn,
   stopChatTurn,
-  wrapUpChat,
 } from "../../sync/chatClient";
 import { getSyncEngine } from "../../sync/engine";
 import { sendLocalDevChatTurn } from "../../sync/localDevChat";
-import { useTheme } from "../../theme/theme";
+import { useAssistantName, useTheme } from "../../theme/theme";
 import { Screen, ScreenHeader } from "../../ui";
 import { UndoReasonDialog } from "../../ui/UndoReasonDialog";
-import { radius } from "../../ui/geometry";
+import { consumePlanToday } from "./planIntent";
 
 /** The permanent conversation keeps its original replies and live task references. */
 export function ChatDetailScreen() {
@@ -45,6 +50,7 @@ export function ChatDetailScreen() {
   }>();
   const router = useRouter();
   const theme = useTheme();
+  const assistantName = useAssistantName();
   const store = useAppStore();
   const dictation = useDictation();
   const [draft, setDraft] = useState("");
@@ -189,20 +195,15 @@ export function ChatDetailScreen() {
     };
   }, [store.state.ready, store.state.accountId]);
 
-  async function onWrapUp() {
-    setBusy(true);
-    setError(null);
-    try {
-      const result = await wrapUpChat(PERSONAL_THREAD_ID);
-      if (result?.events?.length) {
-        await store.mergeRemoteEvents(result.events);
-      }
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
-    } finally {
-      setBusy(false);
+  const focused = useIsFocused();
+  useEffect(() => {
+    if (!focused || !store.state.ready || !activity.restored || !consumePlanToday()) return;
+    if (busy || activity.locked || !composerSubmit.current) {
+      setError("Finish the current activity or reply, then send /plan-today.");
+      return;
     }
-  }
+    void composerSubmit.current(PLAN_TODAY_COMMAND);
+  }, [focused, store.state.ready, activity.restored, activity.locked, busy]);
 
   async function onMic() {
     if (blocked.current || busy || dictation.transcribing) return;
@@ -294,7 +295,7 @@ export function ChatDetailScreen() {
     } catch (cause) {
       if (accountRef.current !== accountId) return;
       setError(
-        `Message saved. ${cause instanceof Error ? cause.message : "Could not reach Yatma. Try again when connected."}`,
+        `Message saved. ${cause instanceof Error ? cause.message : `Could not reach ${assistantName}. Try again when connected.`}`,
       );
     } finally {
       if (accountRef.current === accountId) setBusy(false);
@@ -345,43 +346,12 @@ export function ChatDetailScreen() {
   return (
     <Screen>
       <View style={styles.header}>
-        <ScreenHeader
-          title="Plan with Yatma"
-          trailing={
-            <>
-              {chat && !activity.active ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Wrap up conversation"
-                  accessibilityState={{ disabled: busy }}
-                  disabled={busy}
-                  onPress={() => void onWrapUp()}
-                  style={[
-                    styles.wrapUp,
-                    {
-                      backgroundColor: theme.colors.pine,
-                      opacity: busy ? 0.5 : 1,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={{
-                      color: theme.colors.onPine,
-                      fontSize: 14,
-                      fontWeight: "700",
-                    }}
-                  >
-                    Wrap up
-                  </Text>
-                </Pressable>
-              ) : null}
-            </>
-          }
-        />
-        {!activity.active && (
+        <ScreenHeader tabTitle title={assistantName} />
+      </View>
+      <TaskThread
+        reviewAction={
           <ReviewPanel
             key={store.state.accountId ?? "offline"}
-            busy={busy}
             onDiscuss={(text) =>
               setDraft((current) =>
                 current.trim()
@@ -391,13 +361,8 @@ ${text}`
                   : text,
               )
             }
-            onPlan={(text) => {
-              void composerSubmit.current?.(text);
-            }}
           />
-        )}
-      </View>
-      <TaskThread
+        }
         activity={activity}
         key={store.state.accountId ?? "offline"}
         followRequest={followRequest}
@@ -511,13 +476,6 @@ ${text}`
 
 const styles = StyleSheet.create({
   header: { width: "100%", maxWidth: 760, alignSelf: "center" },
-  wrapUp: {
-    minHeight: 42,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 18,
-    borderRadius: radius.control,
-  },
   status: {
     width: "100%",
     maxWidth: 760,

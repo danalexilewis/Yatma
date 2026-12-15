@@ -1,3 +1,4 @@
+import { textField } from "../../ui/inputStyle";
 import {
   localCalendarDate,
   selectTaskCatalog,
@@ -7,9 +8,15 @@ import {
   type TaskCatalogFilter,
 } from "@yatma/core";
 import { type ComponentRef, useRef, useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, TextInput } from "react-native";
+import {
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  useWindowDimensions,
+} from "react-native";
 
-import { focus } from "../../ui/focus";
 import { useAppStore } from "../../state/atoms";
 import { useTheme } from "../../theme/theme";
 import { EmptyState, IconButton, Screen, ScreenHeader } from "../../ui";
@@ -39,6 +46,8 @@ export function TasksScreen(props: {
   const editor = useRef<ComponentRef<typeof TextInput>>(null);
   const [appended, setAppended] = useState<TaskId[]>([]);
   const [creating, setCreating] = useState(false);
+  const { width } = useWindowDimensions();
+  const [compact, setCompact] = useState(width < 540);
   const [draft, setDraft] = useState("");
   const [scheduling, setScheduling] = useState<TaskId | null>(null);
   const [busy, setBusy] = useState(false);
@@ -125,7 +134,7 @@ export function TasksScreen(props: {
   }
   return (
     <Screen>
-      {!props.projectId ? <ScreenHeader title="Tasks" /> : null}
+      {!props.projectId ? <ScreenHeader tabTitle title="Tasks" /> : null}
       <TaskToolbar
         query={query}
         onQuery={setQuery}
@@ -163,6 +172,7 @@ export function TasksScreen(props: {
       ) : null}
       <FlatList
         ref={list}
+        onLayout={(event) => setCompact(event.nativeEvent.layout.width < 540)}
         onContentSizeChange={creating ? revealEditor : undefined}
         data={tasks}
         keyExtractor={(task) => task.id}
@@ -170,6 +180,7 @@ export function TasksScreen(props: {
         contentContainerStyle={styles.content}
         renderItem={({ item: task }) => (
           <TaskCatalogRow
+            compact={compact}
             task={task}
             selected={selectedTasks.includes(task.id)}
             busy={busy}
@@ -183,9 +194,8 @@ export function TasksScreen(props: {
         ListEmptyComponent={<EmptyState message="No tasks match this view." />}
         ListFooterComponent={
           creating ? (
-            <TaskDraftRow>
+            <TaskDraftRow compact={compact}>
               <TextInput
-                {...focus.underline}
                 ref={editor}
                 autoFocus
                 submitBehavior="submit"
@@ -197,11 +207,8 @@ export function TasksScreen(props: {
                 placeholder="Task name"
                 placeholderTextColor={theme.colors.muted}
                 style={{
-                  flex: 1,
-                  minWidth: 0,
-                  minHeight: 44,
-                  paddingHorizontal: 0,
-                  color: theme.colors.ink,
+                  ...(compact ? { width: "100%" as const } : { flex: 1 }),
+                  ...textField(theme.colors),
                   fontSize: theme.type.row,
                   fontWeight: "500",
                 }}

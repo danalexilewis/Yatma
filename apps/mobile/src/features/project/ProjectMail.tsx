@@ -115,7 +115,7 @@ export function ProjectMail({ project }: { project: Project }) {
                     flex: 1,
                     minWidth: 0,
                     minHeight: 48,
-                    borderColor: colors.line,
+                    borderColor: colors.inputBorder,
                     borderWidth: stroke.outline,
                     borderRadius: radius.control,
                     padding: 12,

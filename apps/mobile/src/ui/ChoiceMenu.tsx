@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useRef, useState, type ComponentRef } from "react";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
 import {
   Modal,
   Pressable,
@@ -34,30 +34,48 @@ export function ChoiceMenu(props: {
   accessibilityLabel?: string;
 }) {
   const theme = useTheme();
-  const { width, height } = useWindowDimensions();
+  const window = useWindowDimensions();
   const firstChoice = useRef<ComponentRef<typeof View>>(null);
   const trigger = useRef<ComponentRef<typeof View>>(null);
-  const [anchor, setAnchor] = useState<{ x: number; top: number; y: number } | null>(null);
+  const [anchor, setAnchor] = useState<{
+    x: number;
+    top: number;
+    y: number;
+    width: number;
+    height: number;
+  } | null>(null);
   const [open, setOpen] = useState(false);
   const reduced = useReducedMotion();
+  const { width, height } = anchor ?? window;
   const compact = width < 700;
+  useEffect(() => {
+    if (open && (width !== window.width || height !== window.height)) close();
+  }, [open, width, height, window.width, window.height]);
   const below = height - (anchor?.y ?? 0);
   const above = !compact && anchor && below < 184 && anchor.top > below;
   function openMenu() {
     trigger.current?.measureInWindow((x, y, _width, measuredHeight) => {
-      setAnchor({ x, top: y, y: y + measuredHeight });
+      setAnchor({ width: window.width, height: window.height, x, top: y, y: y + measuredHeight });
       setOpen(true);
     });
   }
   function close() {
     setOpen(false);
+    trigger.current?.focus();
   }
   return (
     <>
       <Pressable
         ref={trigger}
+        onLayout={() => {
+          if (!open || !anchor) return;
+          trigger.current?.measureInWindow((x, y) => {
+            if (x !== anchor.x || y !== anchor.top) close();
+          });
+        }}
         accessibilityRole="button"
         accessibilityLabel={props.accessibilityLabel ?? props.label}
+        aria-expanded={open}
         accessibilityState={{ expanded: open, disabled: props.disabled }}
         disabled={props.disabled}
         onPress={openMenu}
@@ -86,7 +104,7 @@ export function ChoiceMenu(props: {
             color: props.active ? theme.colors.pine : theme.colors.ink,
             fontSize: 13,
             fontWeight: "500",
-            maxWidth: props.field ? undefined : compact ? 92 : 180,
+            maxWidth: props.field ? undefined : window.width < 700 ? 92 : 180,
             flex: props.field ? 1 : undefined,
           }}
         >

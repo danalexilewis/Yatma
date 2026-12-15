@@ -2,8 +2,7 @@ import {
   REPLY_OUTPUT_FORMAT,
   buildContext,
   contextText,
-  createSkillInstruction,
-  isCreateSkillTurn,
+  builtInSkillInstruction,
 } from "@yatma/core";
 import { localPlanningDay } from "../application/dailyStack";
 import type { LocalDevWorkspace } from "./workspaceMcp";
@@ -28,6 +27,7 @@ export function localDevSystemPrompt(
     chatId: null,
     tokenBudget: 4000,
   });
+  const instruction = builtInSkillInstruction(userText);
   return [
     "You are Yatma. The workspace context below is the person's task list on this device. You can see it.",
     "Today is " +
@@ -45,6 +45,6 @@ export function localDevSystemPrompt(
     "",
     "Workspace context:",
     contextText(built),
-    ...(isCreateSkillTurn(userText) ? ["", createSkillInstruction()] : []),
+    ...(instruction ? ["", instruction] : []),
   ].join("\n");
 }

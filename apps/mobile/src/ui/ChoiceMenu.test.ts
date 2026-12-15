@@ -12,10 +12,10 @@ let root: Root;
 let container: HTMLDivElement;
 
 /** react-native-web reads clientWidth, which happy-dom leaves at 0. */
-function wideViewport() {
+function wideViewport(width = 1280) {
   Object.defineProperty(document.documentElement, "clientWidth", {
     configurable: true,
-    value: 1280,
+    value: width,
   });
   Object.defineProperty(document.documentElement, "clientHeight", {
     configurable: true,
@@ -23,7 +23,7 @@ function wideViewport() {
   });
   const viewport = window.visualViewport;
   if (viewport) {
-    Object.defineProperty(viewport, "width", { configurable: true, value: 1280 });
+    Object.defineProperty(viewport, "width", { configurable: true, value: width });
     Object.defineProperty(viewport, "height", { configurable: true, value: 800 });
     Object.defineProperty(viewport, "scale", { configurable: true, value: 1 });
     viewport.dispatchEvent(new Event("resize"));
@@ -60,7 +60,7 @@ function menuPanel(): HTMLElement | null {
   return null;
 }
 
-it("keeps a desktop menu at its anchor while the close animation is still showing", async () => {
+it.each(["resize", "backdrop"])("keeps the menu anchor while closing after %s", async (reason) => {
   await act(async () => {
     root.render(
       createElement(ChoiceMenu, {
@@ -105,7 +105,11 @@ it("keeps a desktop menu at its anchor while the close animation is still showin
 
   const close = document.querySelector<HTMLElement>('[aria-label="Close menu"]');
   if (!close) throw new Error("Close menu control did not render");
-  await act(async () => press(close));
+  await act(async () => {
+    if (reason === "resize") wideViewport(390);
+    else press(close);
+  });
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
 
   const closing = menuPanel();
   expect(closing).toBeTruthy();

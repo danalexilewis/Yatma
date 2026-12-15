@@ -36,6 +36,6 @@ it("shows Today first and hides the root redirect", () => {
   expect(source.match(/<Tabs.Screen\s+name="([^"]+)"/)?.[1]).toBe("today");
   expect(screenBlock("index")).toContain("secondaryTab");
   expect(source).not.toContain('name="review"');
-  expect(screenBlock("chat")).toContain('title: "Conversation"');
+  expect(screenBlock("chat")).toContain("title: assistantName");
   expect(screenBlock("chat")).not.toMatch(/href:\s*null|tabBarButton:|secondaryTab/);
 });

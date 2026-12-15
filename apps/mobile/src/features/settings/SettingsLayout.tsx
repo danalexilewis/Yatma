@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import {
   Platform,
   Pressable,
@@ -23,7 +23,9 @@ const groups = [
     items: [
       { id: "appearance", label: "Appearance" },
       { id: "morning-review", label: "Morning review" },
-      ...(Platform.OS === "web" ? [] : [{ id: "notifications", label: "Notifications" }] as const),
+      ...(Platform.OS === "web"
+        ? []
+        : ([{ id: "notifications", label: "Notifications" }] as const)),
       { id: "prioritisation", label: "Prioritisation" },
     ],
   },
@@ -126,12 +128,27 @@ function SettingsMenu({ selected, select }: { selected: Item; select: (item: Ite
 export function SettingsLayout({ panels }: { panels: Record<Item["id"], ReactNode> }) {
   const { colors, space } = useTheme();
   const { width, fontScale } = useWindowDimensions();
+  const sidebar = useRef<ComponentRef<typeof View>>(null);
   const [available, setAvailable] = useState<number>();
   const [drafts, setDrafts] = useState<readonly Item[]>([]);
   const { section } = useLocalSearchParams<{ section?: string }>();
   const router = useRouter();
   const selected = sections.find((item) => item.id === section) ?? groups[0].items[0];
   const compact = (available ?? width) / Math.max(1, fontScale) < 680;
+  const wasCompact = useRef(compact);
+  useEffect(() => {
+    const expanded = wasCompact.current && !compact;
+    wasCompact.current = compact;
+    if (!expanded || Platform.OS !== "web") return;
+    // The modal releases focus after unmount. Leave an active form field alone.
+    const frame = requestAnimationFrame(() => {
+      const menu = sidebar.current;
+      if (document.activeElement === document.body && menu instanceof HTMLElement) {
+        menu.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [compact]);
   function select(item: Item) {
     if (item.id === selected.id) return;
     // Preserve unfinished edits, but discard any pasted API key on leaving AI chat.
@@ -179,7 +196,7 @@ export function SettingsLayout({ panels }: { panels: Record<Item["id"], ReactNod
             keyboardShouldPersistTaps="handled"
           >
             <ScreenHeader title="Settings" />
-            <View style={{ paddingHorizontal: 12, paddingTop: 8 }}>
+            <View style={{ paddingHorizontal: 12, paddingTop: 8 }} ref={sidebar}>
               <SettingsMenu selected={selected} select={select} />
             </View>
           </ScrollView>

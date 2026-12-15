@@ -21,6 +21,7 @@ export type ThemeColors = {
   readonly pine: string;
   readonly pineSoft: string;
   readonly line: string;
+  readonly inputBorder: string;
   readonly danger: string;
   readonly do: string;
   readonly schedule: string;
@@ -71,6 +72,7 @@ const lightNeutrals: NeutralColors = {
   ink: "#17181C",
   muted: "#4A5260",
   line: "#E6E8EE",
+  inputBorder: "#818894",
   danger: "#A42F33",
   do: "#A42F33",
   schedule: "#2255A7",
@@ -87,6 +89,7 @@ const darkNeutrals: NeutralColors = {
   ink: "#F4F5F7",
   muted: "#BBC3D1",
   line: "#2C2F36",
+  inputBorder: "#828B99",
   danger: "#FF9198",
   do: "#FF9198",
   schedule: "#9EC1FF",
@@ -210,4 +213,9 @@ export function quadrantColor(
   if (quadrant === "delegate") return theme.colors.delegate;
   if (quadrant === "eliminate") return theme.colors.eliminate;
   return theme.colors.inbox;
+}
+
+/** The device-local display name used in navigation and the conversation. */
+export function useAssistantName() {
+  return useAppearance().preference.assistantName?.trim() || "Cogsworth";
 }

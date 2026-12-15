@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ComponentRef } from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, useWindowDimensions, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { LiftIn } from "../../src/ui/Motion";
 import { TaskSheet } from "../../src/features/task/TaskSheet";
@@ -9,6 +9,7 @@ import { radius } from "../../src/ui/geometry";
 
 /** Explicit transparent detail overlay on web and native; the originating route stays mounted. */
 export default function TaskRoute() {
+  const { width } = useWindowDimensions();
   const navigation = useTaskNavigation();
   const theme = useTheme();
   const closeButton = useRef<ComponentRef<typeof View>>(null);
@@ -48,7 +49,7 @@ export default function TaskRoute() {
     return () => document.removeEventListener("keydown", escape);
   });
   return (
-    <View style={styles.overlay}>
+    <View style={[styles.overlay, width < 540 && { paddingHorizontal: 0 }]}>
       <Pressable
         tabIndex={-1}
         style={StyleSheet.absoluteFill}

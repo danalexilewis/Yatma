@@ -3,12 +3,13 @@ import { useState } from "react";
 import { Linking, Pressable, Text, View } from "react-native";
 
 import { useFoldedState } from "../../state/atoms";
-import { useTheme } from "../../theme/theme";
+import { useAssistantName, useTheme } from "../../theme/theme";
 
 /** Read-only, source-backed updates remain available after opening the task. */
 export function TaskUpdates({ taskId }: { readonly taskId: string }) {
   const folded = useFoldedState();
   const { colors } = useTheme();
+  const assistantName = useAssistantName();
   const [failed, setFailed] = useState<string | null>(null);
   const updates = selectTaskUpdates(folded.reviewItems, taskId);
   if (!updates.length) return null;
@@ -19,7 +20,7 @@ export function TaskUpdates({ taskId }: { readonly taskId: string }) {
         accessibilityRole="header"
         style={{ color: colors.ink, fontSize: 18, fontWeight: "600" }}
       >
-        Updates from Yatma
+        Updates from {assistantName}
       </Text>
       {updates.map((item) => {
         const url = item.sourceUrl;
