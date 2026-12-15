@@ -13,6 +13,7 @@ import { radius, stroke } from "../../ui/geometry";
 /** Project list → project sections, with local create. */
 export function ProjectsScreen() {
   const router = useRouter();
+  const [compact, setCompact] = useState(false);
   const theme = useTheme();
   const folded = useFoldedState();
   const store = useAppStore();
@@ -69,7 +70,9 @@ export function ProjectsScreen() {
         </Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={showArchived ? "Showing archived projects" : "Showing active projects"}
+          accessibilityLabel={
+            showArchived ? "Showing archived projects" : "Showing active projects"
+          }
           onPress={() => setShowArchived((value) => !value)}
           style={{
             minHeight: 32,
@@ -120,7 +123,11 @@ export function ProjectsScreen() {
         </View>
       ) : null}
 
-      <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        onLayout={(event) => setCompact(event.nativeEvent.layout.width < 540)}
+        style={styles.list}
+        keyboardShouldPersistTaps="handled"
+      >
         {visibleProjects.length === 0 ? (
           <EmptyState
             message={showArchived ? "No archived projects." : "No projects yet."}
@@ -166,6 +173,7 @@ export function ProjectsScreen() {
                   </View>
                 ) : (
                   <Row
+                    stacked={compact}
                     title={project.title}
                     subtitle={`${health.label} · ${health.open.length} open${health.overdue.length ? ` · ${health.overdue.length} overdue` : ""}`}
                     last={index === visibleProjects.length - 1}

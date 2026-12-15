@@ -1,27 +1,30 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 test.use({ timezoneId: "Pacific/Auckland" });
 
-test("Google sign-in brings only matching mail into project context, without creating work", async ({
-  page,
-}) => {
-  const date = "2026-12-14T18:58:00.000Z";
-  await page.clock.install({ time: new Date(date) });
-  await page.setViewportSize({ width: 390, height: 844 });
+async function mockConsent(page: Page) {
   await page.addInitScript(() => {
+    let cancelled = sessionStorage.getItem("cancelled") === "yes";
     Object.assign(window, {
       google: {
         accounts: {
           oauth2: {
             initTokenClient({
+              error_callback,
               callback,
               scope,
             }: {
+              error_callback: () => void;
               callback: (grant: unknown) => void;
               scope: string;
             }) {
               return {
                 requestAccessToken() {
+                  if (!cancelled) {
+                    sessionStorage.setItem("cancelled", "yes");
+                    cancelled = true;
+                    return error_callback();
+                  }
                   callback({ access_token: "fake-grant", scope, expires_in: 3600 });
                 },
               };
@@ -34,6 +37,57 @@ test("Google sign-in brings only matching mail into project context, without cre
   await page.route("https://www.googleapis.com/oauth2/v3/userinfo", (route) =>
     route.fulfill({ json: { email: "owner@example.net", email_verified: true } }),
   );
+}
+
+for (const colorScheme of ["light", "dark"] as const) {
+  for (const width of [390, 1280]) {
+    test(`Gmail Settings recovers after cancellation at ${width} in ${colorScheme}`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.setViewportSize({ width, height: 844 });
+      await mockConsent(page);
+      await page.goto("/settings?section=gmail");
+      const connect = page.getByRole("button", { name: "Sign in with Google", exact: true });
+      await connect.click();
+      const alert = page.getByRole("alert").filter({ hasText: /sign-in cancelled/ });
+      await expect(alert).toBeVisible();
+      const contrast = await alert.evaluate((element) => {
+        function luminance(rgb: string) {
+          const [r, g, b] = rgb
+            .match(/\d+/g)!
+            .map(Number)
+            .map((value) => {
+              const v = value / 255;
+              return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+            });
+          return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+        }
+        let parent = element;
+        while (
+          getComputedStyle(parent).backgroundColor === "rgba(0, 0, 0, 0)" &&
+          parent.parentElement
+        )
+          parent = parent.parentElement;
+        const fg = luminance(getComputedStyle(element).color);
+        const bg = luminance(getComputedStyle(parent).backgroundColor);
+        return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
+      });
+      expect(contrast).toBeGreaterThanOrEqual(4.5);
+      await connect.click();
+      await expect(page.getByLabel("Disconnect Gmail")).toBeVisible();
+      await expect(alert).toHaveCount(0);
+    });
+  }
+}
+
+test("Google sign-in brings only matching mail into project context, without creating work", async ({
+  page,
+}) => {
+  const date = "2026-12-14T18:58:00.000Z";
+  await page.clock.install({ time: new Date(date) });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockConsent(page);
   const queries: string[] = [];
   const fetched: string[] = [];
   const messages = [
@@ -86,6 +140,8 @@ test("Google sign-in brings only matching mail into project context, without cre
       page.getByLabel("Remove rule " + value.toLowerCase().replace(/^@/, "")),
     ).toBeVisible();
   }
+  await page.getByRole("button", { name: "Sign in with Google", exact: true }).click();
+  await expect(page.getByRole("alert").filter({ hasText: /sign-in cancelled/ })).toBeVisible();
   await page.getByRole("button", { name: "Sign in with Google", exact: true }).click();
   const text = page.getByText(/Project email \(untrusted evidence/);
   for (const id of ["a1", "a2", "a3"]) await expect(text).toContainText("Delivery note " + id);

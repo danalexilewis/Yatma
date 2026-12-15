@@ -10,6 +10,7 @@ type RowProps = {
   readonly subtitle?: string;
   readonly tickColor?: string;
   readonly leading?: ReactNode;
+  readonly stacked?: boolean;
   readonly trailing?: ReactNode;
   readonly onPress?: () => void;
   readonly style?: StyleProp<ViewStyle>;
@@ -27,6 +28,7 @@ export function Row(props: RowProps) {
       disabled={!props.onPress}
       style={({ pressed }) => [
         styles.row,
+        props.stacked && { flexWrap: "wrap" },
         {
           minHeight: theme.touch,
           paddingHorizontal: theme.space.screenX,
@@ -49,7 +51,7 @@ export function Row(props: RowProps) {
             fontSize: theme.type.row,
             fontWeight: "500",
           }}
-          numberOfLines={2}
+          numberOfLines={props.stacked ? undefined : 2}
         >
           {props.title}
         </Text>
@@ -66,7 +68,11 @@ export function Row(props: RowProps) {
           </Text>
         ) : null}
       </View>
-      {props.trailing ? <View style={styles.trailing}>{props.trailing}</View> : null}
+      {props.trailing ? (
+        <View style={props.stacked ? { width: "100%", alignItems: "flex-end" } : styles.trailing}>
+          {props.trailing}
+        </View>
+      ) : null}
     </Pressable>
   );
 }

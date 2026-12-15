@@ -56,6 +56,7 @@ export function ActivityDock({
     borderRadius: radius.control,
     paddingHorizontal: 16,
   } as const;
+  const cardPick = a.active?.session?.method === "cards";
   const dockButton = { ...button, borderRadius: radius.round };
   return (
     <View style={{ alignItems: "center", padding: 8, gap: 8 }}>
@@ -63,9 +64,6 @@ export function ActivityDock({
         <Text accessibilityRole="alert" style={{ color: c.danger }}>
           {a.error}
         </Text>
-      ) : null}
-      {a.active?.session?.method === "cards" && a.active.session.pending?.length ? (
-        <Text style={{ color: c.muted }}>Only finished comparisons will be saved.</Text>
       ) : null}
       <Animated.View
         style={{
@@ -96,14 +94,16 @@ export function ActivityDock({
           style={[
             dockButton,
             {
-              minWidth: 164,
+              minWidth: cardPick ? 88 : 164,
               maxWidth: "100%",
-              backgroundColor: c.pine,
+              backgroundColor: cardPick ? "transparent" : c.pine,
+              borderWidth: cardPick ? 1 : 0,
+              borderColor: c.pine,
               opacity: a.stale ? 0.5 : 1,
             },
           ]}
         >
-          <Text style={{ color: c.onPine, fontWeight: "700" }}>
+          <Text style={{ color: cardPick ? c.pine : c.onPine, fontWeight: "700" }}>
             {a.saving ? "Saving…" : a.changed ? "Confirm changes" : "Finish"}
           </Text>
         </Pressable>

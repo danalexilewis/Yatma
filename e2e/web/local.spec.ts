@@ -1,3 +1,4 @@
+import { storyboard } from "./storyboard";
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { scheduleToday } from "./task-rows";
@@ -554,3 +555,117 @@ test("discarding a placement returns to an unchanged board", async ({ page }) =>
   await send(page, "/eisenhower");
   await expect(place).toBeVisible();
 });
+
+test(
+  "compact task entry and long descriptions survive resizing",
+  { tag: "@storyboard" },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto("/tasks");
+    const draft = page.getByLabel("New task title");
+    const title = "Check the delivery date";
+    const link = page.getByLabel("Open task: " + title);
+    const notes = page.getByLabel("Task description");
+    const value = "Confirm delivery\n".repeat(9) + "https://example.org/" + "a".repeat(70);
+    await storyboard(page, "Task entry on a phone", async (click) => {
+      await click(
+        page.getByRole("button", { name: /Add task$/ }),
+        "Add a task",
+        "Title has its own line",
+        draft,
+      );
+      await draft.fill(title);
+      for (const width of [320, 360, 390, 539, 540, 320]) {
+        await page.setViewportSize({ width, height: 568 });
+        await expect(draft).toBeFocused();
+        await expect(draft).toHaveValue(title);
+        if (width < 540)
+          await expect
+            .poll(async () => (await draft.boundingBox())!.width)
+            .toBeGreaterThan(width - 60);
+      }
+      await click(
+        page.getByLabel("Create task", { exact: true }),
+        "Create task",
+        "The saved title appears above the actions",
+        link,
+      );
+      await draft.fill("Call the courier");
+      await draft.press("Enter");
+      await expect(page.getByLabel("Open task: Call the courier")).toBeVisible();
+      await draft.fill("Discard this");
+      await page.getByLabel("Cancel new task").click();
+      await click(link, "Open task", "Description precedes the cover", notes);
+      await notes.fill(value);
+      await expect.poll(async () => (await notes.boundingBox())!.height).toBeGreaterThan(190);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expect(notes).toBeFocused();
+      await notes.press("End");
+      await notes.press("!");
+      await expect(notes).toHaveValue(value + "!");
+      await click(
+        page.getByLabel("Task name"),
+        "Leave the description",
+        "Long notes stay in the editor",
+        notes,
+        () => expect(page.getByText("Description saved", { exact: true })).toBeVisible(),
+      );
+      await page.getByRole("dialog").getByLabel("Close task details").click();
+      await expect(page).toHaveURL(/\/tasks$/);
+      await page.reload();
+      await expect(page.getByLabel("Open task: Discard this")).toHaveCount(0);
+      await click(link, "Reopen the task", "The final edit was saved", notes, () =>
+        expect(notes).toHaveValue(value + "!"),
+      );
+    });
+  },
+);
+
+test(
+  "phone project cards and purpose retain long text",
+  { tag: "@storyboard" },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto("/projects");
+    const title = "Community garden delivery and volunteer coordination";
+    await page.getByLabel("New project", { exact: true }).click();
+    await page.getByPlaceholder("Project title").fill(title);
+    await page.getByText("Create", { exact: true }).click();
+    const card = page.getByText(title, { exact: true });
+    const edit = page.getByLabel("Edit project properties");
+    const field = page.getByLabel("Project purpose");
+    const value = "Coordinate volunteers\n".repeat(9) + "Final delivery";
+    await storyboard(page, "Project details on a phone", async (click) => {
+      await click(
+        card,
+        "Open the project",
+        "Project navigation is available",
+        page.getByText("Overview", { exact: true }),
+      );
+      await click(
+        page.getByText("Overview", { exact: true }),
+        "Open Overview",
+        "Properties can be edited",
+        edit,
+      );
+      await click(edit, "Edit properties", "Purpose has its own multiline field", field);
+      await field.fill(value);
+      await expect.poll(async () => (await field.boundingBox())!.height).toBeGreaterThan(190);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expect(field).toBeFocused();
+      await field.press("End");
+      await field.press("!");
+      await click(
+        page.getByLabel("Save project properties"),
+        "Save properties",
+        "The final line appears in Overview",
+        page.getByText(/Final delivery!/),
+        () => expect(field).toHaveCount(0),
+      );
+      await page.reload();
+      await click(edit, "Reopen properties", "All ten lines were saved", field, () =>
+        expect(field).toHaveValue(value + "!"),
+      );
+    });
+  },
+);

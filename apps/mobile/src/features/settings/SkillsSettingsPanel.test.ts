@@ -87,6 +87,10 @@ describe("Skills settings", () => {
     expect(body.maxLength).toBe(1000);
     expect(container.textContent).toContain("1000/1000");
     await setField("evenings", "mornings");
+    const description = await setField("What it does and when to use it", "Plan ahead. ".repeat(10));
+    expect(description).toBeInstanceOf(HTMLTextAreaElement);
+    expect(description.maxLength).toBe(120);
+    expect(container.textContent).toContain("120/120");
     await setField("What it does and when to use it", "Protects mornings. Use when scheduling.");
     await act(async () => button("Save").click());
     expect(harness.executeLocalCommands).toHaveBeenCalledOnce();

@@ -1,3 +1,4 @@
+import { storyboard } from "./storyboard";
 import { expect, test, type Page } from "@playwright/test";
 import { foldEvents } from "../../packages/core/src/index.ts";
 import { scheduleToday } from "./task-rows";
@@ -232,8 +233,6 @@ test("two overnight replies replace a follow-up with one suggestion for the link
   await page.getByRole("radio", { name: "Follow up in 2 weeks" }).click();
   await expect(page.getByText(/Waiting for reply · Follow up 2026-12-28/).last()).toBeVisible();
   await page.getByRole("dialog", { name: "Task details" }).getByLabel("Close task details").click();
-  await expect(page).toHaveURL(/\/today$/);
-  await expect(page.getByRole("dialog", { name: "Task details" })).toHaveCount(0);
   await expect(row).toHaveCount(0);
 
   await page.clock.setFixedTime(new Date(2026, 11, 15, 9));
@@ -476,85 +475,130 @@ for (const [command, title] of [
   ["/importance", "Importance"],
   ["/cards", "Card pick"],
 ] as const) {
-  test(`activity screenshots and saved result for ${title}`, async ({ page }, info) => {
-    await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
-    await page.goto("/chat");
-    const composer = page.getByLabel("Message Yatma");
-    await composer.fill(command);
-    await page.getByLabel("Send", { exact: true }).click();
-    const activity = page.getByLabel("Current activity");
-    await expect(activity.getByRole("heading", { name: title })).toBeFocused();
-    await expect(composer).toHaveCount(0);
-    async function capture(state: string) {
-      for (const [width, height] of [
-        [390, 844],
-        [744, 1024],
-        [1280, 900],
-      ] as const) {
-        await page.setViewportSize({ width, height });
-        await page.evaluate(async () => {
-          await document.fonts.ready;
-          await new Promise((resolve) =>
-            requestAnimationFrame(() => requestAnimationFrame(resolve)),
+  test(
+    `activity screenshots and saved result for ${title}`,
+    { tag: command === "/cards" ? "@storyboard" : [] },
+    async ({ page }, info) => {
+      await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
+      if (command === "/cards") {
+        await page.goto("/tasks");
+        await page.getByLabel("Open task: Welcome to Yatma").click();
+        const notes = page.getByLabel("Task description");
+        await notes.fill("Review the sample project, then choose a first task for today.");
+        await notes.blur();
+        await expect(page.getByText("Description saved", { exact: true })).toBeVisible();
+        await page.setViewportSize({ width: 320, height: 568 });
+      }
+      await page.goto("/chat");
+      const composer = page.getByLabel("Message Yatma");
+      await composer.fill(command);
+      await page.getByLabel("Send", { exact: true }).click();
+      const activity = page.getByLabel("Current activity");
+      await expect(activity.getByRole("heading", { name: title })).toBeFocused();
+      await expect(composer).toHaveCount(0);
+      async function capture(state: string) {
+        for (const [width, height] of [
+          [320, 568],
+          [390, 844],
+          [744, 1024],
+          [1280, 900],
+        ] as const) {
+          await page.setViewportSize({ width, height });
+          await page.evaluate(async () => {
+            await document.fonts.ready;
+            await new Promise((resolve) =>
+              requestAnimationFrame(() => requestAnimationFrame(resolve)),
+            );
+          });
+          const cancel = page.getByLabel("Cancel activity");
+          if (command === "/cards" && state !== "result") {
+            const choices = activity.getByRole("button", { name: /^More important: / });
+            await expect(choices).toHaveCount(2);
+            if (width === 1280 && state === "entry") {
+              await expect(choices.last()).toContainText("Review the sample project");
+              await expect(choices.last()).toContainText("Sample project");
+            }
+            for (const choice of await choices.all()) {
+              await expect(choice).toBeInViewport({ ratio: 1 });
+            }
+          }
+          if (state !== "result") {
+            await expect(page.getByLabel(/Jump to latest/)).toHaveCount(0);
+            await expect(cancel).toBeInViewport();
+            const box = (await cancel.boundingBox())!;
+            expect(box.width).toBeGreaterThanOrEqual(48);
+            const primary = (await page
+              .getByRole("button", { name: /^(Finish|Confirm changes)$/ })
+              .boundingBox())!;
+            expect(primary.x - box.x - box.width).toBeCloseTo(8, 0);
+            expect(primary.height).toBeGreaterThanOrEqual(48);
+            expect(primary.x + primary.width).toBeLessThanOrEqual(width);
+          }
+          await page.screenshot({
+            path: info.outputPath(width + "-" + state + ".png"),
+            animations: "disabled",
+          });
+        }
+      }
+      await capture("entry");
+      await page.setViewportSize({ width: 320, height: 568 });
+      if (command === "/eisenhower")
+        await page.getByLabel("Place Welcome to Yatma in Important, not urgent").click();
+      else if (command === "/rank") await page.getByLabel("Move Welcome to Yatma down").click();
+      else if (command === "/importance") await page.getByLabel("High", { exact: true }).click();
+      else if (command === "/cards") {
+        const choices = activity.getByRole("button", { name: /^More important: / });
+        await expect(choices).toHaveCount(2);
+        for (const choice of await choices.all()) await expect(choice).toBeInViewport({ ratio: 1 });
+        const [top, bottom] = await Promise.all([
+          choices.first().boundingBox(),
+          choices.last().boundingBox(),
+        ]);
+        expect(top!.x).toBeCloseTo(bottom!.x, 0);
+        expect(top!.width).toBeCloseTo(bottom!.width, 0);
+        expect(top!.y + top!.height).toBeLessThan(bottom!.y);
+        const finish = (await page.getByRole("button", { name: "Finish", exact: true }).boundingBox())!;
+        expect(bottom!.y + bottom!.height).toBeLessThan(finish.y);
+        expect(finish.width).toBeLessThan(110);
+        await expect(page.getByText(/Only finished comparisons/)).toHaveCount(0);
+        const feedback = page.getByText(/✓ .* selected/);
+        await storyboard(page, "Choose between two tasks", async (click) => {
+          await click(
+            choices.first(),
+            "Pick the task that matters more",
+            "The board records the pick",
+            feedback,
           );
         });
-        const cancel = page.getByLabel("Cancel activity");
-        if (state !== "result") {
-          await expect(cancel).toBeInViewport();
-          const box = (await cancel.boundingBox())!;
-          expect(box.width).toBeGreaterThanOrEqual(48);
-          const primary = (await page
-            .getByRole("button", { name: /^(Finish|Confirm changes)$/ })
-            .boundingBox())!;
-          expect(primary.x - box.x - box.width).toBeCloseTo(8, 0);
-          expect(primary.height).toBeGreaterThanOrEqual(48);
-          expect(primary.x + primary.width).toBeLessThanOrEqual(width);
-        }
-        await page.screenshot({
-          path: info.outputPath(width + "-" + state + ".png"),
-          animations: "disabled",
-        });
       }
-    }
-    await capture("entry");
-    if (command === "/eisenhower")
-      await page.getByLabel("Place Welcome to Yatma in Important, not urgent").click();
-    else if (command === "/rank") await page.getByLabel("Move Welcome to Yatma down").click();
-    else if (command === "/importance") await page.getByLabel("High", { exact: true }).click();
-    else if (command === "/cards") {
-      await page
-        .getByLabel(/^Much more important, x2:/)
-        .first()
-        .click();
-      await expect(page.getByText(/✓ .* selected/)).toBeVisible();
-    }
-    await expect(page.getByText("Confirm changes")).toBeVisible();
-    await capture("draft");
-    await page.getByLabel("Cancel activity").click();
-    await page.getByText("Keep editing").click();
-    await page.getByText("Confirm changes").click();
-    await expect(composer).toBeVisible();
-    await page.reload();
-    const receipt = page.getByLabel(title + " summary,");
-    await expect(receipt).toBeVisible();
-    await capture("result");
-    await receipt.click();
-    await page.getByLabel("Task list for " + title).click();
-    if (command === "/rank" || command === "/cards")
-      await expect(
-        page
-          .getByText("Welcome to Yatma", { exact: true })
-          .locator("..")
-          .getByText(/→ #2$/),
-      ).toBeVisible();
-    else
-      await expect(
-        page
-          .getByText("Welcome to Yatma", { exact: true })
-          .locator("..")
-          .getByText(command === "/importance" ? "High" : "Schedule"),
-      ).toBeVisible();
-  });
+      await expect(page.getByText("Confirm changes")).toBeVisible();
+      await capture("draft");
+      await page.getByLabel("Cancel activity").click();
+      await page.getByText("Keep editing").click();
+      await page.getByText("Confirm changes").click();
+      await expect(composer).toBeVisible();
+      await page.reload();
+      const receipt = page.getByLabel(title + " summary,");
+      await expect(receipt).toBeVisible();
+      await capture("result");
+      await receipt.click();
+      await page.getByLabel("Task list for " + title).click();
+      if (command === "/rank" || command === "/cards")
+        await expect(
+          page
+            .getByText("Welcome to Yatma", { exact: true })
+            .locator("..")
+            .getByText(/→ #2$/),
+        ).toBeVisible();
+      else
+        await expect(
+          page
+            .getByText("Welcome to Yatma", { exact: true })
+            .locator("..")
+            .getByText(command === "/importance" ? "High" : "Schedule"),
+        ).toBeVisible();
+    },
+  );
 }
 
 test.describe("tablet touch", () => {

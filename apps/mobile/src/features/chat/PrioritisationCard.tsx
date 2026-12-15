@@ -120,7 +120,7 @@ export function PrioritisationCard(props: {
             <RankBoard activity={activity} disabled={Boolean(props.busy)} />
           ) : null}
           {session.method === "cards" ? (
-            <CardPickBoard activity={activity} disabled={Boolean(props.busy)} />
+            <CardPickBoard activity={activity} paneHeight={props.paneHeight} disabled={Boolean(props.busy)} />
           ) : null}
           {session.method === "importance" ? (
             <ImportanceBoard activity={activity} disabled={Boolean(props.busy)} />

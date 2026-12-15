@@ -30,7 +30,10 @@ test("desktop shortcuts follow hover and keyboard focus without moving rows", as
   const right = (await code.boundingBox())!;
   await title.hover();
   await expect(schedule).toBeVisible();
-  await page.screenshot({ path: test.info().outputPath("task-actions.png"), animations: "disabled" });
+  await page.screenshot({
+    path: test.info().outputPath("task-actions.png"),
+    animations: "disabled",
+  });
   expect(await title.boundingBox()).toEqual(before);
   expect(await code.boundingBox()).toEqual(right);
   const shortcut = await schedule.boundingBox();
@@ -56,14 +59,14 @@ test("desktop shortcuts follow hover and keyboard focus without moving rows", as
   const remove = page.getByLabel("Remove Welcome to Yatma from today");
   await expect(remove).toBeVisible();
   const position = await remove.boundingBox();
-  const suggest = page.getByLabel("Move Welcome to Yatma to suggested", {exact: true});
+  const suggest = page.getByLabel("Move Welcome to Yatma to suggested", { exact: true });
   await expect(suggest).toHaveCount(0);
   await planned.hover();
   await expect(suggest).toBeVisible();
   expect(await remove.boundingBox()).toEqual(position);
   await page.goto("/today");
   await expect(page.getByLabel("Open Welcome to Yatma", { exact: true })).toHaveCount(0);
-  const open = page.getByLabel("Remove Welcome to Yatma from today", {exact:true});
+  const open = page.getByLabel("Remove Welcome to Yatma from today", { exact: true });
   await expect(open).toBeVisible();
   await expect(page.getByText("Your stack · 4")).toBeVisible();
   const original = (await open.boundingBox())!;
@@ -72,7 +75,10 @@ test("desktop shortcuts follow hover and keyboard focus without moving rows", as
   await entry.hover();
   const off = page.getByLabel(/^Tomorrow: Welcome to Yatma/);
   await expect(off).toBeVisible();
-  await page.screenshot({ path: test.info().outputPath("stack-actions.png"), animations: "disabled" });
+  await page.screenshot({
+    path: test.info().outputPath("stack-actions.png"),
+    animations: "disabled",
+  });
   expect(await open.boundingBox()).toEqual(original);
   expect(await entry.boundingBox()).toEqual(entryBounds);
   const lastAction = (await off.boundingBox())!;
@@ -169,4 +175,25 @@ test.describe("touch rows", () => {
     await button("Tomorrow · Welcome to Yatma").tap();
     await expect(carried).toHaveCount(0);
   });
+});
+
+test("phone task cards give the title and description room", async ({ page }, info) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/tasks");
+  const title = page.getByLabel("Open task: Welcome to Yatma");
+  const code = page.getByLabel(/^Copy task link for Welcome to Yatma/);
+  await expect(title).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await expect
+    .poll(async () => (await code.boundingBox())!.y - (await title.boundingBox())!.y)
+    .toBeGreaterThan(30);
+  await page.screenshot({ path: info.outputPath("tasks.png"), animations: "disabled" });
+  await title.click();
+  const field = page.getByLabel("Task description");
+  await expect(field).toBeInViewport();
+  await expect(field).toHaveCSS("width", "280px");
+  await page.screenshot({ path: info.outputPath("detail.png"), animations: "disabled" });
+  await page.addStyleTag({ content: "textarea { font-size: 20px !important; }" });
+  await field.fill("Review delivery details and confirm the destination. ".repeat(5));
+  await expect.poll(async () => field.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
 });

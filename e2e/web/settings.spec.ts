@@ -64,3 +64,12 @@ test("phone settings use a grouped menu and retain the current section on resize
   await page.getByRole("tab", { name: "Morning review" }).click();
   await expect(startTime).toHaveValue("07:15");
 });
+
+test("resizing an open section picker focuses the selected sidebar tab", async ({ page }) => {
+  await page.setViewportSize({ width: 679, height: 844 });
+  await page.goto("/settings?section=skills");
+  await page.getByLabel("Settings section, Skills").click();
+  await expect(page.getByRole("radio", { name: "Skills" })).toBeVisible();
+  await page.setViewportSize({ width: 680, height: 844 });
+  await expect(page.getByRole("tab", { name: "Skills", selected: true })).toBeFocused();
+});

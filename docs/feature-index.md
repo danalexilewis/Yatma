@@ -219,7 +219,7 @@ Live task copies and list membership · [TaskThread.tsx](../apps/mobile/src/feat
 
 F1 · [collapses both historical and latest lists across a user message](../apps/mobile/src/features/chat/backlogList.test.ts) · [shares one pending write across five observers and reads committed state for each desired action](../apps/mobile/src/application/taskInteractions.test.ts)
 
-B1 · [task edits and completion survive switching views and reload](../e2e/web/local.spec.ts)
+B1 · [task edits and completion survive switching views and reload](../e2e/web/local.spec.ts) · [compact task entry and long descriptions survive resizing](../e2e/web/local.spec.ts)
 
 M0 · [Task persistence across Conversation and Tasks](../e2e/native/task-journey.yaml)
 
@@ -301,7 +301,7 @@ Connect, import and revoke Gmail · [ReviewSettings.tsx](../apps/mobile/src/feat
 
 F1 · [binds state once, imports bounded metadata and revokes server credentials](../apps/worker/src/application/gmail.test.ts) · [keeps failed revocation retryable while stopping imports](../apps/worker/src/application/gmail.test.ts)
 
-No qualifying end-to-end assertion.
+The simulated test [Google sign-in brings only matching mail into project context, without creating work](../e2e/web/project-mail.spec.ts) covers the local flow. Live consent and revocation remain unverified.
 
 ### LOCAL-001
 
@@ -509,7 +509,7 @@ Edit description, checklist and priority · [TaskSheet.tsx](../apps/mobile/src/f
 
 F1 · [persists text-only todos, skips no-ops and undoes the checklist without creating tasks](../apps/mobile/src/application/mutations.test.ts) · [does not publish a checklist when storage rejects its save](../apps/mobile/src/application/mutations.test.ts)
 
-B1 · [descriptions, checklist and priority survive reopening](../e2e/web/local.spec.ts)
+B1 · [descriptions, checklist and priority survive reopening](../e2e/web/local.spec.ts) · [compact task entry and long descriptions survive resizing](../e2e/web/local.spec.ts)
 
 ### TASK-004
 

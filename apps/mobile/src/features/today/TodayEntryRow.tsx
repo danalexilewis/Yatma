@@ -39,6 +39,7 @@ export function TodayEntryRow(props: {
   const theme = useTheme();
   const navigation = useTaskNavigation();
   const router = useRouter();
+  const [compact, setCompact] = useState(false);
   const desktop = useDesktopLayout();
   const [hovered, setHovered] = useState(false);
   const [keyboardFocused, setKeyboardFocused] = useState(false);
@@ -174,7 +175,10 @@ export function TodayEntryRow(props: {
           },
         ]}
       >
-        <View style={styles.row}>
+        <View
+          onLayout={(event) => setCompact(event.nativeEvent.layout.width < 540)}
+          style={styles.row}
+        >
           <Pressable
             {...focus.inset}
             accessibilityRole="adjustable"
@@ -251,27 +255,36 @@ export function TodayEntryRow(props: {
               </Text>
             ) : null}
           </Pressable>
-          {desktop ? (
-            <View style={{ width: actions.length * theme.touch }}>{shortcuts}</View>
-          ) : null}
-          {!desktop ? (
-            <IconButton
-              outsideFocus
-              name="ellipsis-horizontal"
-              tooltip="Playback actions"
-              accessibilityLabel={`Playback actions for ${title}`}
-              onPress={() => props.onFocusRow?.()}
-            />
-          ) : null}
-          {props.planButton ?? (
-            <PlanControl
-              title={title}
-              add={false}
-              running={time.running}
-              disabled={disabled || time.running || remote}
-              onPress={() => setRemoving(true)}
-            />
-          )}
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "flex-end",
+              width: compact && entry.taskId ? "100%" : undefined,
+            }}
+          >
+            {desktop ? (
+              <View style={{ width: actions.length * theme.touch }}>{shortcuts}</View>
+            ) : null}
+            {!desktop ? (
+              <IconButton
+                outsideFocus
+                name="ellipsis-horizontal"
+                tooltip="Playback actions"
+                accessibilityLabel={`Playback actions for ${title}`}
+                onPress={() => props.onFocusRow?.()}
+              />
+            ) : null}
+            {props.planButton ?? (
+              <PlanControl
+                title={title}
+                add={false}
+                running={time.running}
+                disabled={disabled || time.running || remote}
+                onPress={() => setRemoving(true)}
+              />
+            )}
+          </View>
         </View>
         {!desktop ? shortcuts : null}
       </Pressable>

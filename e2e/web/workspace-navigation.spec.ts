@@ -107,8 +107,8 @@ test.describe("touch tablet", () => {
     await page.goto("/today");
     await expect(page.getByRole("navigation", { name: "Workspace navigation" })).toBeVisible();
     await page.getByLabel("Open details: Mindfulness").tap();
-    await expect(page.getByRole("dialog", {name: "Entry details"})).toBeVisible();
-    await page.getByLabel("Close entry details").tap({position: {x: 8, y: 8}});
+    await expect(page.getByRole("dialog", { name: "Entry details" })).toBeVisible();
+    await page.getByLabel("Close entry details").tap({ position: { x: 8, y: 8 } });
     await page.getByLabel("Playback actions for Mindfulness").tap();
     await expect(page.getByLabel("Start Mindfulness", { exact: true })).toBeVisible();
     await page.setViewportSize({ width: 820, height: 1180 });
@@ -230,3 +230,16 @@ test(
     await expect(rest).toHaveCount(0);
   },
 );
+
+test("task status dismisses on resize without changing the selection", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/tasks");
+  const status = page.getByRole("button", { name: /^Open( tasks)?$/ });
+  for (const width of [1280, 999, 1000, 699, 700, 699, 1080]) {
+    await status.click();
+    await expect(page.getByRole("radio", { name: "Completed" })).toBeVisible();
+    await page.setViewportSize({ width, height: width === 1080 ? 1920 : 844 });
+    await expect(page.getByRole("radio", { name: "Completed" })).toHaveCount(0);
+    await expect(status).toBeFocused();
+  }
+});

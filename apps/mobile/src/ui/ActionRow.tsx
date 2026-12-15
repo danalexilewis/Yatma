@@ -163,6 +163,7 @@ export function ActionRow(
     title: string;
     trailing?: ReactNode;
     footer?: ReactNode;
+    footerGap?: number;
     endAction?: ReactNode;
   },
 ) {
@@ -228,7 +229,7 @@ export function ActionRow(
         ) : null}
       </View>
       {props.footer ? (
-        <View style={[styles.row, { gap: 4, marginTop: 6 }]}>
+        <View style={[styles.row, { gap: 4, marginTop: props.footerGap ?? 6 }]}>
           <View style={{ flex: 1, alignItems: "flex-start" }}>{props.footer}</View>
           {more}
         </View>

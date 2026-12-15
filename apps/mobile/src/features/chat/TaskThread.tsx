@@ -457,7 +457,7 @@ export function TaskThread(props: {
           </View>
         }
       />
-      {!timeline.followingLatest ? (
+      {!active && !timeline.followingLatest ? (
         <ThreadAction
           label={props.busy ? "New reply · Jump to latest" : "Jump to latest"}
           onPress={jumpToLatest}

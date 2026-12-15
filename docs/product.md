@@ -268,7 +268,7 @@ planning/adaptation actions. There is no separate floating player or compact doc
 Original bundled forest, rainy-window and coast scenes accompany continuous
 forest/rain/ocean soundscapes. A sliding scene chooser controls scene, gain and
 mute independently of work state. Focus entry uses a restrained slide/fade and
-honors reduced motion. Workspace navigation uses five bottom tabs through 768 logical pixels.
+honors reduced motion. Workspace navigation uses four bottom tabs through 768 logical pixels.
 On narrow screens, Conversation is labelled **Chat**. **More** opens Projects, Contacts, Routines,
 Focus mode and Settings. Wider
 windows use a hamburger menu with an overlay drawer until 1,000 pixels, where
