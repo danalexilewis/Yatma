@@ -115,7 +115,7 @@ export function ReviewReceipt(props: { readonly text: string; readonly at?: stri
     ["Renamed", renamed],
   ];
   if (reopened) metrics.push(["Reopened", reopened]);
-  const status = { todo: "To do", in_progress: "In progress", done: "Done" };
+  const status = { todo: "To do", in_progress: "In progress", done: "Done", cancelled: "Cancelled" };
   return (
     <ActivityReceipt at={props.at} title={label} metrics={metrics}>
       {receipt.changed.length

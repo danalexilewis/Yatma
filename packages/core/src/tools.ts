@@ -20,7 +20,9 @@ import {
   Placement,
   Quadrant,
   Reason,
+  ReportedMinutes,
   Task,
+  TaskEstimateMinutes,
   TaskStatus,
   Title,
 } from "./schemas.ts";
@@ -139,12 +141,15 @@ export const ApplyChangeOp = Schema.Union([
     projectId: Schema.optional(Schema.NullOr(ProjectId)),
     title: Title,
     notes: Schema.optional(Schema.String),
+    estimateMinutes: Schema.optional(TaskEstimateMinutes),
   }),
   Schema.Struct({
     op: Schema.Literal("update_task"),
     taskId: TaskId,
     title: Schema.optional(Title),
     notes: Schema.optional(Schema.String),
+    estimateMinutes: Schema.optional(TaskEstimateMinutes),
+    actualMinutes: Schema.optional(ReportedMinutes),
     status: Schema.optional(TaskStatus),
     quadrant: Schema.optional(Schema.NullOr(Quadrant)),
     placement: Schema.optional(Placement),
@@ -158,6 +163,7 @@ export const ApplyChangeOp = Schema.Union([
   Schema.Struct({
     op: Schema.Literal("complete_task"),
     taskId: TaskId,
+    actualMinutes: Schema.optional(ReportedMinutes),
   }),
   Schema.Struct({
     op: Schema.Literal("create_project"),
@@ -181,7 +187,7 @@ export type ApplyChangeOp = typeof ApplyChangeOp.Type;
 export const ApplyChangesTool = Tool.make("apply_changes", {
   ...shared,
   description:
-    "Apply one batch of project and task operations. Core rules validate every op before any write. Agents must pass one reason for the batch.",
+    "Apply one batch of project and task operations with one reason. Use estimateMinutes for a forecast. Only use actualMinutes for total time explicitly reported by the person. Never infer actual time from an estimate or a timer. If training requires a report, ask for it before retrying.",
   parameters: Schema.Struct({
     reason: Reason,
     ops: Schema.Array(ApplyChangeOp).check(Schema.isMinLength(1)),

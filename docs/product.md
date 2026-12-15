@@ -133,9 +133,79 @@ and player.
 8:00 a.m. in the device's timezone. Completing a review hides the prompt for
 that date on this workspace copy. You can reopen the review at any time.
 
-Review offers up to three unfinished tasks planned in the last seven days.
-Approve a suggestion to schedule it for today. Use the row controls to change
-the order or take a commitment off today. Use **Talk through your list** with
+Open **Review today's tasks** and set how many minutes you have for tasks.
+The budget defaults to 480 minutes and is saved for this date on this workspace
+copy. The load counts open tasks using today's allocation, then the original
+estimate or the default allocation. Breaks and standalone activities are excluded.
+
+**Suggested for today** starts with linked replies and due follow-ups, then
+unfinished work from the past seven days, captures and saved priorities. Each
+task appears once. Check the estimate before adding a task.
+Changing today's minutes preserves an existing original estimate. The load
+shows time left or over. You can also mark a task **Done**, move it to
+**Tomorrow** or **Next week** (Monday), or **Cancel** it. Deferring keeps
+deadlines intact. Running tasks stay in Today.
+
+Select **+** beside a suggestion to choose its place in Today.
+
+- **Start now** starts the timer and puts interrupted work next.
+- **Set next** puts the task after the running item, or first if the timer is off.
+- **Add to end** puts it last in the stack.
+
+Select **−** on a planned task to choose **Tomorrow**, **Next week** (Monday)
+or **Next month** (the first day of the following month). **Cancel task**
+lets you enter an optional reason before confirming. The reason is saved in
+task History. **Keep task** discards the draft. Pause a running task in Today
+before deferring or cancelling it.
+
+On Home, drag a card by its handle to reorder either list or move it between
+**Today's tasks** and **Suggested for today**. An empty Today shows where to
+drop the first task. Moving a suggestion into Today uses the minutes shown on
+the card. Moving it back frees that time and keeps it in Suggested for this
+planning day, even after you finish the review. Your overall priorities stay
+the same. A new linked reply can move a task back to the top.
+
+Drag the handle to **Later** on the right to choose a preset or enter a
+future date. Cancel leaves the plan unchanged. To use the other edge,
+select **Left** under **Settings → Morning review** and save. You can also tap
+the handle or focus it and press Enter for the same moves. **Undo** reverses
+a saved move.
+
+After sending someone a message, open the task and choose **Waiting for reply**
+and either **Follow up in 1 week** or **Follow up in 2 weeks**. This takes it
+off the plan. If you hear nothing, the task returns as a suggestion on that
+date. For an offline reply, choose **Manage follow-up → Reply received**.
+To send a second request and restart the wait, choose a new interval.
+
+Replies and due follow-ups also appear on Home after you finish the review.
+A newer imported reply linked to the task takes precedence over its reminder.
+Select the task to read the thread. Multiple messages share a single suggestion.
+If you already planned the task, look for **New email** on its existing row.
+In Chat, **Needs review → Link to task** connects an unmatched message.
+Automatic matching of later imports requires the [Gmail thread setting](development/gmail.md).
+Yatma cannot see when you send a message. Start the wait yourself.
+
+**Training mode** asks for total actual minutes when you complete a task.
+Today's live timer and the estimate are references. A report covers work
+across all days. Reporting becomes optional at 100 distinct completed tasks
+with recorded time in this workspace. Reopening clears the report, and deleted
+or cancelled tasks do not count. Open a completed task to correct or add time.
+The review compares estimates with reported time for tasks that have both.
+
+Hover over a row or focus it with the keyboard to reveal desktop shortcuts.
+On touchscreens a swipe reveals buttons. Tap a button to act, or tap the
+shifted row to close it. Home and Tasks also have a **…** button. In Today,
+tap the title to see the full set of controls. Drag the handle to reorder.
+
+| Row | Swipe right | Swipe left |
+| --- | --- | --- |
+| Suggested for today | Done, Cancel | Tomorrow, Next week |
+| Today's tasks on Home | Move up, Move down | Suggest |
+| Open task in Tasks | Today or Off today | Tomorrow, Next week |
+| Today stack | Play or Pause, plus Finish for the current item or Open details for another | Later, Tomorrow |
+
+Use the row controls to change the order or take a commitment off today.
+Use **Talk through your list** with
 connected transcription, or type short instructions using the visible task
 titles. Try “Add Budget check”, “Remove Supplier quote”, or “Move Payroll first”.
 Preview the changes, then apply them as one undoable edit. Manual review and
@@ -184,7 +254,9 @@ planning/adaptation actions. There is no separate floating player or compact doc
 Original bundled forest, rainy-window and coast scenes accompany continuous
 forest/rain/ocean soundscapes. A sliding scene chooser controls scene, gain and
 mute independently of work state. Focus entry uses a restrained slide/fade and
-honors reduced motion. Workspace navigation uses bottom tabs through 768 logical pixels. Wider
+honors reduced motion. Workspace navigation uses five bottom tabs through 768 logical pixels.
+On narrow screens, Conversation is labelled **Chat**. **More** opens Projects, Routines,
+Focus mode and Settings. Wider
 windows use a hamburger menu with an overlay drawer until 1,000 pixels, where
 the drawer docks and can collapse to icons. When the height reaches 1.7 times
 the width, a compact popover replaces either drawer. Quick switch and New task
@@ -287,7 +359,7 @@ no cloud storage. See [setup and verification limits](development/cloudflare-ima
 
 ## Task field guide
 
-In Tasks, use Add task or open a row. Edit the title and description, then leave the field to save. Add todo creates a checklist line within this task. Check it and reopen the task to verify it stayed checked. The task itself stays open. Use the status filter to find completed or deleted tasks and reopen or restore them. Filters and sorting change the catalog view. Select rows before assigning a project in bulk. Clear filters to find an apparently missing row.
+In Tasks, use Add task or open a row. Edit the title and description, then leave the field to save. Add todo creates a checklist line within this task. Check it and reopen the task to verify it stayed checked. The task itself stays open. Use the status filter to find completed, cancelled or deleted tasks and reopen or restore them. Filters and sorting change the catalog view. Select rows before assigning a project in bulk. Clear filters to find an apparently missing row.
 
 Priority expresses importance. An estimate is a starting amount of work. Today's allocation is the current allowance. Enter a valid calendar date and press Save for a deadline. Schedule separately, then defer from Today and confirm the deadline and logged work stayed put. Drag the handle to change the day order. Use More options for a manual break, or add a standalone activity at the bottom. Activities stay out of Tasks. Reopen Today to check the order. If a save fails, check the last committed state before retrying. Older tasks can have empty fields. A broken cover can fall back to a project image or generated tile. See [private image setup](#image-storage-setup).
 

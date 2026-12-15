@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { scheduleToday } from "./task-rows";
 
 test("Quick switch has a moving indicator and a reversible keyboard loop", async ({ page }) => {
   await page.goto("/chat");
@@ -157,8 +158,7 @@ test("command suggestions release Tab after completion and allow reverse navigat
 
 test("Today task details return keyboard focus to the Conversation row", async ({ page }) => {
   await page.goto("/tasks");
-  await page.getByLabel("Schedule Welcome to Yatma for today").click();
-  await expect(page.getByLabel("Unschedule Welcome to Yatma from Today")).toBeVisible();
+  await scheduleToday(page, "Welcome to Yatma");
   await page.goto("/chat");
   const row = page.getByRole("button", { name: "Open task: Welcome to Yatma", exact: true });
   await expect(page.getByLabel(/^Updates from Yatma for /)).toHaveCount(0);

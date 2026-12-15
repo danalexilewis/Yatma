@@ -1,4 +1,4 @@
-import { deriveEntryTime, deriveTaskTime, type DayEntry, type Task } from "@yatma/core";
+import { hasReply, deriveEntryTime, deriveTaskTime, type DayEntry, type Task } from "@yatma/core";
 import { Text } from "react-native";
 
 import { useStackPlayer } from "../player/PlayerProvider";
@@ -23,7 +23,17 @@ export function TaskMetadata(props: {
       : undefined;
   const metadata = [
     project?.title,
-    time && time.actualSeconds >= 1 ? `${formatDuration(time.actualSeconds)} worked` : undefined,
+    props.task?.replyFollowUp
+      ? hasReply(props.task, folded.reviewItems.values())
+        ? "Reply received"
+        : `Waiting for reply · Follow up ${props.task.replyFollowUp.followUpOn}`
+      : undefined,
+    props.task?.status === "cancelled" ? "Cancelled" : undefined,
+    props.task?.status === "done" && props.task.actualMinutes != null
+      ? `${props.task.actualMinutes} min reported${props.task.estimateMinutes != null ? ` · ${props.task.estimateMinutes} min estimated` : ""}`
+      : time && time.actualSeconds >= 1
+        ? `${formatDuration(time.actualSeconds)} worked`
+        : undefined,
   ].filter(Boolean);
   if (!metadata.length) return null;
   return (

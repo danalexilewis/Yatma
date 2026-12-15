@@ -118,7 +118,7 @@ describe("agent/tools apply_changes", () => {
         const done = yield* Tools.applyChanges(
           {
             reason: "Finished",
-            ops: [{ op: "complete_task", taskId: TaskId.make("t_START001") }],
+            ops: [{ op: "complete_task", taskId: TaskId.make("t_START001"), actualMinutes: 12 }],
           },
           { actor: AGENT, batchId: doneBatch, nowIso: "2026-10-06T12:02:00.000Z" },
         );
@@ -126,7 +126,61 @@ describe("agent/tools apply_changes", () => {
         if (Tools.isToolFailure(done)) return;
 
         const folded = yield* EventStore.loadFolded;
-        expect(folded.tasks.get(TaskId.make("t_START001"))?.status).toBe("done");
+        expect(folded.tasks.get(TaskId.make("t_START001"))).toMatchObject({
+          status: "done",
+          actualMinutes: 12,
+        });
+      }),
+    ),
+  );
+
+  it.effect("asks for time before committing chat completions in training", () =>
+    withStore(
+      Effect.gen(function* () {
+        const mutations = makeMutationService(yield* makeCommitHub);
+        const ctx = { actor: AGENT, mutations, nowIso: "2026-10-06T12:00:00.000Z" };
+        const created = yield* Tools.applyChanges(
+          {
+            reason: "Plan the draft",
+            ops: [{ op: "create_task", title: "Draft", estimateMinutes: 15 }],
+          },
+          { ...ctx, batchId: Tools.newBatchId() },
+        );
+        if (Tools.isToolFailure(created)) throw new Error(created.message);
+        const task = created.events[0];
+        if (task?.type !== "task.created") throw new Error("Expected a task");
+        const taskId = task.taskId;
+        for (const change of [
+          { op: "complete_task", taskId },
+          { op: "update_task", taskId, status: "done" },
+        ] as const) {
+          const missing = yield* Tools.applyChanges(
+            { reason: "Finished", ops: [{ op: "update_task", taskId, title: "Changed" }, change] },
+            { ...ctx, batchId: Tools.newBatchId() },
+          );
+          expect(missing).toMatchObject({
+            _tag: "ToolFailure",
+            message: expect.stringContaining("actualMinutes"),
+          });
+          expect((yield* EventStore.loadFolded).tasks.get(taskId)).toMatchObject({
+            title: "Draft",
+            status: "todo",
+            estimateMinutes: 15,
+          });
+        }
+        const completed = yield* Tools.applyChanges(
+          {
+            reason: "The person reported 19 minutes",
+            ops: [{ op: "complete_task", taskId, actualMinutes: 19 }],
+          },
+          { ...ctx, batchId: Tools.newBatchId() },
+        );
+        expect(Tools.isToolFailure(completed)).toBe(false);
+        expect((yield* EventStore.loadFolded).tasks.get(taskId)).toMatchObject({
+          status: "done",
+          estimateMinutes: 15,
+          actualMinutes: 19,
+        });
       }),
     ),
   );

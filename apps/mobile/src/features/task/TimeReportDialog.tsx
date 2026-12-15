@@ -1,0 +1,156 @@
+import { TRAINING_TASKS } from "@yatma/core";
+import { useState } from "react";
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+
+import type { TimeReport, TimeRequest } from "../../application/completionTime";
+import { useAppStore } from "../../state/atoms";
+import { useTheme } from "../../theme/theme";
+import { radius, stroke } from "../../ui/geometry";
+import { formatDuration } from "../player/time";
+
+/** Present the current workspace's completion request above any task surface. */
+export function TimeReportPrompt() {
+  const { timeRequest, closeTimeRequest } = useAppStore();
+  if (!timeRequest) return null;
+  return (
+    <TimeReportDialog
+      request={timeRequest}
+      onSave={closeTimeRequest}
+      onCancel={() => closeTimeRequest()}
+    />
+  );
+}
+
+/** A blank answer is intentional. Estimates and elapsed time are references, never answers. */
+function TimeReportDialog(props: {
+  request: TimeRequest;
+  onSave: (reports: readonly TimeReport[]) => void;
+  onCancel: () => void;
+}) {
+  const { colors, touch } = useTheme();
+  const [values, setValues] = useState<Record<string, string>>({});
+  const { tasks, reported } = props.request;
+  const reports = tasks.map(({ task, updatedAt }) => ({
+    taskId: task.id,
+    updatedAt,
+    minutes: Number(values[task.id]?.replace(",", ".")),
+  }));
+  const valid = reports.every(({ minutes }) => Number.isFinite(minutes) && minutes > 0);
+  return (
+    <Modal transparent visible onRequestClose={props.onCancel}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={{
+          flex: 1,
+          padding: 20,
+          backgroundColor: colors.overlay,
+          justifyContent: "center",
+          alignItems: "center",
+        }}
+      >
+        <View
+          style={{
+            width: "100%",
+            maxWidth: 440,
+            maxHeight: "90%",
+            backgroundColor: colors.canvas,
+            borderRadius: radius.overlay,
+            padding: 22,
+            gap: 12,
+          }}
+        >
+          <Text style={{ color: colors.pine, fontWeight: "600" }}>
+            Training mode · {reported} of {TRAINING_TASKS} tasks
+          </Text>
+          <Text role="heading" style={{ color: colors.ink, fontSize: 23, fontWeight: "600" }}>
+            How long did it take?
+          </Text>
+          <Text style={{ color: colors.muted, lineHeight: 20 }}>
+            Enter total minutes worked, including earlier days. After {TRAINING_TASKS} tasks,
+            reporting is optional.
+          </Text>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ gap: 16, padding: 5 }}
+          >
+            {tasks.map(({ task, trackedSeconds }, index) => (
+              <View key={task.id} style={{ gap: 6 }}>
+                <Text style={{ color: colors.ink, fontSize: 17, fontWeight: "500" }}>
+                  {task.title}
+                </Text>
+                {task.estimateMinutes != null || trackedSeconds > 0 ? (
+                  <Text style={{ color: colors.muted }}>
+                    {[
+                      task.estimateMinutes != null && `Estimated ${task.estimateMinutes} min`,
+                      trackedSeconds > 0 && `Tracked ${formatDuration(trackedSeconds)} (min:sec)`,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </Text>
+                ) : null}
+                <TextInput
+                  autoFocus={index === 0}
+                  accessibilityLabel={`Actual minutes for ${task.title}`}
+                  value={values[task.id] ?? ""}
+                  keyboardType="decimal-pad"
+                  placeholder="Actual minutes"
+                  placeholderTextColor={colors.muted}
+                  onChangeText={(text) =>
+                    setValues((previous) => ({ ...previous, [task.id]: text }))
+                  }
+                  onSubmitEditing={() => {
+                    if (valid) props.onSave(reports);
+                  }}
+                  style={{
+                    minHeight: touch,
+                    paddingHorizontal: 12,
+                    borderWidth: stroke.outline,
+                    borderColor: colors.line,
+                    color: colors.ink,
+                    fontSize: 16,
+                    borderRadius: radius.control,
+                  }}
+                />
+              </View>
+            ))}
+          </ScrollView>
+          <View
+            style={{ flexDirection: "row", justifyContent: "flex-end", flexWrap: "wrap", gap: 12 }}
+          >
+            <Pressable
+              accessibilityRole="button"
+              onPress={props.onCancel}
+              style={{ minHeight: touch, justifyContent: "center", paddingHorizontal: 12 }}
+            >
+              <Text style={{ color: colors.ink }}>Keep open</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              disabled={!valid}
+              onPress={() => props.onSave(reports)}
+              style={{
+                minHeight: touch,
+                paddingHorizontal: 16,
+                justifyContent: "center",
+                backgroundColor: colors.pine,
+                opacity: valid ? 1 : 0.5,
+                borderRadius: radius.control,
+              }}
+            >
+              <Text style={{ color: colors.onPine, fontWeight: "600" }}>Save and complete</Text>
+            </Pressable>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}

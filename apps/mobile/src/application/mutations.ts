@@ -29,6 +29,7 @@ import * as Result from "effect/Result";
 
 import type { HydratedLocalState } from "../db/database";
 import { lastSeenAtFromEvents } from "../db/entities";
+import { attachTimes, missingTimes, type TimeReport, type TimeRequest } from "./completionTime";
 import { activityBaselineConflict, planActivityTaskCommands } from "./activity";
 
 export type LocalCommandSource =
@@ -49,11 +50,13 @@ export type LocalMutationFailure = Error & {
     | "planning_failed"
     | "stamping_failed"
     | "storage_failed"
+    | "time_required"
     | "activity_conflict";
   readonly detail?: unknown;
 };
 
 export type LocalMutationWriterDeps = {
+  readonly requestTimes?: (request: TimeRequest) => Promise<readonly TimeReport[]>;
   readonly readSnapshot: () => Promise<HydratedLocalState>;
   readonly commitBatch: (events: readonly Event[]) => Promise<FoldedEntities>;
   readonly publish: (folded: FoldedEntities, events: readonly Event[]) => void;
@@ -80,16 +83,32 @@ export function createLocalMutationWriter(deps: LocalMutationWriterDeps) {
     }
   }
 
+  // Release both locks for human input. Re-read, validate and plan again before committing.
+  async function withTimeReports<A>(
+    generation: number,
+    operation: (reports: readonly TimeReport[]) => Promise<A>,
+  ): Promise<A> {
+    try {
+      return await serialize(() => operation([]));
+    } catch (error) {
+      if (!isTimeRequired(error) || !deps.requestTimes) throw error;
+      assertGeneration(deps, generation);
+      const reports = await deps.requestTimes(error.detail);
+      assertGeneration(deps, generation);
+      return serialize(() => operation(reports));
+    }
+  }
+
   async function execute(
     source: LocalCommandSource,
     actor: Actor,
     context?: { readonly batchId?: BatchId; readonly undoes?: BatchId },
   ): Promise<LocalMutationResult> {
     const generation = deps.sessionGeneration();
-    return serialize(async () => {
+    return withTimeReports(generation, async (reports) => {
       const snapshot = await readCurrentSnapshot(deps, generation);
       const commands = typeof source === "function" ? source(snapshot.folded) : source;
-      return executeFromSnapshot(deps, generation, snapshot, commands, actor, context);
+      return executeFromSnapshot(deps, generation, snapshot, commands, actor, context, reports);
     });
   }
 
@@ -141,7 +160,7 @@ export function createLocalMutationWriter(deps: LocalMutationWriterDeps) {
     actor: Actor,
   ): Promise<void> {
     const generation = deps.sessionGeneration();
-    await serialize(async () => {
+    await withTimeReports(generation, async (reports) => {
       const snapshot = await readCurrentSnapshot(deps, generation);
       const batchId = BatchIdSchema.make(
         `${input.discard ? "activity-discard" : "activity-finish"}:${input.messageId}`,
@@ -234,7 +253,7 @@ export function createLocalMutationWriter(deps: LocalMutationWriterDeps) {
         });
       }
       if (commands.length === 0) return;
-      await executeFromSnapshot(deps, generation, snapshot, commands, actor, { batchId });
+      await executeFromSnapshot(deps, generation, snapshot, commands, actor, { batchId }, reports);
     });
   }
 
@@ -269,14 +288,25 @@ async function executeFromSnapshot(
   commands: readonly BatchCommand[],
   actor: Actor,
   context?: { readonly batchId?: BatchId; readonly undoes?: BatchId },
+  reports: readonly TimeReport[] = [],
 ): Promise<LocalMutationResult> {
   const now = (deps.now ?? (() => new Date().toISOString()))();
-  const planned = planBatch(snapshot.folded, commands, { actor, ...context, now });
+  const prepared = attachTimes(snapshot.folded, commands, reports);
+  const planned = planBatch(snapshot.folded, prepared, { actor, ...context, now });
   if (Result.isFailure(planned)) {
     throw mutationFailure("planning_failed", planned.failure.message, planned.failure);
   }
   if (planned.success.drafts.length === 0) {
     return { events: [], noops: planned.success.noops, folded: snapshot.folded };
+  }
+  if (actor.kind === "user" && !context?.undoes) {
+    const request = missingTimes(snapshot.folded, planned.success, now);
+    if (request)
+      throw mutationFailure(
+        "time_required",
+        "Report actual time to complete these tasks.",
+        request,
+      );
   }
   const stamped = stampBatch(planned.success.drafts, {
     observedMaxAt: lastSeenAtFromEvents(snapshot.folded.events),
@@ -303,6 +333,13 @@ function commandFromRevert(revert: UndoRevert): BatchCommand {
   switch (revert.type) {
     case "review.updated":
       return { type: "review.restore", id: revert.itemId, set: revert.set };
+    case "day.updated":
+      return {
+        type: "day.suggestions",
+        date: revert.date,
+        timezone: revert.timezone,
+        order: revert.set.suggestionOrder,
+      };
     case "dayEntry.updated":
       return { type: "day.update", entryId: revert.entryId, set: revert.set };
     case "stackPreferences.updated":
@@ -342,6 +379,10 @@ function assertGeneration(deps: LocalMutationWriterDeps, generation: number): vo
   if (deps.sessionGeneration() !== generation) {
     throw mutationFailure("session_changed", "Local session changed during mutation");
   }
+}
+
+function isTimeRequired(error: unknown): error is LocalMutationFailure & { detail: TimeRequest } {
+  return error instanceof Error && "code" in error && error.code === "time_required";
 }
 
 function mutationFailure(

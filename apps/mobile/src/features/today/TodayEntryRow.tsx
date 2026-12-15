@@ -12,6 +12,7 @@ import { TaskMetadata } from "../task/TaskMetadata";
 import { TaskStatusCircle } from "../task/TaskStatusCircle";
 import { useTaskNavigation } from "../task/useTaskNavigation";
 import { useTheme } from "../../theme/theme";
+import { SwipeRow, type RowAction } from "../../ui/ActionRow";
 import { useReducedMotion } from "../../ui/useReducedMotion";
 import { useDesktopLayout } from "../../ui/useDesktopLayout";
 import { IconButton } from "../../ui";
@@ -22,6 +23,7 @@ export function TodayEntryRow(props: {
   readonly entry: DayEntry;
   readonly focused?: boolean;
   readonly onFocusRow?: () => void;
+  readonly onSwipe?: () => void;
   readonly drag: () => void;
   readonly dragging: boolean;
   readonly moveUp?: () => void;
@@ -59,11 +61,7 @@ export function TodayEntryRow(props: {
   const current = player.selected?.id === entry.id;
   const disabled = player.runtimeState.pending || props.dragging;
   const rowColor =
-    props.dragging || current
-      ? theme.colors.pineSoft
-      : hovered
-        ? theme.colors.wash
-        : "transparent";
+    props.dragging || current ? theme.colors.pineSoft : hovered ? theme.colors.wash : "transparent";
   const remote = intervals.some(
     (interval) =>
       interval.entryId === entry.id &&
@@ -76,186 +74,199 @@ export function TodayEntryRow(props: {
     else setEditing(true);
   }
 
+  const extraMinutes =
+    time.remainingSeconds === 0 ? player.preferences.defaultAllocationMinutes : undefined;
+  const allowance = extraMinutes ? `, add ${extraMinutes} minutes` : "";
+  const playback: RowAction = {
+    label: time.running ? "Pause" : "Play",
+    icon: time.running ? "pause-outline" : "play-outline",
+    accessibilityLabel: `${time.running ? "Pause" : "Start"} ${title}`,
+    disabled: disabled || remote,
+    onPress: () => {
+      player.select(entry.id);
+      void (time.running ? player.runtime.pause(entry.id) : player.runtime.play(entry.id));
+    },
+  };
+  const finish: RowAction = {
+    label: "Finish",
+    icon: "checkmark-circle-outline",
+    accessibilityLabel: `Finish ${title}`,
+    disabled,
+    onPress: () => void player.runtime.finish(entry.id),
+  };
+  const later: RowAction = {
+    label: "Later",
+    icon: "play-skip-forward-outline",
+    accessibilityLabel: `Later: ${title}${allowance}`,
+    disabled,
+    onPress: () => void player.runtime.later(entry.id, extraMinutes),
+  };
+  const tomorrow: RowAction = {
+    label: "Tomorrow",
+    icon: "calendar-outline",
+    accessibilityLabel: `Tomorrow: ${title}${allowance}`,
+    disabled,
+    onPress: () => void player.runtime.tomorrow(entry.id, extraMinutes),
+  };
+  const open: RowAction = {
+    label: "Open details",
+    icon: "open-outline",
+    accessibilityLabel: `Open ${title}`,
+    disabled: props.dragging,
+    onPress: openDetails,
+  };
+  const removeLabel = entry.kind === "break" ? "Skip break" : "Remove from Today";
+  const actions: RowAction[] = [playback];
+  if (current)
+    actions.push(finish, {
+      label: "Focus",
+      icon: "expand-outline",
+      accessibilityLabel: `Focus on ${title}`,
+      disabled,
+      onPress: () => router.push("/focus"),
+    });
+  actions.push(later, tomorrow, {
+    label: removeLabel,
+    icon: "close-outline",
+    accessibilityLabel: `${removeLabel}: ${title}`,
+    disabled,
+    onPress: () => void player.runtime.execute([{ type: "day.remove", entryId: entry.id }]),
+  });
+  if (!desktop) actions.push(open);
+
   return (
-    <Pressable
-      tabIndex={Platform.OS === "web" ? -1 : undefined}
-      onPointerEnter={() => setHovered(true)}
-      onPointerLeave={() => setHovered(false)}
-      onFocus={() => setKeyboardFocused(true)}
-      onBlur={() => setKeyboardFocused(false)}
-      onPress={desktop ? undefined : props.onFocusRow}
-      style={[
-        styles.entry,
-        {
-          backgroundColor: rowColor,
-          borderColor: props.dragging ? theme.colors.pine : "transparent",
-          opacity: props.dragging ? 0.9 : 1,
-        },
-      ]}
+    <SwipeRow
+      swipeRight={[playback, current ? finish : open]}
+      swipeLeft={[later, tomorrow]}
+      disabled={disabled}
+      onSwipe={props.onSwipe}
+      onFocusChange={setKeyboardFocused}
     >
-      <View style={styles.row}>
-        <Pressable
-          accessibilityRole="adjustable"
-          accessibilityLabel={`Reorder ${title}`}
-          accessibilityHint="Drag to reorder, or use the up and down arrow keys"
-          accessibilityState={{ disabled: player.runtimeState.pending }}
-          accessibilityActions={[
-            ...(props.moveUp ? [{ name: "increment" as const, label: "Move up" }] : []),
-            ...(props.moveDown ? [{ name: "decrement" as const, label: "Move down" }] : []),
-          ]}
-          onAccessibilityAction={(event) => {
-            if (disabled) return;
-            if (event.nativeEvent.actionName === "increment") props.moveUp?.();
-            if (event.nativeEvent.actionName === "decrement") props.moveDown?.();
-          }}
-          onKeyDown={(event) => {
-            if (disabled) return;
-            if (event.nativeEvent.key === "ArrowUp" && props.moveUp) {
-              event.preventDefault();
-              props.moveUp();
-            }
-            if (event.nativeEvent.key === "ArrowDown" && props.moveDown) {
-              event.preventDefault();
-              props.moveDown();
-            }
-          }}
-          {...(Platform.OS === "web" ? { delayPressIn: 0 } : {})}
-          onPressIn={props.drag}
-          disabled={player.runtimeState.pending}
-          style={styles.handle}
-        >
-          <Ionicons name="reorder-two-outline" size={22} color={theme.colors.muted} />
-        </Pressable>
-        {entry.taskId ? (
-          <TaskStatusCircle taskId={entry.taskId} fallbackLabel={title} />
-        ) : null}
-        {task ? <TaskCover task={task} project={task.projectId ? player.state.folded.projects.get(task.projectId) : undefined} size={36} /> : null}
-        <Pressable
-          accessibilityRole={entry.taskId ? "link" : "button"}
-          accessibilityLabel={`Open details: ${title}`}
-          delayLongPress={250}
-          onLongPress={disabled ? undefined : props.drag}
-          disabled={props.dragging}
-          onPress={desktop ? openDetails : props.onFocusRow}
-          style={styles.copy}
-        >
-          <Text
-            selectable={false}
-            style={{
-              color: theme.colors.ink,
-              fontSize: theme.type.row,
-              fontWeight: current ? "600" : "500",
-              lineHeight: 22,
-            }}
-          >
-            {title}
-          </Text>
-          <TaskMetadata task={task} entry={entry} />
-          {current ? (
-            <Text style={{ color: theme.colors.muted, fontSize: theme.type.meta, marginTop: 3 }}>
-              {time.running ? "Playing" : "Current"} ·{" "}
-              {time.overtimeSeconds > 0
-                ? `+${formatDuration(time.overtimeSeconds)} over`
-                : `${formatDuration(time.remainingSeconds)} remaining`}
-              {remote ? " · Running on another device" : ""}
-            </Text>
-          ) : null}
-        </Pressable>
-        {actionsMounted ? (
-          <Animated.View
-            pointerEvents={actionsVisible ? "auto" : "none"}
-            aria-hidden={!actionsVisible}
-            accessibilityElementsHidden={!actionsVisible}
-            importantForAccessibility={actionsVisible ? "auto" : "no-hide-descendants"}
-            style={[
-              styles.actions,
-              desktop ? styles.actionsOverlay : null,
-              desktop
-                ? { backgroundColor: rowColor === "transparent" ? theme.colors.canvas : rowColor }
-                : null,
-              { opacity: actionsOpacity },
+      <Pressable
+        tabIndex={Platform.OS === "web" ? -1 : undefined}
+        onPointerEnter={() => setHovered(desktop)}
+        onPointerMove={desktop && !hovered ? () => setHovered(true) : undefined}
+        onPointerLeave={() => setHovered(false)}
+        onPress={desktop ? undefined : props.onFocusRow}
+        style={[
+          styles.entry,
+          {
+            backgroundColor: rowColor,
+            borderColor: props.dragging ? theme.colors.pine : "transparent",
+            opacity: props.dragging ? 0.9 : 1,
+          },
+        ]}
+      >
+        <View style={styles.row}>
+          <Pressable
+            accessibilityRole="adjustable"
+            accessibilityLabel={`Reorder ${title}`}
+            accessibilityHint="Drag to reorder, or use the up and down arrow keys"
+            accessibilityState={{ disabled: player.runtimeState.pending }}
+            accessibilityActions={[
+              ...(props.moveUp ? [{ name: "increment" as const, label: "Move up" }] : []),
+              ...(props.moveDown ? [{ name: "decrement" as const, label: "Move down" }] : []),
             ]}
+            onAccessibilityAction={(event) => {
+              if (disabled) return;
+              if (event.nativeEvent.actionName === "increment") props.moveUp?.();
+              if (event.nativeEvent.actionName === "decrement") props.moveDown?.();
+            }}
+            onKeyDown={(event) => {
+              if (disabled) return;
+              if (event.nativeEvent.key === "ArrowUp" && props.moveUp) {
+                event.preventDefault();
+                props.moveUp();
+              }
+              if (event.nativeEvent.key === "ArrowDown" && props.moveDown) {
+                event.preventDefault();
+                props.moveDown();
+              }
+            }}
+            {...(Platform.OS === "web" ? { delayPressIn: 0 } : {})}
+            onPressIn={props.drag}
+            disabled={player.runtimeState.pending}
+            style={styles.handle}
           >
-            <IconButton
-              name={time.running ? "pause-outline" : "play-outline"}
-              tooltip={time.running ? "Pause" : "Play"}
-              accessibilityLabel={`${time.running ? "Pause" : "Start"} ${title}`}
-              color={theme.colors.pine}
-              disabled={disabled || remote}
-              onPress={() => {
-                player.select(entry.id);
-                void (time.running
-                  ? player.runtime.pause(entry.id)
-                  : player.runtime.play(entry.id));
+            <Ionicons name="reorder-two-outline" size={22} color={theme.colors.muted} />
+          </Pressable>
+          {entry.taskId ? <TaskStatusCircle taskId={entry.taskId} fallbackLabel={title} /> : null}
+          {task ? (
+            <TaskCover
+              task={task}
+              project={
+                task.projectId ? player.state.folded.projects.get(task.projectId) : undefined
+              }
+              size={36}
+            />
+          ) : null}
+          <Pressable
+            accessibilityRole={entry.taskId ? "link" : "button"}
+            accessibilityLabel={`Open details: ${title}`}
+            delayLongPress={250}
+            onLongPress={disabled ? undefined : props.drag}
+            disabled={props.dragging}
+            onPress={desktop ? openDetails : props.onFocusRow}
+            style={styles.copy}
+          >
+            <Text
+              selectable={false}
+              style={{
+                color: theme.colors.ink,
+                fontSize: theme.type.row,
+                fontWeight: current ? "600" : "500",
+                lineHeight: 22,
               }}
-            />
+            >
+              {title}
+            </Text>
+            <TaskMetadata task={task} entry={entry} />
             {current ? (
-              <>
-                <IconButton
-                  name="checkmark-circle-outline"
-                  tooltip="Finish"
-                  accessibilityLabel={`Finish ${title}`}
-                  disabled={disabled}
-                  onPress={() => void player.runtime.finish(entry.id)}
-                />
-                <IconButton
-                  name="expand-outline"
-                  tooltip="Focus"
-                  accessibilityLabel={`Focus on ${title}`}
-                  disabled={disabled}
-                  onPress={() => router.push("/focus")}
-                />
-              </>
+              <Text style={{ color: theme.colors.muted, fontSize: theme.type.meta, marginTop: 3 }}>
+                {time.running ? "Playing" : "Current"} ·{" "}
+                {time.overtimeSeconds > 0
+                  ? `+${formatDuration(time.overtimeSeconds)} over`
+                  : `${formatDuration(time.remainingSeconds)} remaining`}
+                {remote ? " · Running on another device" : ""}
+              </Text>
             ) : null}
+          </Pressable>
+          <View style={desktop ? { width: actions.length * theme.touch } : styles.actions}>
+            {actionsMounted ? (
+              <Animated.View
+                pointerEvents={actionsVisible ? "auto" : "none"}
+                aria-hidden={!actionsVisible}
+                accessibilityElementsHidden={!actionsVisible}
+                importantForAccessibility={actionsVisible ? "auto" : "no-hide-descendants"}
+                style={[styles.actions, { opacity: actionsOpacity }]}
+              >
+                {actions.map((action) => (
+                  <IconButton
+                    key={action.label}
+                    name={action.icon}
+                    tooltip={action.label}
+                    accessibilityLabel={action.accessibilityLabel}
+                    disabled={action.disabled}
+                    color={action === playback ? theme.colors.pine : undefined}
+                    onPress={action.onPress}
+                  />
+                ))}
+              </Animated.View>
+            ) : null}
+          </View>
+          {desktop ? (
             <IconButton
-              name="play-skip-forward-outline"
-              tooltip="Later"
-              accessibilityLabel={`Later: ${title}${time.remainingSeconds === 0 ? `, add ${player.preferences.defaultAllocationMinutes} minutes` : ""}`}
-              disabled={disabled}
-              onPress={() =>
-                void player.runtime.later(
-                  entry.id,
-                  time.remainingSeconds === 0
-                    ? player.preferences.defaultAllocationMinutes
-                    : undefined,
-                )
-              }
+              name={open.icon}
+              tooltip={open.label}
+              accessibilityLabel={open.accessibilityLabel}
+              disabled={open.disabled}
+              onPress={open.onPress}
             />
-            <IconButton
-              name="calendar-outline"
-              tooltip="Tomorrow"
-              accessibilityLabel={`Tomorrow: ${title}${time.remainingSeconds === 0 ? `, add ${player.preferences.defaultAllocationMinutes} minutes` : ""}`}
-              disabled={disabled}
-              onPress={() =>
-                void player.runtime.tomorrow(
-                  entry.id,
-                  time.remainingSeconds === 0
-                    ? player.preferences.defaultAllocationMinutes
-                    : undefined,
-                )
-              }
-            />
-            <IconButton
-              name="close-outline"
-              tooltip={entry.kind === "break" ? "Skip break" : "Remove from Today"}
-              accessibilityLabel={`${entry.kind === "break" ? "Skip break" : "Remove from Today"}: ${title}`}
-              disabled={disabled}
-              onPress={() =>
-                void player.runtime.execute([{ type: "day.remove", entryId: entry.id }])
-              }
-            />
-            <IconButton
-              name="open-outline"
-              tooltip="Open details"
-              accessibilityLabel={`Open ${title}`}
-              disabled={props.dragging}
-              onPress={openDetails}
-            />
-          </Animated.View>
-        ) : null}
-      </View>
-      {editing ? <EntryDetailsDialog entry={entry} onClose={() => setEditing(false)} /> : null}
-    </Pressable>
+          ) : null}
+        </View>
+        {editing ? <EntryDetailsDialog entry={entry} onClose={() => setEditing(false)} /> : null}
+      </Pressable>
+    </SwipeRow>
   );
 }
 
@@ -277,14 +288,5 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     alignItems: "center",
     marginLeft: "auto",
-  },
-  actionsOverlay: {
-    position: "absolute",
-    zIndex: 1,
-    right: 4,
-    top: 0,
-    bottom: 0,
-    marginLeft: 0,
-    flexWrap: "nowrap",
   },
 });

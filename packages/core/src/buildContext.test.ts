@@ -325,6 +325,36 @@ function planningEntry(index: number, task: Task | null = null): DayEntry {
 }
 
 describe("deliberate daily planning context", () => {
+  it("includes scoped timing feedback without counting other projects or inventing estimates", () => {
+    const tasks = [
+      makeTask("t_AAAAAAA1", "Completed", "a", {
+        status: "done",
+        estimateMinutes: 25,
+        actualMinutes: 32,
+      }),
+      makeTask("t_AAAAAAA2", "Unestimated", "b", { status: "done", actualMinutes: 5 }),
+      makeTask("t_AAAAAAA3", "Older task", "c", { status: "done", estimateMinutes: 100 }),
+      makeTask("t_AAAAAAA4", "Outside project", "d", {
+        status: "done",
+        projectId: null,
+        actualMinutes: 60,
+      }),
+    ];
+    const built = buildContext({
+      today: "2026-12-15",
+      projects: new Map(),
+      tasks: new Map(tasks.map((task) => [task.id, task])),
+      pages: new Map(),
+      chats: new Map(),
+      projectId,
+      chatId: null,
+      tokenBudget: 1000,
+    });
+    expect(built.tasks).toHaveLength(0);
+    expect(contextText(built)).toContain("2 completed tasks totalled 37 min");
+    expect(contextText(built)).toContain("25 min estimated vs 32 min reported");
+  });
+
   it("keeps selected commitments separate from backlog and resolves current task metadata", () => {
     const selected = makeTask("t_AAAAAAA1", "Current task title", "d", {
       estimateMinutes: 25,
@@ -466,7 +496,9 @@ describe("deliberate daily planning context", () => {
     };
     expect(contextText(buildContext(base))).not.toContain("prioritisation methods");
     expect(
-      contextText(buildContext({ ...base, approvedPrioritisationMethods: ["cards", "eisenhower"] })),
+      contextText(
+        buildContext({ ...base, approvedPrioritisationMethods: ["cards", "eisenhower"] }),
+      ),
     ).toContain("Approved prioritisation methods: cards, eisenhower");
     expect(contextText(buildContext({ ...base, approvedPrioritisationMethods: [] }))).toContain(
       "No prioritisation methods are approved",

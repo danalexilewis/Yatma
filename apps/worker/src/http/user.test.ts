@@ -1,4 +1,11 @@
-import { ChatId, DeviceId, EventId, TaskId, type SyncPushInput } from "@yatma/core";
+import {
+  ChatId,
+  DeviceId,
+  EventId,
+  SYNC_EVENT_SCHEMA_VERSION,
+  TaskId,
+  type SyncPushInput,
+} from "@yatma/core";
 import { describe, expect, it } from "@effect/vitest";
 
 import { createUserApi, type UserApiContext } from "./user.ts";
@@ -46,7 +53,7 @@ async function readJson(response: Response): Promise<Record<string, unknown>> {
 describe("authenticated user HTTP contracts", () => {
   it("rejects old readers before storage mutation and retains recovery advice", async () => {
     const calls: string[] = [];
-    for (const eventSchemaVersion of [undefined, 1]) {
+    for (const eventSchemaVersion of [undefined, 1, 7]) {
       const response = await createUserApi({ userId: "user_123" })(
         new Request("https://yatma.test/api/sync/events", {
           method: "POST",
@@ -67,7 +74,12 @@ describe("authenticated user HTTP contracts", () => {
     const calls: string[] = [];
     const api = createUserApi({ userId: "user_123" });
     const context = makeContext(calls);
-    for (const suffix of ["", "?eventSchemaVersion=1", "?eventSchemaVersion=invalid"]) {
+    for (const suffix of [
+      "",
+      "?eventSchemaVersion=1",
+      "?eventSchemaVersion=7",
+      "?eventSchemaVersion=invalid",
+    ]) {
       const response = await api(
         new Request(`https://yatma.test/api/turns/turn_1${suffix}`),
         context,
@@ -99,7 +111,7 @@ describe("authenticated user HTTP contracts", () => {
     const syncInput: SyncPushInput = {
       events: [],
       deviceId: DeviceId.make("device_api"),
-      eventSchemaVersion: 7,
+      eventSchemaVersion: SYNC_EVENT_SCHEMA_VERSION,
     };
 
     const push = await api(
@@ -120,13 +132,15 @@ describe("authenticated user HTTP contracts", () => {
           projectId: null,
           text: "Hi",
           events: [],
-          eventSchemaVersion: 7,
+          eventSchemaVersion: SYNC_EVENT_SCHEMA_VERSION,
         }),
       }),
       context,
     );
     const get = await api(
-      new Request("https://yatma.test/api/turns/turn_1?eventSchemaVersion=7"),
+      new Request(
+        `https://yatma.test/api/turns/turn_1?eventSchemaVersion=${SYNC_EVENT_SCHEMA_VERSION}`,
+      ),
       context,
     );
     const stop = await api(

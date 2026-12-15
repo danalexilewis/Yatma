@@ -108,6 +108,8 @@ function applyTaskUpdated(tasks: Map<TaskId, Task>, event: TaskUpdatedEvent): vo
   const deleted = set.deleted;
   tasks.set(event.taskId, {
     ...existing,
+    ...(set.actualMinutes !== undefined ? { actualMinutes: set.actualMinutes } : {}),
+    ...(set.replyFollowUp !== undefined ? { replyFollowUp: set.replyFollowUp } : {}),
     projectId: set.projectId !== undefined ? set.projectId : existing.projectId,
     title: set.title ?? existing.title,
     tags: set.tags ?? existing.tags ?? [],

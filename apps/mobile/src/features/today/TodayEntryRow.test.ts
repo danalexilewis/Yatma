@@ -15,6 +15,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { TodayEntryRow } from "./TodayEntryRow";
 import type { useStackPlayer } from "../player/PlayerProvider";
 
+vi.mock("react-native-gesture-handler/ReanimatedSwipeable", () => ({
+  default: ({ children }: { children: React.ReactNode }) => children,
+}));
 vi.mock("../task/TaskCover", () => ({ TaskCover: () => null }));
 vi.mock("expo-crypto", () => ({
   CryptoDigestAlgorithm: { SHA256: "SHA-256" },

@@ -225,7 +225,7 @@ describe("local review choices", () => {
     });
     expect(h.store.state.folded.dayEntries.size).toBe(1);
     await h.store.executeLocalCommands([
-      { type: "task.update", input: { taskId, status: "done" } },
+      { type: "task.update", input: { taskId, status: "done", actualMinutes: 15 } },
     ]);
     await expect(
       decideReview(h.store, h.store.state.folded.reviewItems.get(id)!, decision),

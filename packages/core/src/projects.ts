@@ -30,7 +30,7 @@ export function groupTasksByProject(
 
 /** Factual health indicators use a caller-supplied local calendar day. */
 export function projectHealth(project: Project, tasks: readonly Task[], today: string) {
-  const members = tasks.filter((task) => task.projectId === project.id && task.deletedAt === null);
+  const members = tasks.filter((task) => task.projectId === project.id && task.deletedAt === null && task.status !== "cancelled");
   const open = sortTasksByPosition(members.filter(isOpenTask));
   const completed = members.filter((task) => task.status === "done").length;
   const overdue = open.filter((task) => task.dueDate !== null && task.dueDate < today);

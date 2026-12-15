@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("local storage welcome and account settings remain available", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
-  await page.goto("/");
+  await page.goto("/chat");
   const welcome = page.getByRole("heading", { name: "Your tasks live on this device" });
   await expect(welcome).toBeInViewport();
   await expect(page.getByText(/Yatma saves your tasks as Markdown/)).toBeVisible();

@@ -105,14 +105,12 @@ export function TasksScreen(props: {
       setBusy(false);
     }
   }
-  async function toggleTodaySchedule(taskId: TaskId) {
+  async function schedule(taskId: TaskId, date: string | null) {
     if (scheduling) return;
     setScheduling(taskId);
     setError(null);
     try {
-      if (folded.tasks.get(taskId)?.scheduledDate === player.date)
-        await player.daily.scheduleTask(taskId, null, player.date, player.timezone);
-      else await player.daily.scheduleTask(taskId, player.date, player.date, player.timezone);
+      await player.daily.scheduleTask(taskId, date, player.date, player.timezone);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not update scheduling.");
     } finally {
@@ -178,7 +176,7 @@ export function TasksScreen(props: {
             scheduling={scheduling !== null}
             onToggleSelect={() => toggle(task.id)}
             onOpen={() => navigation.openTask(task.id)}
-            onToggleToday={() => void toggleTodaySchedule(task.id)}
+            onSchedule={(date) => void schedule(task.id, date)}
           />
         )}
         ListEmptyComponent={<EmptyState message="No tasks match this view." />}

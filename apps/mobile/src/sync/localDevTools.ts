@@ -33,7 +33,7 @@ export const LOCAL_DEV_MODEL_TOOLS = [
       parameters: {
         type: "object",
         properties: {
-          status: { type: "string", enum: ["todo", "in_progress", "done"] },
+          status: { type: "string", enum: ["todo", "in_progress", "done", "cancelled"] },
           includeRecentDone: { type: "boolean" },
         },
       },
@@ -64,7 +64,7 @@ export const LOCAL_DEV_MODEL_TOOLS = [
                 taskId: { type: "string" },
                 title: { type: "string" },
                 notes: { type: "string" },
-                status: { type: "string", enum: ["todo", "in_progress", "done"] },
+                status: { type: "string", enum: ["todo", "in_progress", "done", "cancelled"] },
                 scheduledDate: { type: "string", description: "YYYY-MM-DD. Empty clears the date." },
                 estimateMinutes: { type: "integer" },
                 projectId: { type: "string" },
@@ -178,6 +178,7 @@ function taskLine(task: Task) {
     projectId: task.projectId,
     scheduledDate: task.scheduledDate ?? null,
     estimateMinutes: task.estimateMinutes ?? null,
+    actualMinutes: task.actualMinutes ?? null,
   };
 }
 
@@ -187,7 +188,7 @@ export function listLocalTasks(
   input: { readonly status?: string; readonly includeRecentDone?: boolean },
 ) {
   let tasks = [...workspace.tasks.values()].filter((task) => task.deletedAt === null);
-  if (input.status === "todo" || input.status === "in_progress" || input.status === "done") {
+  if (isStatus(input.status)) {
     tasks = tasks.filter((task) => task.status === input.status);
   } else if (!input.includeRecentDone) {
     tasks = tasks.filter(isOpenTask);
@@ -197,7 +198,7 @@ export function listLocalTasks(
 }
 
 function isStatus(value: string | undefined): value is TaskStatus {
-  return value === "todo" || value === "in_progress" || value === "done";
+  return value === "todo" || value === "in_progress" || value === "done" || value === "cancelled";
 }
 
 function calendarDate(value: string | undefined): string | null | undefined {
@@ -257,7 +258,7 @@ export function planLocalTaskChanges(
     const status =
       op.op === "start_task" ? "in_progress" : op.op === "complete_task" ? "done" : op.status;
     if (op.op === "update_task" && status !== undefined && !isStatus(status)) {
-      return { error: "status must be todo, in_progress, or done" };
+      return { error: "status must be todo, in_progress, done, or cancelled" };
     }
     const scheduledDate = calendarDate(op.scheduledDate);
     if (op.scheduledDate !== undefined && scheduledDate === undefined) {

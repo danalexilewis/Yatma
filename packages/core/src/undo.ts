@@ -20,6 +20,7 @@ import type {
   Day,
   DayEntry,
   DayEntryUpdatedFields,
+  SuggestionOrder,
   WorkInterval,
   StackTemplate,
   StackPreferences,
@@ -49,6 +50,13 @@ export type UndoSkip = {
 };
 
 export type UndoRevert =
+  | {
+      readonly type: "day.updated";
+      readonly dayId: string;
+      readonly date: string;
+      readonly timezone: string;
+      readonly set: { readonly suggestionOrder: SuggestionOrder };
+    }
   | { readonly type: "review.updated"; readonly itemId: string; readonly set: ReviewUpdatedFields }
   | { readonly type: "stackTemplate.saved"; readonly template: StackTemplate }
   | {
@@ -165,6 +173,9 @@ export function latestWritesFromEvents(events: readonly Event[]): LatestWrites {
       case "workInterval.updated":
         write("workInterval", event.intervalId, Object.keys(event.set), event.id);
         break;
+      case "day.updated":
+        write("day", event.dayId, Object.keys(event.set), event.id);
+        break;
       case "dayEntry.created":
         write("dayEntry", event.entry.id, Object.keys(event.entry), event.id);
         break;
@@ -185,6 +196,8 @@ export function latestWritesFromEvents(events: readonly Event[]): LatestWrites {
             "notes",
             "todos",
             "estimateMinutes",
+            "actualMinutes",
+            "replyFollowUp",
             "place",
             "mentalMode",
             "priority",
@@ -264,7 +277,7 @@ function valuesEqual(a: unknown, b: unknown): boolean {
 
 function readTaskField(task: Task, field: keyof TaskUpdatedFields): unknown {
   if (field === "deleted") return task.deletedAt !== null;
-  if (field === "priority" || field === "scheduledDate") return task[field] ?? null;
+  if (field === "priority" || field === "scheduledDate" || field === "actualMinutes" || field === "replyFollowUp") return task[field] ?? null;
   if (field === "todos") return task.todos ?? [];
   if (field === "tags") return task.tags ?? [];
   if (field === "estimateMinutes" || field === "place" || field === "mentalMode" || field === "imageUrl")
@@ -331,6 +344,20 @@ function planTaskUpdateUndo(
       continue;
     }
     set[key] = prevValue;
+  }
+  // Scheduling and waiting clear one another. Never implicitly erase a later choice.
+  if (set.replyFollowUp && task.scheduledDate && set.scheduledDate === undefined) {
+    delete set.replyFollowUp;
+    skipped.push({ entityId: event.taskId, field: "replyFollowUp", reason: "changed_since" });
+  }
+  if (set.scheduledDate && task.replyFollowUp && set.replyFollowUp === undefined) {
+    delete set.scheduledDate;
+    skipped.push({ entityId: event.taskId, field: "scheduledDate", reason: "changed_since" });
+  }
+  // Reopening clears the report, so a newer correction also protects the completion.
+  if (set.status && set.status !== "done" && task.actualMinutes != null && set.actualMinutes === undefined) {
+    delete set.status;
+    skipped.push({ entityId: event.taskId, field: "status", reason: "changed_since" });
   }
   if (Object.keys(set).length === 0) return null;
   return { type: "task.updated", taskId: event.taskId, set: set as TaskUpdatedFields };
@@ -742,7 +769,7 @@ function planDailyUndo(
   const updates = new Map<
     string,
     {
-      kind: "entry" | "preferences";
+      kind: "day" | "entry" | "preferences";
       id: string;
       prev: Record<string, unknown>;
       set: Record<string, unknown>;
@@ -751,19 +778,26 @@ function planDailyUndo(
   >();
   const eventIds = new Set(events.map((event) => event.id));
   for (const event of events) {
-    if (event.type === "dayEntry.created") created.add(event.entry.id);
-    if (event.type !== "dayEntry.updated" && event.type !== "stackPreferences.updated") continue;
-    const kind = event.type === "dayEntry.updated" ? "entry" : "preferences";
-    const id = event.type === "dayEntry.updated" ? event.entryId : "default";
+    // An entry assembled from a task's schedule can predate the first visit to Today.
+    // Reverting the schedule handles membership. Undo its position and allocation normally.
+    if (event.type === "dayEntry.created" && event.entry.origin !== "schedule")
+      created.add(event.entry.id);
+    if (event.type !== "dayEntry.updated" && event.type !== "stackPreferences.updated" &&
+        event.type !== "day.updated") continue;
+    const kind = event.type === "day.updated" ? "day" :
+      event.type === "dayEntry.updated" ? "entry" : "preferences";
+    const id = event.type === "day.updated" ? event.dayId :
+      event.type === "dayEntry.updated" ? event.entryId : "default";
     const key = `${kind}:${id}`;
     const aggregate: {
-      kind: "entry" | "preferences";
+      kind: "day" | "entry" | "preferences";
       id: string;
       prev: Record<string, unknown>;
       set: Record<string, unknown>;
       ids: Map<string, EventId>;
     } = updates.get(key) ?? { kind, id, prev: {}, set: {}, ids: new Map() };
     for (const [field, value] of Object.entries(event.set)) {
+      if (kind === "day" && field !== "suggestionOrder") continue;
       if (!(field in aggregate.prev) && event.prev && field in event.prev)
         aggregate.prev[field] = Reflect.get(event.prev, field);
       aggregate.set[field] = value;
@@ -787,11 +821,11 @@ function planDailyUndo(
   }
   for (const aggregate of updates.values()) {
     if (aggregate.kind === "entry" && created.has(aggregate.id)) continue;
-    const entity =
-      aggregate.kind === "entry"
-        ? current.dayEntries?.get(aggregate.id)
-        : current.stackPreferences?.get("default");
-    const key =
+    const day = aggregate.kind === "day" ? current.days?.get(aggregate.id) : undefined;
+    const entity = aggregate.kind === "day" ? day : aggregate.kind === "entry"
+      ? current.dayEntries?.get(aggregate.id)
+      : current.stackPreferences?.get("default");
+    const key = aggregate.kind === "day" ? `day:${aggregate.id}` :
       aggregate.kind === "entry" ? `dayEntry:${aggregate.id}` : "stackPreferences:default";
     const set: Record<string, unknown> = {};
     for (const [field, value] of Object.entries(aggregate.set)) {
@@ -800,6 +834,8 @@ function planDailyUndo(
         continue;
       }
       if (
+        (field === "status" && value === "done" && "taskId" in entity &&
+          skipped.some((skip) => skip.entityId === entity.taskId && skip.field === "status")) ||
         (latestWrites && latestWrites.get(key)?.get(field) !== aggregate.ids.get(field)) ||
         !valuesEqual(Reflect.get(entity, field), value)
       ) {
@@ -813,7 +849,15 @@ function planDailyUndo(
       set[field] = aggregate.prev[field];
     }
     if (!Object.keys(set).length) continue;
-    if (aggregate.kind === "entry")
+    if (day)
+      result.push({
+        type: "day.updated",
+        dayId: day.id,
+        date: day.date,
+        timezone: day.timezone,
+        set: { suggestionOrder: set.suggestionOrder as SuggestionOrder },
+      });
+    else if (aggregate.kind === "entry")
       result.push({
         type: "dayEntry.updated",
         entryId: aggregate.id,

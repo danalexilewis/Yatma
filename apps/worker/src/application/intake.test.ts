@@ -7,6 +7,7 @@ import {
   needsReview,
   reviewItemId,
   selectTaskUpdates,
+  selectMorningSuggestions,
 } from "@yatma/core";
 import * as Effect from "effect/Effect";
 
@@ -91,6 +92,35 @@ const setup = Effect.fn("IntakeTest.setup")(function* (agent = false) {
   });
   return mutations;
 });
+
+it.effect("only newer replies on a confirmed thread interrupt a two-week wait", () =>
+  Effect.gen(function* () {
+    const mutations = yield* setup();
+    yield* mutations.executeBatch({
+      actor,
+      commands: [
+        {
+          type: "task.update",
+          input: { taskId, replyFollowUp: { since: 1001, followUpOn: "2026-12-28" } },
+        },
+      ],
+    });
+    yield* receiveGmailMessage(reply, mutations, enabled);
+    expect(selectMorningSuggestions(yield* EventStore.loadFolded, "2026-12-15")).toEqual([]);
+    yield* receiveGmailMessage({ ...reply, id: "later", internalDate: "1002" }, mutations, enabled);
+    yield* receiveGmailMessage(
+      { ...reply, id: "latest", internalDate: "1003" },
+      mutations,
+      enabled,
+    );
+    const state = yield* EventStore.loadFolded;
+    const suggestions = selectMorningSuggestions(state, "2026-12-15");
+    expect(suggestions).toHaveLength(1);
+    expect(suggestions[0]).toMatchObject({ id: taskId, signal: "reply", messages: 2 });
+    expect(state.tasks.size).toBe(1);
+    expect(state.dayEntries.size).toBe(0);
+  }).pipe(Effect.provide(NodeSqlite.layer({ filename: ":memory:" }))),
+);
 
 it.effect("links a later message once and syncs the update without a generic receipt", () =>
   Effect.gen(function* () {

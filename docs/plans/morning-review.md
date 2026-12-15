@@ -74,6 +74,55 @@ No blocking product decision is needed to start. This plan assumes 08:00 local t
 
 ## Implementation evidence
 
+### Reordering the day
+
+Home supports dragging either list by the card handle. An empty Today has a
+highlighted drop area. A side drop opens a date choice, with the side saved
+in the local morning settings. A tap or keyboard activation opens the move
+menu. [Chromium tests](../../e2e/web/review-drag.spec.ts) cover mouse and touch
+movement, an empty destination, scrolling, cancellation, custom dates, both
+edges, Undo and persisted order. The same tests check that the plus and minus
+stay aligned, all three queue choices work, and cancelling with a reason
+records it in task history. The [writer tests](../../apps/mobile/src/application/mutations.test.ts)
+cover a first reorder before opening Today, returned tasks, protection of
+running work, timer switching, next position during playback and promotion
+of a new reply.
+
+The isolated PR build passed 639 unit tests and all four package type checks.
+Native gesture acceptance remains open.
+
+### Suggestions, follow-ups, time reporting and row controls
+
+Home now has one **Suggested for today** list. The [selector](../../packages/core/src/morningSuggestions.ts)
+groups replies by task, then offers due follow-ups, unfinished work from the
+past seven local dates, captures and saved priorities. Replies and due
+follow-ups remain visible outside review. The [product guide](../product.md#home-and-morning-review)
+describes the one- and two-week waiting choices, daily budget, completion
+training and row controls.
+
+The [two-day journey](../../e2e/web/morning-review.spec.ts) exercises an inbox
+capture, four carryover decisions, saved rank order, explicit actual minutes,
+an overfull plan and a balanced plan after reload. The phone-width timer case
+checks that the report still needs a person to enter a value. The
+[writer tests](../../apps/mobile/src/application/mutations.test.ts) exercise
+tasks 100 and 101 in one batch, cancellation, concurrent edits and Undo.
+The [Worker tool tests](../../apps/worker/src/agent/tools.test.ts) use local
+SQLite.
+
+The [morning journeys](../../e2e/web/morning-review.spec.ts) cover the reminder
+date, restarting the wait, recording a reply offline and clearing the reminder.
+The [overnight journey](../../e2e/web/conversation.spec.ts) uses two simulated
+replies to a user-linked message. The [Worker intake tests](../../apps/worker/src/application/intake.test.ts)
+exercise the actual thread matcher with local data. The [row tests](../../e2e/web/row-actions.spec.ts)
+check hover alignment, keyboard focus and both swipe directions in Chromium.
+The [navigation checks](../../e2e/web/workspace-navigation.spec.ts) cover five
+equal-width tabs at 320, 390, 430 and 744 pixels. Local verification passed
+with 636 tests and 29 targeted Chromium journeys. Both iOS and Android bundles
+exported successfully. Deployed sync, real provider and native device
+acceptance remain open.
+
+### First delivery
+
 | Task | State | Evidence |
 | --- | --- | --- |
 | T1 | Route and storage audit verified locally. Connected audio pending. | The implementation keeps voice interpretation on the device. The [interpreter](../../apps/mobile/src/features/home/reviewSpeech.ts) resolves a bounded set of spoken or typed actions against visible task names and has no access to a mutation service. This delivers the review example and the explicit preview without a second model call, new JSON contract, or credentials for interpretation. Phrases outside the supported operations need an edit or the row controls. Dictation still needs the configured Worker and provider. |

@@ -21,8 +21,8 @@ import { StackTimezone } from "./stackSchemas.ts";
 export const Seq = Schema.Number.check(Schema.isInt()).check(Schema.isGreaterThanOrEqualTo(0));
 export type Seq = typeof Seq.Type;
 
-/** Reader capability for skills and task covers; independent of event envelope v. */
-export const SYNC_EVENT_SCHEMA_VERSION = 7;
+/** Reader capability for contact changes, including project notes and expectations. */
+export const SYNC_EVENT_SCHEMA_VERSION = 9;
 export const SyncReaderVersion = Schema.optional(
   Schema.Number.check(Schema.isInt()).check(Schema.isGreaterThanOrEqualTo(1)),
 );

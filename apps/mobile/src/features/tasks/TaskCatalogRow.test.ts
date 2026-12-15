@@ -7,6 +7,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { TaskCatalogRow } from "./TaskCatalogRow";
 
 const setStatus = vi.hoisted(() => vi.fn());
+vi.mock("react-native-gesture-handler/ReanimatedSwipeable", () => ({
+  default: ({ children }: { children: React.ReactNode }) => children,
+}));
 vi.mock("../../state/atoms", () => ({ useFoldedState: () => ({ projects: new Map() }) }));
 vi.mock("../task/TaskCover", () => ({ TaskCover: () => null }));
 vi.mock("expo-crypto", () => ({
@@ -45,7 +48,7 @@ const task: Task = {
 };
 const onToggleSelect = vi.fn();
 const onOpen = vi.fn();
-const onToggleToday = vi.fn();
+const onSchedule = vi.fn();
 let container: HTMLDivElement;
 let root: Root;
 
@@ -91,7 +94,7 @@ describe("task catalog rows", () => {
           scheduling: false,
           onToggleSelect,
           onOpen,
-          onToggleToday,
+          onSchedule,
         }),
       ),
     );

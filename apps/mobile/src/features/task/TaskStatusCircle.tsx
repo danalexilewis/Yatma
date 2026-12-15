@@ -14,7 +14,8 @@ export function TaskStatusCircle(props: {
   const interaction = useTaskInteraction(props.taskId);
   const task = interaction.task;
   const disabled = interaction.pending || interaction.availability !== "available";
-  const completed = task?.status === "done";
+  const cancelled = task?.status === "cancelled";
+  const completed = task?.status === "done" || cancelled;
   const label = task?.title ?? props.fallbackLabel;
   async function changeStatus() {
     try {
@@ -48,7 +49,13 @@ export function TaskStatusCircle(props: {
           },
         ]}
       >
-        {completed ? <Ionicons name="checkmark" size={14} color={theme.colors.onPine} /> : null}
+        {completed ? (
+          <Ionicons
+            name={cancelled ? "close" : "checkmark"}
+            size={14}
+            color={theme.colors.onPine}
+          />
+        ) : null}
       </View>
     </Pressable>
   );
