@@ -1,3 +1,5 @@
+import { radius, stroke } from "./geometry";
+
 const controlSelector =
   'button, a[href], [role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="tab"], [role="slider"], [tabindex="0"]';
 
@@ -70,8 +72,8 @@ export function installHoverTooltips(document: Document): () => void {
         pointerEvents: "none",
         background: "#14221E",
         color: "#FFFFFF",
-        border: "1px solid #5C6B66",
-        borderRadius: "6px",
+        border: `${stroke.outline}px solid #5C6B66`,
+        borderRadius: `${radius.tile}px`,
         padding: "6px 9px",
         font: "12px/18px system-ui, sans-serif",
         maxWidth: "min(260px, calc(100vw - 36px))",

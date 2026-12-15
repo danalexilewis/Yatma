@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useTheme } from "../../src/theme/theme";
 import { Screen, ScreenHeader } from "../../src/ui";
+import { radius, stroke } from "../../src/ui/geometry";
 
 const destinations = [
   { label: "Projects", icon: "folder-outline", href: "/projects" },
@@ -16,14 +17,14 @@ export default function MoreScreen() {
   const theme = useTheme();
   const router = useRouter();
   return (
-    <Screen style={{ backgroundColor: theme.colors.chrome }}>
+    <Screen>
       <ScreenHeader title="More" subtitle="Projects, routines, and settings" />
       <View
         style={[
           styles.group,
           {
             marginHorizontal: theme.space.screenX,
-            backgroundColor: theme.colors.surface,
+            backgroundColor: theme.colors.chrome,
           },
         ]}
       >
@@ -39,18 +40,20 @@ export default function MoreScreen() {
               minHeight: 56,
               gap: 14,
               paddingHorizontal: 14,
-              backgroundColor: pressed ? theme.colors.wash : theme.colors.surface,
-              borderTopWidth: index === 0 ? 0 : StyleSheet.hairlineWidth,
-              borderTopColor: theme.colors.line,
+              backgroundColor: pressed ? theme.colors.chromeHover : theme.colors.chrome,
+              borderTopWidth: index === 0 ? 0 : stroke.divider,
+              borderTopColor: theme.colors.chromeLine,
             })}
           >
-            <View style={[styles.icon, { backgroundColor: theme.colors.pineSoft }]}>
-              <Ionicons name={item.icon} size={18} color={theme.colors.pine} />
+            <View style={[styles.icon, { backgroundColor: theme.colors.chromeActive }]}>
+              <Ionicons name={item.icon} size={18} color={theme.colors.chromeInk} />
             </View>
-            <Text style={{ flex: 1, color: theme.colors.ink, fontSize: 16, fontWeight: "500" }}>
+            <Text
+              style={{ flex: 1, color: theme.colors.chromeInk, fontSize: 16, fontWeight: "500" }}
+            >
               {item.label}
             </Text>
-            <Ionicons name="chevron-forward" size={16} color={theme.colors.muted} />
+            <Ionicons name="chevron-forward" size={16} color={theme.colors.chromeMuted} />
           </Pressable>
         ))}
       </View>
@@ -60,13 +63,13 @@ export default function MoreScreen() {
 
 const styles = StyleSheet.create({
   group: {
-    borderRadius: 18,
+    borderRadius: radius.card,
     overflow: "hidden",
   },
   icon: {
     width: 32,
     height: 32,
-    borderRadius: 10,
+    borderRadius: radius.tile,
     alignItems: "center",
     justifyContent: "center",
   },

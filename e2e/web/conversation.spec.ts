@@ -333,11 +333,11 @@ test("five-task matrix after cancellation keeps its drag aligned through scrolli
 }, info) => {
   await page.setViewportSize({ width: 800, height: 1080 });
   await page.goto("/tasks");
+  await page.getByRole("button", { name: "Add task", exact: true }).click();
   for (const title of [
     "Check the budget",
     "Book the meeting room for the longer planning session with the design team",
   ]) {
-    await page.getByRole("button", { name: /Add task$/ }).click();
     await page.getByLabel("New task title").fill(title);
     await page.getByLabel("Create task", { exact: true }).click();
     await expect(page.getByLabel("Open task: " + title)).toBeVisible();

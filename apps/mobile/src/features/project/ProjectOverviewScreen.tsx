@@ -10,6 +10,7 @@ import { selectProject } from "../../state/selectors";
 import { useTheme } from "../../theme/theme";
 import { DateEditor, IconButton, Row, Screen } from "../../ui";
 import type { ProjectTaskFilter } from "./ProjectTaskList";
+import { radius, stroke } from "../../ui/geometry";
 
 const PROJECT_COLORS = ["#1F6B4A", "#2A5DB0", "#A16207", "#9854A0", "#C2413A", "#5C6B66"];
 
@@ -22,6 +23,7 @@ export function ProjectOverviewScreen() {
   const project = id ? selectProject(store.state.folded, id) : undefined;
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState("");
+  const [prefix, setPrefix] = useState("");
   const [description, setDescription] = useState("");
   const [color, setColor] = useState<string | null>(null);
   const [imageUrl, setImageUrl] = useState("");
@@ -46,13 +48,20 @@ export function ProjectOverviewScreen() {
   );
   const attention = health.overdue.length > 0 || health.pastTarget;
   const bookmarks = current.bookmarks ?? [];
+  const prefixError = !/^[A-Z]{3}$/.test(prefix)
+    ? "Use three letters from A to Z."
+    : prefix === "TSK" || [...store.state.folded.projects.values()].some(
+        (other) => other.id !== current.id && other.taskPrefix === prefix,
+      )
+      ? "This prefix is already in use. Choose another."
+      : null;
 
   function tasks(filter: ProjectTaskFilter) {
     router.push({ pathname: "/project/[id]/tasks", params: { id: current.id, filter } });
   }
 
   async function saveProperties() {
-    if (saving || !title.trim()) return;
+    if (saving || !title.trim() || prefixError) return;
     const nextImage = imageUrl.trim();
     if (nextImage && !/^https:\/\/[^\s/]+(?:\/\S*)?$/.test(nextImage)) {
       setError("Use an https image URL, or leave this blank.");
@@ -67,6 +76,7 @@ export function ProjectOverviewScreen() {
           input: {
             projectId: current.id,
             title: title.trim(),
+            taskPrefix: prefix,
             description: description.trim(),
             color,
             imageUrl: nextImage === "" ? null : nextImage,
@@ -182,7 +192,7 @@ export function ProjectOverviewScreen() {
                 height: 5,
                 width: `${Math.round(health.progress * 100)}%`,
                 backgroundColor: theme.colors.pine,
-                borderRadius: 3,
+                borderRadius: radius.round,
               }}
             />
           </View>
@@ -246,6 +256,7 @@ export function ProjectOverviewScreen() {
             onPress={() => {
               if (!editing) {
                 setTitle(current.title);
+                setPrefix(current.taskPrefix ?? "");
                 setDescription(current.description ?? "");
                 setColor(current.color);
                 setImageUrl(current.imageUrl ?? "");
@@ -270,6 +281,24 @@ export function ProjectOverviewScreen() {
                 },
               ]}
             />
+            <Text style={{ color: theme.colors.ink, fontWeight: "600" }}>Task ID prefix</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+              <TextInput
+                accessibilityLabel="Task ID prefix"
+                value={prefix}
+                onChangeText={(value) => setPrefix(value.toUpperCase())}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                maxLength={3}
+                style={[
+                  styles.input,
+                  { width: 86, color: theme.colors.ink, borderColor: theme.colors.line },
+                ]}
+              />
+              <Text style={{ flex: 1, color: prefixError ? theme.colors.danger : theme.colors.muted }}>
+                {prefixError ?? `Example: ${prefix}-001. Applies to existing and new tasks.`}
+              </Text>
+            </View>
             <TextInput
               accessibilityLabel="Project purpose"
               value={description}
@@ -329,7 +358,7 @@ export function ProjectOverviewScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Save project properties"
-              disabled={saving || !title.trim()}
+              disabled={saving || !title.trim() || !!prefixError}
               onPress={() => void saveProperties()}
               style={[styles.primary, { backgroundColor: theme.colors.pine }]}
             >
@@ -350,6 +379,11 @@ export function ProjectOverviewScreen() {
               "Describe the outcome, constraints, or details that will help you plan this project."}
           </Text>
         )}
+        {!editing ? (
+          <Text style={{ color: theme.colors.muted, fontSize: 14 }}>
+            Task ID prefix · {current.taskPrefix}
+          </Text>
+        ) : null}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Manage project target date"
@@ -528,8 +562,8 @@ export function ProjectOverviewScreen() {
 
 const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 48, maxWidth: 760, width: "100%", alignSelf: "center" },
-  health: { padding: 18, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth },
-  progressTrack: { height: 5, borderRadius: 3, marginTop: 18, overflow: "hidden" },
+  health: { padding: 18, borderRadius: radius.card, borderWidth: stroke.outline },
+  progressTrack: { height: 5, borderRadius: radius.round, marginTop: 18, overflow: "hidden" },
   metrics: { flexDirection: "row", marginTop: 16 },
   metric: { flex: 1, paddingVertical: 8, minHeight: 60 },
   review: {
@@ -546,20 +580,20 @@ const styles = StyleSheet.create({
     marginTop: 24,
   },
   sectionTitle: { fontSize: 19, fontWeight: "700" },
-  input: { borderWidth: 1, borderRadius: 10, minHeight: 44, padding: 12, fontSize: 15 },
+  input: { borderWidth: stroke.outline, borderRadius: radius.control, minHeight: 44, padding: 12, fontSize: 15 },
   colors: { flexDirection: "row", gap: 4 },
   colorTarget: {
     width: 44,
     height: 44,
-    borderWidth: 2,
-    borderRadius: 22,
+    borderWidth: stroke.selected,
+    borderRadius: radius.round,
     alignItems: "center",
     justifyContent: "center",
   },
-  color: { width: 26, height: 26, borderRadius: 13 },
+  color: { width: 26, height: 26, borderRadius: radius.round },
   primary: {
     minHeight: 44,
-    borderRadius: 12,
+    borderRadius: radius.control,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 14,

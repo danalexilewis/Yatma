@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { useTheme } from "../theme/theme";
+import { radius, stroke } from "./geometry";
 
 type RowProps = {
   readonly title: string;
@@ -30,7 +31,7 @@ export function Row(props: RowProps) {
           paddingVertical: theme.space.rowY,
           backgroundColor: pressed && props.onPress ? theme.colors.wash : "transparent",
           borderBottomColor: theme.colors.line,
-          borderBottomWidth: props.last ? 0 : StyleSheet.hairlineWidth,
+          borderBottomWidth: props.last ? 0 : stroke.divider,
         },
         props.style,
       ]}
@@ -76,7 +77,7 @@ const styles = StyleSheet.create({
   tick: {
     width: 3,
     alignSelf: "stretch",
-    borderRadius: 2,
+    borderRadius: radius.round,
     marginRight: 12,
   },
   leading: {

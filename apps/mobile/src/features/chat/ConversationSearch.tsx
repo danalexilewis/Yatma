@@ -4,6 +4,7 @@ import { searchConversation, type ConversationMessageHit } from './searchConvers
 import { useTaskNavigation } from '../task/useTaskNavigation';
 import { useAppStore } from '../../state/atoms';
 import { useTheme } from '../../theme/theme';
+import { radius, stroke } from "../../ui/geometry";
 
 /** Local /search results. A message opens that point in the transcript; a task opens the task. */
 export function ConversationSearch(props: {
@@ -122,8 +123,8 @@ function formatWhen(at: string) {
 const styles = StyleSheet.create({
 	column: { width: '100%', maxWidth: 760, alignSelf: 'center' },
 	panel: {
-		borderWidth: StyleSheet.hairlineWidth,
-		borderRadius: 14,
+		borderWidth: stroke.outline,
+		borderRadius: radius.overlay,
 		marginHorizontal: 16,
 		marginBottom: 8,
 		overflow: 'hidden'

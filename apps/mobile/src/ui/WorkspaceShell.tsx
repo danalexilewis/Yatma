@@ -32,6 +32,7 @@ import { WorkspaceFocus, focusWorkspace } from "./WorkspaceFocus";
 import { workspaceLayout } from "./workspaceLayout";
 import { destinations, WorkspaceNavigation } from "./WorkspaceNavigation";
 import { useReducedMotion } from "./useReducedMotion";
+import { radius, stroke } from "./geometry";
 
 type MenuItem = {
   readonly title: string;
@@ -87,7 +88,7 @@ export function WorkspaceShell(props: { readonly children: ReactNode }) {
           .filter((task) => task.deletedAt === null)
           .map((task) => ({
             title: task.title,
-            subtitle: task.status === "done" ? "Completed task" : "Task",
+            subtitle: [task.taskCode, task.status === "done" ? "Completed task" : "Task"].filter(Boolean).join(" · "),
             href: `/task/${task.id}` as Href,
             taskId: task.id,
           }))
@@ -239,9 +240,9 @@ export function WorkspaceShell(props: { readonly children: ReactNode }) {
                 maxWidth: 580,
                 maxHeight: Math.min(680, height * 0.7),
                 backgroundColor: theme.colors.surface,
-                borderRadius: 20,
+                borderRadius: radius.overlay,
                 overflow: "hidden",
-                borderWidth: StyleSheet.hairlineWidth,
+                borderWidth: stroke.outline,
                 borderColor: theme.colors.line,
                 boxShadow: "0 24px 80px rgba(17, 18, 22, 0.18)",
               }}
@@ -252,7 +253,7 @@ export function WorkspaceShell(props: { readonly children: ReactNode }) {
                   gap: 12,
                   flexDirection: "row",
                   alignItems: "center",
-                  borderBottomWidth: 1,
+                  borderBottomWidth: stroke.divider,
                   borderBottomColor: theme.colors.line,
                 }}
               >
@@ -309,7 +310,7 @@ export function WorkspaceShell(props: { readonly children: ReactNode }) {
                         minHeight: 62,
                         paddingHorizontal: 16,
                         paddingRight: 48,
-                        borderRadius: 12,
+                        borderRadius: radius.control,
                         paddingVertical: 10,
                         backgroundColor:
                           currentHighlight === index ? theme.colors.pineSoft : "transparent",
@@ -347,7 +348,7 @@ export function WorkspaceShell(props: { readonly children: ReactNode }) {
                     color: theme.colors.muted,
                     fontSize: 11,
                     padding: 14,
-                    borderTopWidth: 1,
+                    borderTopWidth: stroke.divider,
                     borderTopColor: theme.colors.line,
                   }}
                 >

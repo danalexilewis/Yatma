@@ -408,7 +408,7 @@ B1 · [theme and skill changes survive reload](../e2e/web/local.spec.ts)
 
 Persist theme and accent · [AppearanceSettings.tsx](../apps/mobile/src/features/settings/AppearanceSettings.tsx) · [Guide](product.md#settings-and-accounts)
 
-F1 · [round-trips a theme preference and drops unknown values](../apps/mobile/src/theme/theme.test.ts)
+F1 · [round-trips separately chosen preferences, including neutral](../apps/mobile/src/theme/theme.test.ts)
 
 B1 · [theme and skill changes survive reload](../e2e/web/local.spec.ts)
 

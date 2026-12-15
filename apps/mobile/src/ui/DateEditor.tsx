@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { IconButton } from "./IconButton";
 import { useTheme } from "../theme/theme";
+import { radius, stroke } from "./geometry";
 
 /** Calendar-only date editing with explicit save, quick choices, and visible persistence failures. */
 export function DateEditor(props: {
@@ -122,12 +123,12 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     minHeight: 44,
-    borderWidth: 1,
-    borderRadius: 10,
+    borderWidth: stroke.outline,
+    borderRadius: radius.control,
     paddingHorizontal: 12,
     fontSize: 15,
   },
   save: { minHeight: 44, minWidth: 52, alignItems: "center", justifyContent: "center" },
   quick: { flexDirection: "row", gap: 6, flexWrap: "wrap" },
-  choice: { minHeight: 44, paddingHorizontal: 12, justifyContent: "center", borderRadius: 8 },
+  choice: { minHeight: 44, paddingHorizontal: 12, justifyContent: "center", borderRadius: radius.control },
 });

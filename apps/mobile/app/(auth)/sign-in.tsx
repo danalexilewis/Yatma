@@ -6,6 +6,7 @@ import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-nativ
 
 import { useTheme } from "../../src/theme/theme";
 import { Screen } from "../../src/ui";
+import { radius, stroke } from "../../src/ui/geometry";
 
 function isClerkConfigured(): boolean {
   return Boolean(process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim());
@@ -198,7 +199,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   primary: {
-    borderRadius: 999,
+    borderRadius: radius.control,
     paddingVertical: 14,
     paddingHorizontal: 16,
     minHeight: 48,
@@ -206,8 +207,8 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   input: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 16,
+    borderWidth: stroke.outline,
+    borderRadius: radius.control,
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 16,

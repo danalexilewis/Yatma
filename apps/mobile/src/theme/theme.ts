@@ -2,13 +2,18 @@ import { useContext } from "react";
 import { useColorScheme } from "react-native";
 
 import { accentById, type AccentId } from "./accents";
-import { defaultAppearance } from "./appearance";
+import { defaultAppearance, type SurfacePreference } from "./appearance";
 import { ThemeContext, type ThemeController } from "./themeContext";
 
 /** Named palette for one appearance. `pine` is the active theme colour. */
 export type ThemeColors = {
   readonly canvas: string;
   readonly chrome: string;
+  readonly chromeInk: string;
+  readonly chromeMuted: string;
+  readonly chromeHover: string;
+  readonly chromeActive: string;
+  readonly chromeLine: string;
   readonly surface: string;
   readonly wash: string;
   readonly ink: string;
@@ -29,6 +34,7 @@ export type ThemeColors = {
 export type Theme = {
   readonly scheme: "light" | "dark";
   readonly accent: AccentId;
+  readonly surface: SurfacePreference;
   readonly colors: ThemeColors;
   readonly type: {
     readonly title: number;
@@ -44,7 +50,18 @@ export type Theme = {
   readonly touch: number;
 };
 
-type NeutralColors = Omit<ThemeColors, "pine" | "pineSoft" | "onPine" | "inbox">;
+type NeutralColors = Omit<
+  ThemeColors,
+  | "pine"
+  | "pineSoft"
+  | "onPine"
+  | "inbox"
+  | "chromeInk"
+  | "chromeMuted"
+  | "chromeHover"
+  | "chromeActive"
+  | "chromeLine"
+>;
 
 const lightNeutrals: NeutralColors = {
   canvas: "#FFFFFF",
@@ -52,13 +69,13 @@ const lightNeutrals: NeutralColors = {
   surface: "#FFFFFF",
   wash: "#F0F1F4",
   ink: "#17181C",
-  muted: "#6B7280",
+  muted: "#4A5260",
   line: "#E6E8EE",
-  danger: "#D14343",
-  do: "#D14343",
-  schedule: "#2F6FED",
-  delegate: "#B7791F",
-  eliminate: "#6B7280",
+  danger: "#A42F33",
+  do: "#A42F33",
+  schedule: "#2255A7",
+  delegate: "#80450D",
+  eliminate: "#4A5260",
   overlay: "rgba(17, 18, 22, 0.48)",
 };
 
@@ -68,13 +85,13 @@ const darkNeutrals: NeutralColors = {
   surface: "#1C1E22",
   wash: "#26282E",
   ink: "#F4F5F7",
-  muted: "#9AA1AB",
+  muted: "#BBC3D1",
   line: "#2C2F36",
-  danger: "#F07178",
-  do: "#F07178",
-  schedule: "#8EB0FF",
+  danger: "#FF9198",
+  do: "#FF9198",
+  schedule: "#9EC1FF",
   delegate: "#E7B008",
-  eliminate: "#9AA1AB",
+  eliminate: "#BBC3D1",
   overlay: "rgba(0, 0, 0, 0.62)",
 };
 
@@ -107,18 +124,57 @@ export function withAlpha(hex: string, alpha: number): string {
   return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
 }
 
-/** Build a full theme for light or dark and a chosen accent. */
-export function createTheme(scheme: "light" | "dark", accentId: AccentId = "pine"): Theme {
+function tintSurface(base: string, tint: string, amount: number): string {
+  const channels = [1, 3, 5].map((offset) => {
+    const from = Number.parseInt(base.slice(offset, offset + 2), 16);
+    const to = Number.parseInt(tint.slice(offset, offset + 2), 16);
+    return Math.round(from + (to - from) * amount)
+      .toString(16)
+      .padStart(2, "0");
+  });
+  return `#${channels.join("")}`;
+}
+
+/** Build the interface palette from independently chosen accent and surface preferences. */
+export function createTheme(
+  scheme: Theme["scheme"],
+  accentId: AccentId = defaultAppearance.accent,
+  surface: SurfacePreference = defaultAppearance.surface,
+): Theme {
   const accent = accentById(accentId);
-  const color = scheme === "dark" ? accent.dark : accent.light;
+  const dark = scheme === "dark";
+  const color = accent[scheme];
+  const base = dark ? darkNeutrals : lightNeutrals;
+  const palette =
+    surface === "neutral" ? null : accentById(surface === "match" ? accent.id : surface);
+  const tint = palette?.[scheme];
+  const chrome = palette
+    ? tintSurface(palette.light, dark ? "#353B43" : "#5C616B", 0.6)
+    : base.chrome;
+  const backgrounds = tint
+    ? {
+        ...base,
+        canvas: tintSurface(base.canvas, tint, dark ? 0.035 : 0.025),
+        surface: tintSurface(base.surface, tint, dark ? 0.045 : 0.01),
+        wash: tintSurface(base.wash, tint, dark ? 0.045 : 0.035),
+        line: tintSurface(base.line, tint, dark ? 0.07 : 0.055),
+      }
+    : base;
   return {
     scheme,
     accent: accent.id,
+    surface,
     colors: {
-      ...(scheme === "dark" ? darkNeutrals : lightNeutrals),
+      ...backgrounds,
+      chrome,
+      chromeInk: palette ? "#FFFFFF" : base.ink,
+      chromeMuted: palette ? tintSurface(chrome, "#FFFFFF", 0.9) : base.muted,
+      chromeHover: palette ? tintSurface(chrome, "#FFFFFF", 0.06) : base.wash,
+      chromeActive: palette ? tintSurface(chrome, "#FFFFFF", 0.12) : base.line,
+      chromeLine: palette ? tintSurface(chrome, "#FFFFFF", 0.24) : base.line,
       pine: color,
-      pineSoft: withAlpha(color, scheme === "dark" ? 0.2 : 0.12),
-      onPine: scheme === "dark" ? accent.onDark : accent.onLight,
+      pineSoft: withAlpha(color, dark ? 0.12 : 0.07),
+      onPine: dark ? accent.onDark : accent.onLight,
       inbox: color,
     },
     type,
@@ -138,7 +194,7 @@ export function useAppearance(): ThemeController {
   const controller = useContext(ThemeContext);
   if (controller) return controller;
   return {
-    theme: createTheme(system, "pine"),
+    theme: createTheme(system),
     preference: defaultAppearance,
     setPreference: async () => {},
   };

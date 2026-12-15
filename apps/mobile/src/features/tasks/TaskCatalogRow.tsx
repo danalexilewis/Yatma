@@ -1,11 +1,12 @@
+import { stroke } from "../../ui/geometry";
 import type { Task } from "@yatma/core";
-import { Ionicons } from "@expo/vector-icons";
+import type { ReactNode } from "react";
+import { SelectionMark } from "./SelectionMark";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { TaskCover } from "../task/TaskCover";
+import { TaskLinkButton, TaskLinkSkeleton } from "../task/TaskLinkButton";
 import { TaskMetadata } from "../task/TaskMetadata";
-import { TaskStatusCircle } from "../task/TaskStatusCircle";
-import { useFoldedState } from "../../state/atoms";
+import { TaskStatusCircle, TaskStatusSkeleton } from "../task/TaskStatusCircle";
 import { useTheme } from "../../theme/theme";
 import { IconButton } from "../../ui";
 
@@ -21,9 +22,7 @@ export function TaskCatalogRow(props: {
   readonly onToggleToday: () => void;
 }) {
   const theme = useTheme();
-  const folded = useFoldedState();
   const task = props.task;
-  const project = task.projectId ? folded.projects.get(task.projectId) : undefined;
   const done = task.status === "done";
   const line = taskStatusLine(task);
   const scheduledToday = task.scheduledDate === props.todayDate && !task.deletedAt && !done;
@@ -38,22 +37,11 @@ export function TaskCatalogRow(props: {
         onPress={props.onToggleSelect}
         style={styles.check}
       >
-        <View
-          style={[
-            styles.mark,
-            {
-              borderColor: props.selected ? theme.colors.pine : theme.colors.line,
-              backgroundColor: props.selected ? theme.colors.pine : "transparent",
-            },
-          ]}
-        >
-          {props.selected ? (
-            <Ionicons name="checkmark" size={12} color={theme.colors.onPine} />
-          ) : null}
-        </View>
+        <SelectionMark checked={props.selected} />
       </Pressable>
+      <View style={[styles.divider, { backgroundColor: theme.colors.line }]} />
       <TaskStatusCircle taskId={task.id} fallbackLabel={task.title} />
-      <TaskCover task={task} project={project} size={36} />
+      <TaskLinkButton task={task} />
       <Pressable
         accessibilityRole="link"
         accessibilityLabel={`Open task: ${task.title}`}
@@ -103,23 +91,32 @@ export function TaskCatalogRow(props: {
   );
 }
 
+/** Keep the editor in the same title column as the saved rows. */
+export function TaskDraftRow({ children }: { children: ReactNode }) {
+  const theme = useTheme();
+  return (
+    <View style={[styles.row, { borderColor: theme.colors.line }]}>
+      <View style={[styles.check, { opacity: 0.65 }]}>
+        <SelectionMark checked={false} />
+      </View>
+      <View style={[styles.divider, { backgroundColor: theme.colors.line }]} />
+      <TaskStatusSkeleton />
+      <TaskLinkSkeleton />
+      {children}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  divider: { width: 1, height: 24 },
   row: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 8,
+    borderBottomWidth: stroke.divider,
+    paddingRight: 8,
   },
-  check: { width: 36, minHeight: 44, alignItems: "center", justifyContent: "center" },
-  mark: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    borderWidth: 1.5,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  check: { width: 32, minHeight: 44, alignItems: "center", justifyContent: "center" },
 });
 
 function taskStatusLine(task: Task): string | null {

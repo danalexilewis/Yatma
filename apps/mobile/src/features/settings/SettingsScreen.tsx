@@ -23,6 +23,7 @@ import { useAppStore } from "../../state/atoms";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { ModelSettingsPanel } from "./ModelSettingsPanel";
 import { SkillsSettingsPanel } from "./SkillsSettingsPanel";
+import { radius } from "../../ui/geometry";
 
 function isClerkConfigured(): boolean {
   return Boolean(process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim());
@@ -160,7 +161,6 @@ function SettingsBody(props: {
     <Screen
       edges={[]}
       scroll
-      style={{ backgroundColor: theme.colors.chrome }}
       contentStyle={{ paddingHorizontal: theme.space.screenX, paddingTop: 8, paddingBottom: 40 }}
     >
       <Section title="Theme">
@@ -330,7 +330,7 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   section: {
-    borderRadius: 18,
+    borderRadius: radius.card,
     padding: 16,
   },
   switchRow: {

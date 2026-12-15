@@ -29,6 +29,7 @@ import {
 } from "../../state/selectors";
 import { useTheme } from "../../theme/theme";
 import { DateEditor, IconButton, Row, Screen } from "../../ui";
+import { radius, stroke } from "../../ui/geometry";
 
 const STATUSES: readonly TaskStatus[] = ["todo", "in_progress", "done"];
 
@@ -82,8 +83,8 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
     color: theme.colors.ink,
     backgroundColor: theme.colors.surface,
     borderColor: theme.colors.line,
-    borderWidth: 1,
-    borderRadius: 8,
+    borderWidth: stroke.outline,
+    borderRadius: radius.control,
     paddingHorizontal: 12,
     paddingVertical: 10,
     minHeight: 44,
@@ -240,7 +241,7 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
           accessibilityRole="header"
           style={{ flex: 1, color: theme.colors.ink, fontSize: 18, fontWeight: "600" }}
         >
-          Task
+          {currentTask.taskCode ?? "Task"}
         </Text>
         <IconButton
           name="chatbubble-outline"
@@ -566,7 +567,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 16,
     minHeight: 60,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: stroke.divider,
   },
   centered: { flex: 1, alignItems: "center", justifyContent: "center" },
   label: {
@@ -581,15 +582,15 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   choice: {
-    borderWidth: 1,
-    borderRadius: 8,
+    borderWidth: stroke.outline,
+    borderRadius: radius.control,
     paddingHorizontal: 12,
     paddingVertical: 8,
     justifyContent: "center",
   },
   discuss: {
     alignSelf: "flex-start",
-    borderRadius: 8,
+    borderRadius: radius.control,
     paddingHorizontal: 18,
     minHeight: 44,
     justifyContent: "center",

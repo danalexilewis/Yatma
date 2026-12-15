@@ -11,6 +11,7 @@ import {
 } from "../../sync/reviewClient";
 import { useAppStore } from "../../state/atoms";
 import { useTheme } from "../../theme/theme";
+import { radius, stroke } from "../../ui/geometry";
 
 /** Optional server invitations and read-only Gmail intake share visible connection/error state. */
 export function ReviewSettings() {
@@ -74,9 +75,9 @@ export function ReviewSettings() {
           minHeight: 44,
           justifyContent: "center",
           paddingHorizontal: 14,
-          borderWidth: 1,
+          borderWidth: stroke.outline,
           borderColor: theme.colors.line,
-          borderRadius: 22,
+          borderRadius: radius.control,
           alignSelf: "flex-start",
         }}
       >
@@ -87,13 +88,13 @@ export function ReviewSettings() {
   const inputStyle = {
     color: theme.colors.ink,
     borderColor: theme.colors.line,
-    borderWidth: 1,
-    borderRadius: 8,
+    borderWidth: stroke.outline,
+    borderRadius: radius.control,
     minHeight: 44,
     padding: 10,
   };
   return (
-    <View style={{ padding: 16, backgroundColor: theme.colors.surface, borderRadius: 16, gap: 10 }}>
+    <View style={{ padding: 16, backgroundColor: theme.colors.surface, borderRadius: radius.card, gap: 10 }}>
       <Text accessibilityRole="header" style={{ color: theme.colors.ink, fontSize: 20 }}>
         Review settings
       </Text>

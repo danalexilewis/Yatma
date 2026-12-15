@@ -30,6 +30,7 @@ import {
 import { useTheme } from '../../theme/theme';
 import { Composer, IconButton } from '../../ui';
 import { UndoReasonDialog } from '../../ui/UndoReasonDialog';
+import { radius } from "../../ui/geometry";
 
 type CaptureSheetProps = {
 	readonly visible: boolean;
@@ -500,15 +501,15 @@ const styles = StyleSheet.create({
 		...StyleSheet.absoluteFill
 	},
 	sheet: {
-		borderTopLeftRadius: 20,
-		borderTopRightRadius: 20,
+		borderTopLeftRadius: radius.overlay,
+		borderTopRightRadius: radius.overlay,
 		paddingTop: 8
 	},
 	grabber: {
 		alignSelf: 'center',
 		width: 36,
 		height: 4,
-		borderRadius: 2,
+		borderRadius: radius.round,
 		marginBottom: 8
 	},
 	header: {

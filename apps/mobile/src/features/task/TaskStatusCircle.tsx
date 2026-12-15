@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useTaskInteraction } from "./useTaskInteraction";
 import { useTheme } from "../../theme/theme";
+import { radius, stroke } from "../../ui/geometry";
 
 /** Completes or reopens a live task through the shared interaction coordinator. */
 export function TaskStatusCircle(props: {
@@ -53,13 +54,27 @@ export function TaskStatusCircle(props: {
   );
 }
 
+export function TaskStatusSkeleton() {
+  const theme = useTheme();
+  return (
+    <View style={styles.checkTarget}>
+      <View
+        style={[
+          styles.circle,
+          { borderColor: theme.colors.line, backgroundColor: theme.colors.wash },
+        ]}
+      />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   checkTarget: { width: 44, minHeight: 48, alignItems: "center", justifyContent: "center" },
   circle: {
     width: 22,
     height: 22,
-    borderWidth: 1.5,
-    borderRadius: 11,
+    borderWidth: stroke.indicator,
+    borderRadius: radius.round,
     alignItems: "center",
     justifyContent: "center",
   },

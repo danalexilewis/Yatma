@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Link, type Href } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { useRef, useState, type ComponentRef } from "react";
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -8,6 +9,7 @@ import { useTheme } from "../theme/theme";
 import { focusWorkspace } from "./WorkspaceFocus";
 import { IconButton } from "./IconButton";
 import type { WorkspaceLayout } from "./workspaceLayout";
+import { radius, stroke } from "./geometry";
 
 export const destinations = [
   {
@@ -51,7 +53,7 @@ function NavigationItem(props: {
   readonly active?: boolean;
   readonly onSelect?: () => void;
 }) {
-  const theme = useTheme();
+  const { colors } = useTheme();
   const [hovered, setHovered] = useState(false);
   return (
     <Link href={props.href} asChild>
@@ -71,25 +73,25 @@ function NavigationItem(props: {
           minHeight: 48,
           gap: 11,
           paddingHorizontal: 12,
-          borderRadius: 12,
+          borderRadius: radius.control,
           justifyContent: props.collapsed ? "center" : "flex-start",
           backgroundColor: props.active
-            ? theme.colors.pineSoft
+            ? colors.chromeActive
             : hovered
-              ? theme.colors.wash
+              ? colors.chromeHover
               : "transparent",
         }}
       >
         <Ionicons
           name={props.icon}
           size={19}
-          color={props.active ? theme.colors.pine : theme.colors.muted}
+          color={props.active ? colors.chromeInk : colors.chromeMuted}
         />
         {!props.collapsed ? (
           <Text
             numberOfLines={1}
             style={{
-              color: theme.colors.ink,
+              color: colors.chromeInk,
               fontSize: 14,
               fontWeight: props.active ? "600" : "500",
               flex: 1,
@@ -130,15 +132,15 @@ function WorkspaceActions(props: {
         onPress={props.onSwitch}
         style={({ pressed }) => [
           styles.action,
-          { backgroundColor: pressed ? colors.line : colors.surface },
+          { backgroundColor: pressed ? colors.chromeActive : colors.chromeHover },
         ]}
       >
-        <Ionicons name="search-outline" size={19} color={colors.ink} />
+        <Ionicons name="search-outline" size={19} color={colors.chromeInk} />
         {!props.collapsed ? (
           <>
-            <Text style={{ color: colors.ink, fontSize: 14 }}>Quick switch</Text>
+            <Text style={{ color: colors.chromeInk, fontSize: 14 }}>Quick switch</Text>
             {Platform.OS === "web" && !props.horizontal ? (
-              <Text style={{ color: colors.muted, marginLeft: "auto", fontSize: 11 }}>
+              <Text style={{ color: colors.chromeMuted, marginLeft: "auto", fontSize: 11 }}>
                 ⌘ / Ctrl K
               </Text>
             ) : null}
@@ -151,12 +153,17 @@ function WorkspaceActions(props: {
         onPress={props.onCreate}
         style={({ pressed }) => [
           styles.action,
-          { backgroundColor: pressed ? colors.line : colors.pineSoft },
+          {
+            backgroundColor: colors.pine,
+            borderWidth: stroke.outline,
+            borderColor: colors.chromeLine,
+            opacity: pressed ? 0.85 : 1,
+          },
         ]}
       >
-        <Ionicons name="add-outline" size={20} color={colors.pine} />
+        <Ionicons name="add-outline" size={20} color={colors.onPine} />
         {!props.collapsed ? (
-          <Text style={{ color: colors.ink, fontSize: 14, fontWeight: "600" }}>New task</Text>
+          <Text style={{ color: colors.onPine, fontSize: 14, fontWeight: "600" }}>New task</Text>
         ) : null}
       </Pressable>
     </View>
@@ -165,7 +172,7 @@ function WorkspaceActions(props: {
 
 /** One set of routes for the dock, overlay drawer and short anchored menu. */
 export function WorkspaceNavigation(props: NavigationProps) {
-  const { colors } = useTheme();
+  const { colors, scheme, surface } = useTheme();
   const insets = useSafeAreaInsets();
   const [minimized, setMinimized] = useState(false);
   const trigger = useRef<ComponentRef<typeof View>>(null);
@@ -205,16 +212,16 @@ export function WorkspaceNavigation(props: NavigationProps) {
               {
                 left: anchor.x,
                 top: anchor.y,
-                backgroundColor: colors.surface,
-                borderColor: colors.line,
+                backgroundColor: colors.chrome,
+                borderColor: colors.chromeLine,
               },
             ]
           : {
               width: docked ? (collapsed ? 76 : 248) : 320,
               paddingHorizontal: 14,
               backgroundColor: colors.chrome,
-              borderRightWidth: StyleSheet.hairlineWidth,
-              borderRightColor: colors.line,
+              borderRightWidth: stroke.divider,
+              borderRightColor: colors.chromeLine,
               paddingTop: insets.top + 8,
               paddingBottom: insets.bottom + 8,
               flexShrink: 0,
@@ -228,7 +235,7 @@ export function WorkspaceNavigation(props: NavigationProps) {
               <View style={[styles.mark, { backgroundColor: colors.pine }]}>
                 <Ionicons name="leaf-outline" color={colors.onPine} size={18} />
               </View>
-              <Text style={[styles.title, { color: colors.ink, flex: 1 }]}>Yatma</Text>
+              <Text style={[styles.title, { color: colors.chromeInk, flex: 1 }]}>Yatma</Text>
             </>
           )}
           <IconButton
@@ -240,6 +247,8 @@ export function WorkspaceNavigation(props: NavigationProps) {
                   : "chevron-back-outline"
             }
             size={20}
+            color={colors.chromeInk}
+            pressedColor={colors.chromeHover}
             style={styles.target}
             accessibilityLabel={
               !docked
@@ -274,7 +283,7 @@ export function WorkspaceNavigation(props: NavigationProps) {
           ))}
         {!popover && !collapsed && props.projects.length ? (
           <View style={{ marginTop: 20 }}>
-            <Text style={[styles.caption, { color: colors.muted }]}>Projects</Text>
+            <Text style={[styles.caption, { color: colors.chromeMuted }]}>Projects</Text>
             {props.projects.map((project) => (
               <NavigationItem
                 key={project.id}
@@ -290,8 +299,8 @@ export function WorkspaceNavigation(props: NavigationProps) {
         <View style={{ flexGrow: 1, minHeight: 8 }} />
         <View
           style={{
-            borderTopWidth: StyleSheet.hairlineWidth,
-            borderColor: colors.line,
+            borderTopWidth: stroke.divider,
+            borderColor: colors.chromeLine,
             paddingTop: 8,
           }}
         >
@@ -312,7 +321,7 @@ export function WorkspaceNavigation(props: NavigationProps) {
           />
         </View>
         {!popover && !collapsed ? (
-          <Text style={[styles.caption, { color: colors.muted }]}>
+          <Text style={[styles.caption, { color: colors.chromeMuted }]}>
             {props.personal ? "Personal workspace" : "Local workspace"}
           </Text>
         ) : null}
@@ -323,16 +332,17 @@ export function WorkspaceNavigation(props: NavigationProps) {
   if (docked) return panel;
   return (
     <View style={[styles.toolbar, { backgroundColor: colors.chrome, paddingTop: insets.top + 4 }]}>
+      <StatusBar style={surface === "neutral" && scheme === "light" ? "dark" : "light"} />
       <Pressable
         ref={trigger}
         accessibilityRole="button"
         accessibilityLabel="Open workspace navigation"
         accessibilityState={{ expanded: props.open }}
         onPress={open}
-        style={({ pressed }) => [styles.action, pressed && { backgroundColor: colors.line }]}
+        style={({ pressed }) => [styles.action, pressed && { backgroundColor: colors.chromeHover }]}
       >
-        <Ionicons name="menu-outline" size={24} color={colors.pine} />
-        <Text style={[styles.title, { color: colors.ink }]}>Yatma</Text>
+        <Ionicons name="menu-outline" size={24} color={colors.chromeInk} />
+        <Text style={[styles.title, { color: colors.chromeInk }]}>Yatma</Text>
       </Pressable>
       {actions}
       <Modal
@@ -388,7 +398,7 @@ const styles = StyleSheet.create({
     height: 28,
     width: 28,
     marginLeft: 10,
-    borderRadius: 9,
+    borderRadius: radius.tile,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -396,7 +406,7 @@ const styles = StyleSheet.create({
   action: {
     minHeight: 48,
     paddingHorizontal: 12,
-    borderRadius: 12,
+    borderRadius: radius.control,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
@@ -406,8 +416,8 @@ const styles = StyleSheet.create({
     position: "absolute",
     width: 248,
     maxHeight: "80%",
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 18,
+    borderWidth: stroke.outline,
+    borderRadius: radius.overlay,
     padding: 8,
     boxShadow: "0 12px 36px rgba(17, 18, 22, 0.16)",
   },

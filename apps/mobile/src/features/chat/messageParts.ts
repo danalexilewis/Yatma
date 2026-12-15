@@ -92,9 +92,30 @@ function classifyLine(line: string): { readonly block: LineBlock; readonly marke
   return { block: "paragraph", marker: "", content: line };
 }
 
+// Recognize app routes in pasted prose while leaving unrelated URLs and code alone.
+const TASK_URL =
+  /(^|\s)(?:yatma:\/\/\/?|https?:\/\/[^\s/]+\/|\/)task\/(t_[A-Za-z0-9]+)\/?(?:[?#][^\s]*)?(?=$|\s|[.,!;:)])/g;
+
+function expandTaskLinks(line: string): string[] {
+  const parts: string[] = [];
+  let cursor = 0;
+  for (const match of line.matchAll(TASK_URL)) {
+    const id = match[2];
+    if (!parseRefHref(`task:${id}`).ok) continue;
+    const before = line.slice(cursor, match.index).trimEnd();
+    if (before.trim()) parts.push(before);
+    parts.push(`[${id}](task:${id})`);
+    cursor = match.index + match[0].length;
+  }
+  if (!cursor) return [line];
+  const after = line.slice(cursor).trimStart();
+  if (after) parts.push(after);
+  return parts;
+}
+
 /** Preserves source order, repeated refs, numbering, commentary, invalid IDs and partial streams. */
 export function parseMessageParts(text: string): MessagePart[] {
-  return text.replaceAll("\r\n", "\n").replaceAll("\r", "\n").split("\n").map((line, index) => {
+  return text.replaceAll("\r\n", "\n").replaceAll("\r", "\n").split("\n").flatMap(expandTaskLinks).map((line, index) => {
     const task = TASK_LINE.exec(line);
     const parsed = task ? parseRefHref(`task:${task[3]}`, task[2] ?? "") : undefined;
     if (task && parsed?.ok && parsed.ref.kind === "task") {

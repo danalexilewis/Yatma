@@ -19,6 +19,7 @@ import {
 	removeLocalModelSettings,
 	saveLocalModelSettings
 } from './localModelSettings';
+import { radius, stroke } from "../../ui/geometry";
 
 function modelSettingsClient(accountId: string | null) {
 	const engine = getSyncEngine();
@@ -180,8 +181,8 @@ export function ModelSettingsPanel() {
 	const inputStyle = {
 		color: theme.colors.ink,
 		borderColor: theme.colors.line,
-		borderWidth: 1,
-		borderRadius: 8,
+		borderWidth: stroke.outline,
+		borderRadius: radius.control,
 		minHeight: 44,
 		padding: 10
 	};
@@ -251,7 +252,7 @@ export function ModelSettingsPanel() {
 				onPress={() => void update(false)}
 				style={{
 					backgroundColor: theme.colors.pine,
-					borderRadius: 10,
+					borderRadius: radius.control,
 					padding: 12,
 					minHeight: 44,
 					opacity: canSave ? 1 : 0.5

@@ -4,6 +4,7 @@ import { Modal, Pressable, Text, TextInput, View } from "react-native";
 
 import { useStackPlayer } from "./PlayerProvider";
 import { useTheme } from "../../theme/theme";
+import { radius, stroke } from "../../ui/geometry";
 
 /** Activity and break details share one editor across Today and Focus. */
 export function EntryDetailsDialog(props: {
@@ -60,7 +61,7 @@ export function EntryDetailsDialog(props: {
           style={{
             width: "100%",
             maxWidth: 440,
-            borderRadius: 18,
+            borderRadius: radius.overlay,
             padding: 24,
             backgroundColor: theme.colors.surface,
             gap: 16,
@@ -76,7 +77,7 @@ export function EntryDetailsDialog(props: {
             onChangeText={setTitle}
             style={{
               minHeight: 44,
-              borderBottomWidth: 1,
+              borderBottomWidth: stroke.divider,
               borderBottomColor: theme.colors.line,
               color: theme.colors.ink,
               fontSize: 17,
@@ -92,7 +93,7 @@ export function EntryDetailsDialog(props: {
             onChangeText={setMinutes}
             style={{
               minHeight: 44,
-              borderBottomWidth: 1,
+              borderBottomWidth: stroke.divider,
               borderBottomColor: theme.colors.line,
               color: theme.colors.ink,
             }}

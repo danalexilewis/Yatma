@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { useTheme } from "../theme/theme";
+import { radius, stroke } from "./geometry";
 
 type UndoReasonDialogProps = {
   readonly visible: boolean;
@@ -78,8 +79,8 @@ export function UndoReasonDialog(props: UndoReasonDialogProps) {
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: "center", padding: 24 },
-  card: { borderRadius: 16, padding: 20 },
-  input: { minHeight: 88, borderWidth: StyleSheet.hairlineWidth, borderRadius: 10, padding: 12, marginTop: 16, textAlignVertical: "top" },
+  card: { borderRadius: radius.overlay, padding: 20 },
+  input: { minHeight: 88, borderWidth: stroke.outline, borderRadius: radius.control, padding: 12, marginTop: 16, textAlignVertical: "top" },
   actions: { flexDirection: "row", justifyContent: "flex-end", gap: 20, marginTop: 18 },
   button: { minHeight: 44, justifyContent: "center", paddingHorizontal: 6 },
 });

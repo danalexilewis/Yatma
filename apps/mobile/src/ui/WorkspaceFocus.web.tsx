@@ -2,6 +2,7 @@ import { useIsFocused } from "expo-router";
 import { useEffect, useRef, type ReactElement } from "react";
 
 import { useTheme } from "../theme/theme";
+import { radius, stroke } from "./geometry";
 
 /** Expo keeps visited screens mounted. aria-hidden by itself still allows Tab into them. */
 function Scene({ children }: { children: ReactElement }) {
@@ -46,8 +47,8 @@ export function focusWorkspace() {
 
 /** Keep keyboard focus visible in both the workspace and portalled dialogs. */
 export function WorkspaceFocus({ pathname }: { pathname: string }) {
-  const { colors, scheme } = useTheme();
-  const ring = scheme === "dark" ? "#7BE7B5" : "#146B40";
+  const { colors } = useTheme();
+  const ring = colors.pine;
   const previous = useRef<string | undefined>(undefined);
   useEffect(() => {
     const from = previous.current;
@@ -70,22 +71,22 @@ export function WorkspaceFocus({ pathname }: { pathname: string }) {
     <>
       <style>{`
         :focus-visible {
-          outline: 3px solid ${ring} !important;
-          outline-offset: -3px !important;
-          box-shadow: inset 0 0 0 5px ${colors.canvas} !important;
+          outline: ${stroke.focus}px solid ${ring} !important;
+          outline-offset: -${stroke.focus}px !important;
+          box-shadow: inset 0 0 0 ${stroke.focus + stroke.selected}px ${colors.canvas} !important;
           scroll-margin: 8px;
         }
         :is(input, textarea, h1):focus-visible {
-          outline-offset: 2px !important;
+          outline-offset: ${stroke.selected}px !important;
           box-shadow: none !important;
         }
         #workspace-search:focus-visible {
-          outline: 2px solid transparent !important;
-          box-shadow: inset 0 -2px ${ring} !important;
+          outline: ${stroke.selected}px solid transparent !important;
+          box-shadow: inset 0 -${stroke.selected}px ${ring} !important;
         }
         [role="option"][aria-selected="true"] {
-          outline: 2px solid ${ring};
-          outline-offset: -3px;
+          outline: ${stroke.selected}px solid ${ring};
+          outline-offset: -${stroke.selected}px;
         }
         .workspace-skip {
           position: absolute;
@@ -93,7 +94,7 @@ export function WorkspaceFocus({ pathname }: { pathname: string }) {
           top: 8px;
           left: 8px;
           padding: 16px;
-          border-radius: 12px;
+          border-radius: ${radius.control}px;
           background: ${colors.surface};
           color: ${colors.ink};
           transform: translateY(-150%);

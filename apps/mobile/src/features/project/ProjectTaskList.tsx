@@ -4,13 +4,14 @@ import { Link } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { TaskCover } from "../task/TaskCover";
+import { TaskLinkButton } from "../task/TaskLinkButton";
 import { TaskMetadata } from "../task/TaskMetadata";
 import { TaskStatusCircle } from "../task/TaskStatusCircle";
 import { useAppStore } from "../../state/atoms";
 import { selectProjectTasks } from "../../state/selectors";
 import { useTheme } from "../../theme/theme";
 import { DateEditor, IconButton } from "../../ui";
+import { radius, stroke } from "../../ui/geometry";
 
 export type ProjectTaskFilter = "all" | "overdue" | "upcoming" | "undated";
 const FILTERS = [
@@ -134,11 +135,7 @@ function ProjectTask(props: { readonly task: Task }) {
     <View style={[styles.task, { borderBottomColor: theme.colors.line }]}>
       <View style={styles.taskLine}>
         <TaskStatusCircle taskId={task.id} fallbackLabel={task.title} />
-        <TaskCover
-          task={task}
-          project={task.projectId ? store.state.folded.projects.get(task.projectId) : undefined}
-          size={36}
-        />
+        <TaskLinkButton task={task} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Link href={`/task/${task.id}`} asChild>
             <Pressable accessibilityRole="link" accessibilityLabel={`Open task: ${task.title}`}>
@@ -191,13 +188,13 @@ function ProjectTask(props: { readonly task: Task }) {
 const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 40, maxWidth: 760, width: "100%", alignSelf: "center" },
   filters: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 12 },
-  filter: { minHeight: 44, justifyContent: "center", paddingHorizontal: 12, borderRadius: 10 },
-  task: { borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: 8 },
+  filter: { minHeight: 44, justifyContent: "center", paddingHorizontal: 12, borderRadius: radius.control },
+  task: { borderBottomWidth: stroke.divider, paddingVertical: 8 },
   taskLine: { flexDirection: "row", alignItems: "center", minHeight: 60 },
   add: {
     flexDirection: "row",
     alignItems: "center",
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: stroke.divider,
     marginTop: 24,
     marginBottom: 12,
   },

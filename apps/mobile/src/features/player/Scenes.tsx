@@ -6,6 +6,7 @@ import { Image, Pressable, Text, View } from "react-native";
 import { useTheme } from "../../theme/theme";
 import { IconButton } from "../../ui";
 import { useStackPlayer } from "./PlayerProvider";
+import { radius, stroke } from "../../ui/geometry";
 
 const scenes = [
   {
@@ -70,7 +71,7 @@ export function SceneBackdrop(props: { readonly scene: StackPreferences["scene"]
               position: "absolute",
               width: 160,
               height: 160,
-              borderRadius: 80,
+              borderRadius: radius.round,
               top: 50,
               right: "12%",
               backgroundColor: scene.accent,
@@ -165,9 +166,9 @@ export function SceneControls() {
                 minWidth: 126,
                 minHeight: 116,
                 overflow: "hidden",
-                borderRadius: 14,
+                borderRadius: radius.card,
                 backgroundColor: scene.color,
-                borderWidth: 2,
+                borderWidth: stroke.selected,
                 borderColor: selected ? scene.accent : "transparent",
                 padding: 14,
                 opacity: pressed ? 0.82 : 1,
@@ -180,7 +181,7 @@ export function SceneControls() {
                   position: "absolute",
                   width: 112,
                   height: 112,
-                  borderRadius: 56,
+                  borderRadius: radius.round,
                   right: -30,
                   top: -34,
                   backgroundColor: scene.accent,
@@ -266,7 +267,7 @@ export function SceneControls() {
               pointerEvents="none"
               style={{
                 height: 5,
-                borderRadius: 3,
+                borderRadius: radius.round,
                 backgroundColor: theme.colors.line,
                 overflow: "hidden",
               }}
@@ -275,7 +276,7 @@ export function SceneControls() {
                 style={{
                   width: `${Math.round(preferences.volume * 100)}%`,
                   height: "100%",
-                  borderRadius: 3,
+                  borderRadius: radius.round,
                   backgroundColor: theme.colors.pine,
                 }}
               />

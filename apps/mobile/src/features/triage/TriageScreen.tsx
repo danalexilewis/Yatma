@@ -9,6 +9,7 @@ import { selectActiveProjects } from "../../state/selectors";
 import { quadrantColor, useTheme } from "../../theme/theme";
 import { IconButton, Screen, ScreenHeader } from "../../ui";
 import { DEFAULT_TRIAGE_CAPACITY, getTriageCapacity } from "./triagePreferences";
+import { radius, stroke } from "../../ui/geometry";
 
 /** Personal Eisenhower matrix; quadrant placement is independent of global task priority. */
 export function TriageScreen() {
@@ -322,8 +323,8 @@ function MatrixTask(props: {
 const styles = StyleSheet.create({
   topHeader: { flexDirection: "row", alignItems: "center", paddingRight: 12 },
   bucketRow: { flexDirection: "row", gap: 8, marginBottom: 12 },
-  bucketCard: { flex: 1, minHeight: 76, borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, padding: 9, gap: 6 },
-  bucketDot: { width: 8, height: 8, borderRadius: 4 },
+  bucketCard: { flex: 1, minHeight: 76, borderWidth: stroke.outline, borderRadius: radius.card, padding: 9, gap: 6 },
+  bucketDot: { width: 8, height: 8, borderRadius: radius.round },
   content: {
     width: "100%",
     maxWidth: 1000,
@@ -332,7 +333,7 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   filters: { gap: 6, paddingBottom: 14 },
-  filter: { minHeight: 44, justifyContent: "center", paddingHorizontal: 12, borderRadius: 10 },
+  filter: { minHeight: 44, justifyContent: "center", paddingHorizontal: 12, borderRadius: radius.control },
   hint: { fontSize: 13, lineHeight: 20, marginBottom: 14 },
   axis: { flexDirection: "row", marginBottom: 8, gap: 10 },
   axisLabel: { flex: 1, textAlign: "center", fontSize: 13, fontWeight: "600" },
@@ -340,9 +341,9 @@ const styles = StyleSheet.create({
   cell: {
     width: "48%",
     flexGrow: 1,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderTopWidth: 3,
-    borderRadius: 12,
+    borderWidth: stroke.outline,
+    borderTopWidth: stroke.emphasis,
+    borderRadius: radius.card,
     paddingHorizontal: 10,
     paddingTop: 12,
     paddingBottom: 4,
@@ -364,7 +365,7 @@ const styles = StyleSheet.create({
     marginTop: 28,
     marginBottom: 6,
   },
-  task: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 4 },
+  task: { borderTopWidth: stroke.divider, paddingTop: 4 },
   taskLine: { flexDirection: "row", alignItems: "flex-start" },
   check: {
     width: 44,
@@ -373,27 +374,27 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     marginLeft: -4,
   },
-  circle: { width: 19, height: 19, borderRadius: 10, borderWidth: 1.5 },
+  circle: { width: 19, height: 19, borderRadius: radius.round, borderWidth: stroke.indicator },
   taskTitle: { flex: 1, minWidth: 0, minHeight: 44, justifyContent: "center", paddingVertical: 7 },
   taskFooter: { flexDirection: "row", alignItems: "center", paddingLeft: 40, marginTop: -4 },
   overlay: { flex: 1, justifyContent: "flex-end", alignItems: "center" },
   moveSheet: {
     width: "100%",
     maxWidth: 520,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderTopLeftRadius: radius.overlay,
+    borderTopRightRadius: radius.overlay,
     padding: 20,
     paddingBottom: 32,
   },
   sheetHeader: { flexDirection: "row", alignItems: "center", marginBottom: 4 },
   moveChoice: {
     minHeight: 52,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: stroke.divider,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
     paddingHorizontal: 12,
-    borderRadius: 8,
+    borderRadius: radius.control,
   },
-  dot: { width: 8, height: 8, borderRadius: 4 },
+  dot: { width: 8, height: 8, borderRadius: radius.round },
 });
