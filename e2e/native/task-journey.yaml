@@ -1,0 +1,28 @@
+appId: com.yatma.app
+name: Task persistence across Conversation and Tasks
+---
+- launchApp
+- evalScript: ${output.task = "Paper " + Date.now()}
+- tapOn: "Tasks"
+- tapOn: ".*Add task"
+- tapOn: "New task title"
+- inputText: ${output.task}
+- tapOn: "Create task"
+- tapOn: "Open task: ${output.task}"
+- assertVisible: "Task name"
+- tapOn: "Close task details"
+- tapOn: "Conversations"
+- tapOn: "Message Yatma"
+- inputText: "/list"
+- tapOn: "Send"
+- tapOn: "Complete ${output.task}"
+- assertVisible: "Reopen ${output.task}"
+- tapOn: "Tasks"
+- tapOn: "Open"
+- tapOn: "Completed"
+- tapOn: "Reopen ${output.task}"
+- assertNotVisible: "Reopen ${output.task}"
+- stopApp
+- launchApp
+- tapOn: "Tasks"
+- assertVisible: "Complete ${output.task}"

@@ -5,12 +5,14 @@ import {
   SKILL_DESCRIPTION_MAX,
   SKILL_NAME_MAX,
   SkillId,
+  SkillName,
   generateShortId,
   sortedSkills,
   type Skill,
 } from "@yatma/core";
+import { Schema } from "effect";
 import { useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { useAppStore } from "../../state/atoms";
 import { useTheme } from "../../theme/theme";
@@ -41,6 +43,7 @@ export function SkillsSettingsPanel() {
   const { state, executeLocalCommands } = useAppStore();
   const skills = sortedSkills(state.folded.skills);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function saveDraft() {
@@ -49,9 +52,20 @@ export function SkillsSettingsPanel() {
     const description = draft.description.trim();
     const body = draft.body.trim();
     if (!name || !description || !body) {
-      Alert.alert("Skill incomplete", "Name, description, and body are required.");
+      setError("Name, description, and body are required.");
       return;
     }
+    if (!Schema.is(SkillName)(name)) {
+      setError(
+        "Use lowercase letters, numbers and internal hyphens. The name create-skill is reserved.",
+      );
+      return;
+    }
+    if (skills.some((skill) => skill.name === name && skill.id !== draft.skillId)) {
+      setError("That skill name is already in use.");
+      return;
+    }
+    setError(null);
     setBusy(true);
     try {
       await executeLocalCommands([
@@ -64,20 +78,21 @@ export function SkillsSettingsPanel() {
         },
       ]);
       setDraft(null);
-    } catch (error) {
-      Alert.alert("Could not save skill", error instanceof Error ? error.message : String(error));
+    } catch {
+      setError("Could not save skill. Check the fields and try again.");
     } finally {
       setBusy(false);
     }
   }
 
   async function removeSkill(skill: Skill) {
+    setError(null);
     setBusy(true);
     try {
       await executeLocalCommands([{ type: "skill.remove", skillId: skill.id }]);
       if (draft?.skillId === skill.id) setDraft(null);
-    } catch (error) {
-      Alert.alert("Could not remove skill", error instanceof Error ? error.message : String(error));
+    } catch {
+      setError("Could not remove skill. Try again.");
     } finally {
       setBusy(false);
     }
@@ -101,13 +116,21 @@ export function SkillsSettingsPanel() {
           Type /create-skill in chat to add one.
         </Text>
       ) : null}
+      {error && (
+        <Text accessibilityRole="alert" style={{ color: theme.colors.danger }}>
+          {error}
+        </Text>
+      )}
       {skills.map((skill) => {
         const open = draft?.skillId === skill.id;
         return (
           <View key={skill.id} style={[styles.row, { borderBottomColor: theme.colors.line }]}>
             <Pressable
               accessibilityRole="button"
-              onPress={() => setDraft(open ? null : draftFromSkill(skill))}
+              onPress={() => {
+                setError(null);
+                setDraft(open ? null : draftFromSkill(skill));
+              }}
               style={{ minHeight: 36, justifyContent: "center" }}
             >
               <Text
@@ -137,13 +160,19 @@ export function SkillsSettingsPanel() {
           busy={busy}
           onChange={setDraft}
           onSave={() => void saveDraft()}
-          onDelete={() => setDraft(null)}
+          onDelete={() => {
+            setError(null);
+            setDraft(null);
+          }}
           deleteLabel="Cancel"
         />
       ) : (
         <Pressable
           accessibilityRole="button"
-          onPress={() => setDraft(emptyDraft())}
+          onPress={() => {
+            setError(null);
+            setDraft(emptyDraft());
+          }}
           style={{ minHeight: 36, justifyContent: "center", marginTop: 8 }}
         >
           <Text style={{ color: theme.colors.pine, fontSize: theme.type.meta, fontWeight: "600" }}>

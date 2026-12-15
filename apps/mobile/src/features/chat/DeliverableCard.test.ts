@@ -8,13 +8,20 @@ const copyDeliverableBody = vi.hoisted(() => vi.fn(async () => {}));
 const shareDeliverableFile = vi.hoisted(() => vi.fn(async () => {}));
 
 vi.stubGlobal("__DEV__", true);
-vi.mock("../../sync/imageClient", () => ({ imageSession: () => null, isStoredImageUrl: () => false, readStoredImage: vi.fn() }));
+vi.mock("../../sync/imageClient", () => ({
+  imageSession: () => null,
+  isStoredImageUrl: () => false,
+  readStoredImage: vi.fn(),
+}));
 vi.mock("../../state/syncStatusAtom", () => ({ useSyncStatus: () => "connected" }));
 vi.mock("expo-crypto", () => ({
   CryptoDigestAlgorithm: { SHA256: "SHA-256" },
   digestStringAsync: vi.fn().mockResolvedValue("test-hash"),
 }));
-vi.mock("react-native", () => vi.importActual<typeof import("react-native")>("react-native-web"));
+vi.mock("react-native", async () => {
+  const native = await vi.importActual<typeof import("react-native")>("react-native-web");
+  return native;
+});
 vi.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
 vi.mock("expo-router", () => ({
   Link: (props: { readonly children?: unknown }) => props.children ?? null,
@@ -61,6 +68,7 @@ beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   copyDeliverableBody.mockClear();
   shareDeliverableFile.mockClear();
+
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -103,6 +111,7 @@ describe("deliverable cards", () => {
   });
 
   it("opens and shares a file card as text", async () => {
+    const body = `# Weekly report\n\n${"Shipped the chat cards. ".repeat(12)}Full report ending.`;
     await act(async () => {
       root.render(
         createElement(DeliverableCard, {
@@ -111,18 +120,49 @@ describe("deliverable cards", () => {
             kind: "file",
             title: "Weekly report",
             filename: "weekly-report.md",
-            body: "# Weekly report\n\nShipped the chat cards.",
+            body,
           },
         }),
       );
     });
     expect(container.textContent).toContain("weekly-report.md");
-    await press("Share");
+    await press("Download");
     expect(shareDeliverableFile).toHaveBeenCalledExactlyOnceWith({
       filename: "weekly-report.md",
-      body: "# Weekly report\n\nShipped the chat cards.",
+      body,
     });
     await press("Open");
     expect(container.textContent).toContain("Shipped the chat cards.");
+    expect(document.body.textContent).toContain("Full report ending.");
+    await press("Download");
+    expect(shareDeliverableFile).toHaveBeenLastCalledWith({ filename: "weekly-report.md", body });
+  });
+
+  it("keeps copy available and reports share errors", async () => {
+    shareDeliverableFile.mockRejectedValueOnce(
+      new Error("Sharing is not available on this device"),
+    );
+    await act(async () => {
+      root.render(
+        createElement(DeliverableCard, {
+          deliverable: {
+            id: DeliverableId.make("d_CCCCCCCC"),
+            kind: "file",
+            title: "Legacy report",
+            filename: "legacy-report.txt",
+            body: "Legacy-safe text",
+          },
+        }),
+      );
+    });
+    expect(container.querySelector('[aria-label="Copy"]')).not.toBeNull();
+    await press("Download");
+    expect(container.textContent).toContain("Could not download");
+    copyDeliverableBody.mockRejectedValueOnce(new Error("Denied"));
+    await press("Copy");
+    expect(container.textContent).toContain("Check clipboard permission");
+    await press("Copy");
+    expect(container.textContent).not.toContain("Check clipboard permission");
+    expect(container.textContent).toContain("Copied");
   });
 });

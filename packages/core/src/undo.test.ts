@@ -168,4 +168,37 @@ describe("planUndo", () => {
     expect(preserved.reverts).toEqual([]);
     expect(preserved.skipped).toEqual([{ entityId: taskId, field: "title", reason: "changed_since" }]);
   });
+
+  it("uses the earliest value across repeated edits and skips only intervened fields", () => {
+    const { task } = seedTask("Original");
+    const first = {
+      ...envelope(2, "2026-10-06T02:00:00.000Z", "recovery-batch"),
+      type: "task.updated" as const,
+      taskId,
+      set: { title: "Draft", notes: "Batch note" },
+      prev: { title: "Original", notes: "" },
+    };
+    const second = {
+      ...envelope(3, "2026-10-06T03:00:00.000Z", "recovery-batch"),
+      type: "task.updated" as const,
+      taskId,
+      set: { title: "Final" },
+      prev: { title: "Draft" },
+    };
+    const outside = eventId(4);
+    const plan = planUndo(
+      [first, second],
+      {
+        projects: new Map(),
+        tasks: new Map([[taskId, { ...task, title: "Final", notes: "Batch note" }]]),
+        pages: new Map(),
+        chats: new Map(),
+      },
+      new Map([[`task:${taskId}`, new Map([["title", outside], ["notes", first.id]])]]),
+    );
+    expect(plan.reverts).toEqual([{ type: "task.updated", taskId, set: { notes: "" } }]);
+    expect(plan.skipped).toEqual([
+      { entityId: taskId, field: "title", reason: "changed_since" },
+    ]);
+  });
 });

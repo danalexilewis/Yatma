@@ -179,6 +179,33 @@ describe("local mutation writer", () => {
     expect(harness.published).toBe(0);
   });
 
+  it("keeps the saved batch available for undo when a later batch commit fails", async () => {
+    const harness = makeHarness();
+    const taskId = "t_AAAAAAT6";
+    await harness.writer.execute([createTask(taskId, "Before")], actor);
+    const batchId = BatchId.make("recover-after-failure");
+    const saved = await harness.writer.execute([updateTask(taskId, "Saved change")], actor, {
+      batchId,
+    });
+    const publishedAfterSave = harness.published;
+
+    harness.failCommit = true;
+    await expect(harness.writer.execute([updateTask(taskId, "Uncommitted")], actor)).rejects.toThrow(
+      "Local changes could not be saved",
+    );
+    expect(harness.published).toBe(publishedAfterSave);
+    expect(harness.folded.tasks.get(TaskId.make(taskId))?.title).toBe("Saved change");
+
+    harness.failCommit = false;
+    const undo = await harness.writer.executeUndo(batchId, saved.events, actor, "Recover saved edit");
+    expect(undo.events).toHaveLength(1);
+    expect(harness.folded.tasks.get(TaskId.make(taskId))?.title).toBe("Before");
+    expect(harness.folded.events.at(-1)).toMatchObject({
+      type: "task.updated",
+      reason: "Recover saved edit",
+    });
+  });
+
   it("skips undo when a later edit returns the field to its prior value", async () => {
     const harness = makeHarness();
     const taskId = "t_AAAAAAA4";

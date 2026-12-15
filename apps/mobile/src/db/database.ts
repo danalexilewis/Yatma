@@ -140,14 +140,18 @@ async function initDatabase(databaseName: string): Promise<SQLiteDatabase> {
   }
 }
 
-/** Select an account-specific database while serializing with pending local writes. */
-export async function selectLocalAccount(accountId: string | null): Promise<void> {
-  const request = ++runtime.accountSelectionGeneration;
-  const databaseName = accountId
+async function accountDatabaseName(accountId: string | null) {
+  return accountId
     ? `yatma-${(
         await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, accountId)
       ).slice(0, 32)}.db`
     : DATABASE_NAME;
+}
+
+/** Select an account-specific database while serializing with pending local writes. */
+export async function selectLocalAccount(accountId: string | null): Promise<void> {
+  const request = ++runtime.accountSelectionGeneration;
+  const databaseName = await accountDatabaseName(accountId);
   if (request !== runtime.accountSelectionGeneration) return;
   runtime.activeDatabaseName = databaseName;
   await withLocalWriteLock(async (selectedName) => {
@@ -603,8 +607,14 @@ export async function exportEventsJsonl(): Promise<string> {
 }
 
 /** Wipe the selected account's local log and cache. Keeps its device and dictation preference. */
-export async function wipeLocalData(): Promise<void> {
+export async function wipeLocalData(expectedAccountId?: string): Promise<void> {
   await withLocalWriteLock(async (databaseName) => {
+    if (
+      expectedAccountId !== undefined &&
+      databaseName !== (await accountDatabaseName(expectedAccountId))
+    ) {
+      throw new Error("Account changed before local cleanup.");
+    }
     const database = await openDatabase(databaseName);
     const deviceRow = await database.getFirstAsync<{ readonly value: string }>(
       `SELECT value FROM sync_meta WHERE key = ?`,

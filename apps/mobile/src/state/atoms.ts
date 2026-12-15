@@ -1,6 +1,7 @@
 import { subscribeDatabaseChanges, withBrowserLock } from "../db/webCoordination";
 import { getDatabaseRuntime, isRetryableStorageError, storageErrorMessage } from "../db/runtime";
 import type {
+  Actor,
   BatchCommand,
   BatchId,
   Event,
@@ -122,13 +123,19 @@ const initialState: AppState = {
   storageError: null,
 };
 
+type LocalCommandContext = {
+  readonly batchId?: BatchId;
+  readonly undoes?: BatchId;
+  readonly actor?: Actor;
+};
+
 type AppStore = {
   readonly state: AppState;
   readonly taskInteractions: TaskInteractions;
   readonly dispatchLocalEvent: (event: Event) => Promise<void>;
   readonly executeLocalCommands: (
     commands: readonly BatchCommand[],
-    context?: { readonly batchId?: BatchId; readonly undoes?: BatchId },
+    context?: LocalCommandContext,
   ) => Promise<LocalMutationResult>;
   readonly undoBatch: (
     batchId: string,
@@ -386,14 +393,12 @@ export function AppStateProvider(props: { readonly children: ReactNode }) {
 
   async function executeLocalCommands(
     commands: readonly BatchCommand[],
-    context?: { readonly batchId?: BatchId; readonly undoes?: BatchId },
+    context?: LocalCommandContext,
   ): Promise<LocalMutationResult> {
     if (switchingAccountRef.current) throw new Error("Local account is switching");
-    return mutationWriterRef.current!.execute(
-      commands,
-      localUserActor(stateRef.current.deviceId),
-      context,
-    );
+    if (state.accountId !== stateRef.current.accountId) throw new Error("Local account changed");
+    const { actor = localUserActor(stateRef.current.deviceId), ...batch } = context ?? {};
+    return mutationWriterRef.current!.execute(commands, actor, batch);
   }
 
   async function mergeRemoteEvents(

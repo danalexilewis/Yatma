@@ -13,7 +13,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Alert, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 
 import { wipeLocalData } from "../../db/database";
-import { shareEventsJsonl } from "../../export/jsonl";
+import { AccountActions } from "./AccountActions";
 import { getSyncEngine } from "../../sync/engine";
 import { getAutoSendDictation, setAutoSendDictation } from "./autoSendPreference";
 import { useTheme } from "../../theme/theme";
@@ -46,20 +46,23 @@ export function SettingsScreen() {
 function ClerkSettingsBody() {
   const { isSignedIn, signOut } = useAuth();
   const { user } = useUser();
+  const { state } = useAppStore();
   async function onSignOut() {
     if (isSignedIn) await signOut();
   }
 
   async function onDeleteAccount() {
     const engine = getSyncEngine();
-    if (!engine) throw new Error("Account deletion is unavailable while offline.");
+    if (!engine || !user?.id || !isSignedIn || !state.ready || state.accountId !== user.id)
+      throw new Error("Account deletion is unavailable while offline.");
     await engine.deleteAccount();
-    await wipeLocalData();
-    if (isSignedIn) await signOut();
+    await wipeLocalData(user.id);
+    if (getSyncEngine() === engine) await signOut();
   }
 
   return (
     <SettingsBody
+      key={user?.id ?? "signed-out"}
       signedIn={Boolean(isSignedIn)}
       email={user?.primaryEmailAddress?.emailAddress ?? null}
       onSignOut={onSignOut}
@@ -78,7 +81,9 @@ function SettingsBody(props: {
   const { state, executeLocalCommands } = useAppStore();
   const approved = resolvedApprovedMethods(state.folded.stackPreferences.get("default"));
   const [autoSend, setAutoSend] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [savingAutoSend, setSavingAutoSend] = useState(true);
+  const [autoSendError, setAutoSendError] = useState<string | null>(null);
+
   const [pingResult, setPingResult] = useState<PingResult | null>(null);
   const [pingError, setPingError] = useState<string | null>(null);
   const [usage, setUsage] = useState<UsageGetResult | null>(null);
@@ -90,8 +95,11 @@ function SettingsBody(props: {
       .then((setting) => {
         if (active) setAutoSend(setting);
       })
-      .catch((error) => {
-        Alert.alert("Settings unavailable", error instanceof Error ? error.message : String(error));
+      .catch(() => {
+        if (active) setAutoSendError("Could not read the dictation setting.");
+      })
+      .finally(() => {
+        if (active) setSavingAutoSend(false);
       });
     return () => {
       active = false;
@@ -99,12 +107,15 @@ function SettingsBody(props: {
   }, []);
 
   async function onAutoSendChange(enabled: boolean) {
-    setAutoSend(enabled);
+    setSavingAutoSend(true);
+    setAutoSendError(null);
     try {
       await setAutoSendDictation(enabled);
-    } catch (error) {
-      setAutoSend(!enabled);
-      Alert.alert("Could not save setting", error instanceof Error ? error.message : String(error));
+      setAutoSend(enabled);
+    } catch {
+      setAutoSendError("Could not save the dictation setting. Try again.");
+    } finally {
+      setSavingAutoSend(false);
     }
   }
 
@@ -119,6 +130,7 @@ function SettingsBody(props: {
     try {
       setUsage(await engine.client.usageGet());
     } catch (error) {
+      setUsage(null);
       setUsageError(error instanceof Error ? error.message : "Usage could not be loaded.");
     }
   }
@@ -126,21 +138,6 @@ function SettingsBody(props: {
   useEffect(() => {
     void onRefreshUsage();
   }, []);
-
-  async function onExport() {
-    setBusy(true);
-    try {
-      await shareEventsJsonl();
-    } catch (error) {
-      Alert.alert("Export failed", error instanceof Error ? error.message : "Unknown error");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function onSignOut() {
-    await props.onSignOut();
-  }
 
   async function onPing() {
     setPingError(null);
@@ -157,31 +154,6 @@ function SettingsBody(props: {
       setPingResult(null);
       setPingError(error instanceof Error ? error.message : "ping failed");
     }
-  }
-
-  function onDeleteAccount() {
-    Alert.alert("Delete account", "This will wipe local data and request remote deletion.", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: () => {
-          void (async () => {
-            setBusy(true);
-            try {
-              await props.onDeleteAccount();
-            } catch (error) {
-              Alert.alert(
-                "Delete failed",
-                error instanceof Error ? error.message : "Unknown error",
-              );
-            } finally {
-              setBusy(false);
-            }
-          })();
-        },
-      },
-    ]);
   }
 
   return (
@@ -230,11 +202,15 @@ function SettingsBody(props: {
                 {method.title}
               </Text>
               <Switch
+                accessibilityLabel={`Allow ${method.title}`}
                 value={on}
                 onValueChange={(enabled) => {
                   const next = enabled
                     ? withApprovedMethod(state.folded.stackPreferences.get("default"), method.id)
-                    : withoutApprovedMethod(state.folded.stackPreferences.get("default"), method.id);
+                    : withoutApprovedMethod(
+                        state.folded.stackPreferences.get("default"),
+                        method.id,
+                      );
                   void executeLocalCommands([
                     {
                       type: "preferences.update",
@@ -266,6 +242,7 @@ function SettingsBody(props: {
           </Text>
         ) : null}
         <Pressable
+          accessibilityRole="button"
           onPress={() => void onRefreshUsage()}
           style={{ minHeight: 36, justifyContent: "center" }}
         >
@@ -281,15 +258,23 @@ function SettingsBody(props: {
             Auto-send after dictate
           </Text>
           <Switch
+            accessibilityLabel="Auto-send after dictate"
+            disabled={savingAutoSend}
             value={autoSend}
             onValueChange={(value) => void onAutoSendChange(value)}
             trackColor={{ true: theme.colors.pine, false: theme.colors.line }}
           />
         </View>
+        {autoSendError && (
+          <Text accessibilityRole="alert" style={{ color: theme.colors.danger }}>
+            {autoSendError}
+          </Text>
+        )}
       </Section>
 
       <Section title="Debug">
         <Pressable
+          accessibilityRole="button"
           onPress={() => void onPing()}
           style={{ minHeight: 36, justifyContent: "center" }}
         >
@@ -306,41 +291,7 @@ function SettingsBody(props: {
         </Text>
       </Section>
 
-      <Pressable
-        disabled={busy}
-        onPress={() => void onExport()}
-        style={[styles.button, { backgroundColor: theme.colors.pine, opacity: busy ? 0.6 : 1 }]}
-      >
-        <Text style={{ color: theme.colors.onPine, fontWeight: "600", textAlign: "center" }}>
-          {busy ? "Exporting…" : "Export JSONL"}
-        </Text>
-      </Pressable>
-
-      <Pressable
-        onPress={() => void onSignOut()}
-        style={[
-          styles.button,
-          {
-            backgroundColor: theme.colors.surface,
-            borderColor: theme.colors.line,
-            borderWidth: StyleSheet.hairlineWidth,
-          },
-        ]}
-      >
-        <Text style={{ color: theme.colors.ink, fontWeight: "600", textAlign: "center" }}>
-          Sign out
-        </Text>
-      </Pressable>
-
-      <Pressable
-        disabled={busy}
-        onPress={onDeleteAccount}
-        style={[styles.button, { backgroundColor: theme.colors.danger, opacity: busy ? 0.6 : 1 }]}
-      >
-        <Text style={{ color: "#fff", fontWeight: "600", textAlign: "center" }}>
-          Delete account
-        </Text>
-      </Pressable>
+      <AccountActions {...props} />
     </Screen>
   );
 }
@@ -386,13 +337,5 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-  },
-  button: {
-    borderRadius: 16,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    marginBottom: 10,
-    minHeight: 48,
-    justifyContent: "center",
   },
 });

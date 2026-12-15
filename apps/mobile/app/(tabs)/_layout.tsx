@@ -88,7 +88,7 @@ export default function TabsLayout() {
           ),
         }}
       />
-      <Tabs.Screen name="triage" options={{ href: null }} />
+      <Tabs.Screen name="triage" options={{ tabBarButton: () => null }} />
       <Tabs.Screen
         name="chat"
         options={{

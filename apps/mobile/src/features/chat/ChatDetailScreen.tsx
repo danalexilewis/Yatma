@@ -1,4 +1,4 @@
-import type { BatchCommand, ChatStreamItem, Event } from '@yatma/core';
+import type { BatchCommand, ChatStreamItem } from '@yatma/core';
 import {
 	assistantMessageId,
 	formatRef,
@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ReviewPanel } from './ReviewPanel';
+import { latestAgentChange } from './agentChange';
 import { ChangeCard } from './ChangeCard';
 import { summarizeChangeEvents } from './changeSummary';
 import { ConversationSearch } from './ConversationSearch';
@@ -40,12 +41,6 @@ import { useTheme } from '../../theme/theme';
 import { Screen, ScreenHeader } from '../../ui';
 import { UndoReasonDialog } from '../../ui/UndoReasonDialog';
 
-type LiveChange = {
-	readonly batchId: string;
-	readonly events: readonly Event[];
-	readonly summaryLabel: string;
-};
-
 /** The permanent conversation keeps its original replies and live task references. */
 export function ChatDetailScreen() {
 	const {
@@ -70,8 +65,8 @@ export function ChatDetailScreen() {
 	const [busy, setBusy] = useState(false);
 	const [turnId, setTurnId] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
-	const [liveChange, setLiveChange] = useState<LiveChange | null>(null);
-	const [undoDialogOpen, setUndoDialogOpen] = useState(false);
+	const [undoTarget, setUndoTarget] = useState<string | null>(null);
+	const liveChange = latestAgentChange(store.state.folded.events, PERSONAL_THREAD_ID);
 	const composerSubmit = useRef<((text: string) => Promise<void>) | null>(null);
 	const focusNonce = useRef(0);
 	const observedTurnIds = useRef(new Set<string>());
@@ -88,7 +83,7 @@ export function ChatDetailScreen() {
 	useEffect(() => {
 		setStreaming('');
 		setStreamTurnId(null);
-		setLiveChange(null);
+		setUndoTarget(null);
 		setBusy(false);
 		setTurnId(null);
 		setDraft('');
@@ -150,11 +145,6 @@ export function ChatDetailScreen() {
 							: 'Could not save the changes.'
 					)
 				);
-			setLiveChange({
-				batchId: item.batchId,
-				events: item.events,
-				summaryLabel: item.summary
-			});
 		}
 		if (item.kind === 'done') {
 			setTurnId(null);
@@ -189,7 +179,7 @@ export function ChatDetailScreen() {
 				setBusy(true);
 				setError(null);
 				setStreaming('');
-				setLiveChange(null);
+				setUndoTarget(null);
 				await resumeChatTurn({
 					chatId: PERSONAL_THREAD_ID,
 					handlers: {
@@ -227,11 +217,6 @@ export function ChatDetailScreen() {
 			const result = await wrapUpChat(PERSONAL_THREAD_ID);
 			if (result?.events?.length) {
 				await store.mergeRemoteEvents(result.events);
-				setLiveChange({
-					batchId: result.batchId,
-					events: result.events,
-					summaryLabel: 'Handbook updated'
-				});
 			}
 		} catch (cause) {
 			setError(cause instanceof Error ? cause.message : String(cause));
@@ -303,7 +288,7 @@ export function ChatDetailScreen() {
 		setBusy(true);
 		setError(null);
 		setStreaming('');
-		setLiveChange(null);
+		setUndoTarget(null);
 		try {
 			const onItem = (item: ChatStreamItem) => {
 				if (accountRef.current === accountId) applyTurnItem(item);
@@ -325,15 +310,6 @@ export function ChatDetailScreen() {
 					workspace: store.state.folded,
 					executeLocalCommands: (commands, context) =>
 						store.executeLocalCommands(commands, context),
-					onApplied: (change) => {
-						if (accountRef.current === accountId) {
-							setLiveChange({
-								batchId: change.batchId,
-								events: change.events,
-								summaryLabel: change.summary
-							});
-						}
-					},
 					handlers: { onItem }
 				});
 			} else {
@@ -366,18 +342,21 @@ export function ChatDetailScreen() {
 	}
 
 	async function onUndo(reason: string) {
-		if (!liveChange) return;
+		if (!undoTarget || undoTarget !== liveChange?.batchId) return;
 		try {
 			const result = await store.undoBatch(
 				liveChange.batchId,
 				liveChange.events,
 				reason
 			);
-			setLiveChange(null);
-			setUndoDialogOpen(false);
+			setUndoTarget(null);
 			if (result.skipped.length)
 				setError(
-					`${result.skipped.length} changes were preserved because they changed later.`
+					result.skipped.map(skip =>
+						`${skip.entityId} · ${skip.field} kept (${skip.reason === 'changed_since'
+							? 'edited later'
+							: skip.reason === 'missing_entity' ? 'item unavailable' : 'no prior value'}).`
+					).join('\n')
 				);
 		} catch (cause) {
 			setError(cause instanceof Error ? cause.message : String(cause));
@@ -474,10 +453,8 @@ ${text}`
 					liveChange ? (
 						<View style={styles.progress}>
 							<ChangeCard
-								summary={summarizeChangeEvents(liveChange.events, [
-									{ label: liveChange.summaryLabel }
-								])}
-								onUndo={() => setUndoDialogOpen(true)}
+								summary={summarizeChangeEvents(liveChange.events, liveChange.reasons)}
+								onUndo={busy ? undefined : () => setUndoTarget(liveChange.batchId)}
 							/>
 						</View>
 					) : null
@@ -549,8 +526,9 @@ ${text}`
 				}}
 			/>
 			<UndoReasonDialog
-				visible={undoDialogOpen}
-				onCancel={() => setUndoDialogOpen(false)}
+				key={store.state.accountId ?? 'offline'}
+				visible={!!undoTarget && undoTarget === liveChange?.batchId}
+				onCancel={() => setUndoTarget(null)}
 				onSubmit={onUndo}
 			/>
 		</Screen>

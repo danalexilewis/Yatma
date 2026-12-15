@@ -296,6 +296,50 @@ describe("eventStore", () => {
     ),
   );
 
+  it.effect("recovers the committed receipt after acknowledgement loss and preserves sequence on mixed retry", () =>
+    withStore(
+      Effect.gen(function* () {
+        const now = "2026-10-06T00:00:00.000Z";
+        const committed = taskCreated({
+          id: ulid("01ACKLOSTCOMMITTED00000001"),
+          taskId: "t_ACKTST01",
+          at: now,
+        });
+        const notYetSent = taskCreated({
+          id: ulid("01ACKLOSTUNSENT00000001"),
+          taskId: "t_ACKTST02",
+          at: now,
+        });
+
+        // Simulate process death after transaction commit but before the client
+        // persisted the acknowledgement: replay must recover the original receipt.
+        const first = yield* EventStore.pushEvents([committed], now);
+        expect(first.ok).toBe(true);
+        if (!first.ok) return;
+        expect(first.result.assigned).toEqual([{ id: committed.id, seq: 1 }]);
+        const recovered = yield* EventStore.pushEvents([committed], now);
+        expect(recovered.ok).toBe(true);
+        if (!recovered.ok) return;
+        expect(recovered.result.accepted).toEqual([]);
+        expect(recovered.result.assigned).toEqual([{ id: committed.id, seq: 1 }]);
+
+        // A retry containing both a committed and a previously unseen event
+        // must return the original assignment and append only the new event.
+        const mixed = yield* EventStore.pushEvents([committed, notYetSent], now);
+        expect(mixed.ok).toBe(true);
+        if (!mixed.ok) return;
+        expect(mixed.result.assigned).toEqual([
+          { id: committed.id, seq: 1 },
+          { id: notYetSent.id, seq: 2 },
+        ]);
+        expect((yield* EventStore.eventsAfter(0)).events.map((event) => event.id)).toEqual([
+          committed.id,
+          notYetSent.id,
+        ]);
+      }),
+    ),
+  );
+
   it.effect("prevalidates the complete batch before writing", () =>
     withStore(
       Effect.gen(function* () {

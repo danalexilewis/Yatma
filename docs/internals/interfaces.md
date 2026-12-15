@@ -555,8 +555,17 @@ before new clients; older messages omit the field and still fold.
 `present_deliverable` validates and holds cards on the in-flight turn;
 `read_deliverable` returns a stored body so a later turn can revise it.
 `buildContext` includes copy text up to a small cap and a file title/excerpt.
-The assistant reply stays short; the thread renders Copy, Open, and Share from
+The assistant reply stays short; the thread renders Copy, Open and a platform file action from
 the structured payload. Image payloads are rejected.
+
+File cards and Settings export call the same [text file adapter](../../apps/mobile/src/export/textFile.types.ts).
+Metro resolves [web](../../apps/mobile/src/export/textFile.web.ts) to a UTF-8 Blob download
+and [native](../../apps/mobile/src/export/textFile.ts) to an isolated cache directory
+with cleanup after the share call settles. Both sanitize the filename, preserve
+the entire body and pass text/markdown, text/plain or application/x-ndjson.
+Callers display failures and keep the source intact. Resolving the call indicates
+handoff only. A receipt from the destination requires separate verification.
+The adapter adds no journal fields, network uploads or reader changes.
 
 See the [product description](../product.md#copy-and-files-from-chat) and
 [Gurki acceptance model](../specs/chat-deliverables.spec.md). Scripted turn,
@@ -582,3 +591,13 @@ icon remains available. Image bytes are not journal events. Private file uploads
 use authenticated host byte routes and a stage-owned R2 bucket; configuration is
 described in [Cloudflare image setup](../development/cloudflare-images.md).
 Generated tiles require no remote image storage.
+
+## Recovering a change card
+
+The [local development turn](../../apps/mobile/src/sync/localDevChat.ts) assigns one agent actor and batch ID to all tool writes from that turn. Each tool uses the existing mutation writer. Separate writes remain separate transactions. They share the Undo boundary. The [Conversation selector](../../apps/mobile/src/features/chat/agentChange.ts) reads the current account's ordered committed events. It finds the latest agent mutation for this thread, collects its batch and distinct reasons, and excludes chat bootstrap and message records. A committed undo suppresses the batch. Manual changes remain subject to the normal field provenance checks. The UI only offers Undo when the turn is idle.
+
+These changes reuse existing event fields. Older local-development events written as a user stay readable and are never reclassified by guessing from a timestamp. They cannot retroactively recover an agent card. This view shows the latest batch only. The connected supervisor and two-client recovery still require staging verification.
+
+## Account cleanup
+
+Settings requires a signed-in account matching the hydrated local workspace. The Worker must acknowledge deletion before the client attempts its local wipe. The database lock captures the selected database and checks its name against the initiating account. An account switch prevents cleanup of a different database. Failure leaves retry guidance visible, including the possibility of partial remote cleanup.

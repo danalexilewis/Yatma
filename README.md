@@ -124,3 +124,7 @@ with bottom controls and the stack below. Assistant replies can attach copy-read
 text or a shareable `.md`/`.txt` file. See the
 [refinement ledger](docs/plans/next-build.md#product-refinements--2026-11-11)
 for implemented behavior, checks, and pending external acceptance.
+
+## Feature coverage
+
+Use the [feature index](docs/feature-index.md) to find implementation, focused tests, browser journeys and unresolved release gates for an outcome. Update the affected rows and evidence when changing features. The [verification guide](docs/development/feature-verification.md) explains how to run the local checks, interpret substitutions and record device and service results.
