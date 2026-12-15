@@ -390,6 +390,8 @@ test("opening Today from Conversation returns focus to the task after dismissal"
   await expect(page.getByLabel("Message Cogsworth")).toBeFocused();
   await expect(page.getByLabel(/^Updates from Cogsworth for /)).toHaveCount(0);
   await page.keyboard.press("Shift+Tab");
+  await expect(page.getByLabel("Review inbox")).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
   const today = page.getByRole("link", { name: "Open Today", exact: true });
   await expect(today).toBeFocused();
   await page.keyboard.press("Enter");
@@ -439,5 +441,56 @@ test(
         animations: "disabled",
       });
     }
+  },
+);
+
+test(
+  "appearance palettes share columns across panel widths",
+  { tag: "@storyboard" },
+  async ({ page }, info) => {
+    await page.goto("/settings");
+    const accents = page.getByRole("radiogroup", { name: "Accent", exact: true });
+    const surfaces = page.getByRole("radiogroup", { name: "Surfaces", exact: true });
+    const positions = (group: Locator) =>
+      group
+        .getByRole("radio")
+        .evaluateAll((nodes) =>
+          nodes.slice(-8).map((node) => Math.round(node.getBoundingClientRect().x)),
+        );
+    for (const width of [1280, 1000, 769, 744, 390, 320]) {
+      await page.setViewportSize({ width, height: 940 });
+      await expect(surfaces).toBeVisible();
+      await expect
+        .poll(async () => {
+          const xs = await positions(accents);
+          return (
+            xs.length === 8 &&
+            [4, 8].includes(new Set(xs).size) &&
+            xs.join() === (await positions(surfaces)).join()
+          );
+        })
+        .toBe(true);
+      await page.screenshot({ path: info.outputPath("palette-" + width + ".png") });
+    }
+    await storyboard(page, "Choose independent colours", async (click) => {
+      await click(
+        page.getByLabel("Ocean accent", { exact: true }),
+        "Choose Ocean",
+        "Ocean is the active accent",
+        accents,
+        async () => {
+          await expect(page.getByLabel("Ocean accent", { exact: true })).toBeChecked();
+        },
+      );
+      await click(
+        page.getByLabel("Rose surfaces", { exact: true }),
+        "Choose Rose",
+        "The surface palette changes independently",
+        surfaces,
+        async () => {
+          await expect(page.getByLabel("Rose surfaces", { exact: true })).toBeChecked();
+        },
+      );
+    });
   },
 );

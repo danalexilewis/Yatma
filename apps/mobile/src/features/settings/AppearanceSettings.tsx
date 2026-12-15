@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import {
   Alert,
@@ -48,9 +49,12 @@ function moveRadio(event: Parameters<NonNullable<ViewProps["onKeyDown"]>>[0]) {
 export function AppearanceSettings() {
   const { theme, preference, setPreference } = useAppearance();
   const colors = theme.colors;
+  const [paletteWidth, setPaletteWidth] = useState(0);
+  // Keep both palettes on the same columns, including in a split settings pane.
+  const cellWidth = paletteWidth >= 544 ? "12.5%" : "25%";
 
   return (
-    <View>
+    <View onLayout={(event) => setPaletteWidth(event.nativeEvent.layout.width)}>
       <Text style={[styles.label, { color: colors.muted, marginBottom: 6 }]}>Assistant name</Text>
       <TextInput
         accessibilityLabel="Assistant name"
@@ -90,10 +94,15 @@ export function AppearanceSettings() {
               onPress={() =>
                 void setPreference({ ...preference, accent: accent.id }).catch(reportSaveError)
               }
-              style={[styles.swatchHit, { borderColor: selected ? colors.ink : "transparent" }]}
+              style={[styles.swatchHit, { width: cellWidth }]}
             >
-              <View style={[styles.swatch, { backgroundColor: fill }]}>
-                {selected ? <Ionicons name="checkmark" size={16} color={mark} /> : null}
+              <View
+                {...focus.mark}
+                style={[styles.swatchRing, { borderColor: selected ? colors.ink : "transparent" }]}
+              >
+                <View style={[styles.swatch, { backgroundColor: fill }]}>
+                  {selected ? <Ionicons name="checkmark" size={16} color={mark} /> : null}
+                </View>
               </View>
             </Pressable>
           );
@@ -108,6 +117,7 @@ export function AppearanceSettings() {
         style={styles.swatches}
       >
         {surfaces.map((surface) => {
+          const automatic = surface.id === "match" || surface.id === "neutral";
           const selected = preference.surface === surface.id;
           const sample = createTheme(theme.scheme, preference.accent, surface.id).colors;
           return (
@@ -123,7 +133,11 @@ export function AppearanceSettings() {
               onPress={() =>
                 void setPreference({ ...preference, surface: surface.id }).catch(reportSaveError)
               }
-              style={styles.surfaceChoice}
+              style={[
+                styles.surfaceChoice,
+                { width: automatic ? "50%" : cellWidth },
+                automatic && styles.automatic,
+              ]}
             >
               <View
                 {...focus.mark}
@@ -270,11 +284,16 @@ const styles = StyleSheet.create({
   swatches: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 4,
+    rowGap: 6,
   },
   swatchHit: {
-    width: 48,
-    height: 48,
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  swatchRing: {
+    width: 44,
+    height: 44,
     borderRadius: radius.round,
     borderWidth: stroke.selected,
     alignItems: "center",
@@ -288,15 +307,20 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   surfaceChoice: {
-    minWidth: 64,
     minHeight: 60,
     alignItems: "center",
     justifyContent: "flex-start",
     gap: 4,
-    padding: 4,
+    paddingVertical: 4,
+  },
+  automatic: {
+    flexDirection: "row",
+    minHeight: 48,
+    justifyContent: "center",
+    gap: 6,
   },
   surfaceSwatch: {
-    width: 48,
+    width: 46,
     height: 32,
     borderRadius: radius.tile,
     padding: 4,
@@ -310,6 +334,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   surfaceLabel: {
+    textAlign: "center",
+    flexShrink: 1,
     fontSize: 12,
   },
   modes: {
