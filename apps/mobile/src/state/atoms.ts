@@ -129,6 +129,7 @@ const initialState: AppState = {
 };
 
 type LocalCommandContext = {
+  readonly commitBatch?: (events: readonly Event[]) => Promise<FoldedEntities>;
   readonly batchId?: BatchId;
   readonly undoes?: BatchId;
   readonly actor?: Actor;

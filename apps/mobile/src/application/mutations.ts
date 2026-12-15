@@ -102,7 +102,7 @@ export function createLocalMutationWriter(deps: LocalMutationWriterDeps) {
   async function execute(
     source: LocalCommandSource,
     actor: Actor,
-    context?: { readonly batchId?: BatchId; readonly undoes?: BatchId },
+    context?: LocalBatchContext,
   ): Promise<LocalMutationResult> {
     const generation = deps.sessionGeneration();
     return withTimeReports(generation, async (reports) => {
@@ -282,13 +282,19 @@ async function readCurrentSnapshot(
   return snapshot;
 }
 
+export type LocalBatchContext = {
+  readonly batchId?: BatchId;
+  readonly undoes?: BatchId;
+  readonly commitBatch?: (events: readonly Event[]) => Promise<FoldedEntities>;
+};
+
 async function executeFromSnapshot(
   deps: LocalMutationWriterDeps,
   generation: number,
   snapshot: HydratedLocalState,
   commands: readonly BatchCommand[],
   actor: Actor,
-  context?: { readonly batchId?: BatchId; readonly undoes?: BatchId },
+  context?: LocalBatchContext,
   reports: readonly TimeReport[] = [],
 ): Promise<LocalMutationResult> {
   const now = (deps.now ?? (() => new Date().toISOString()))();
@@ -320,7 +326,7 @@ async function executeFromSnapshot(
   assertGeneration(deps, generation);
   let folded: FoldedEntities;
   try {
-    folded = await deps.commitBatch(stamped.success);
+    folded = await (context?.commitBatch ?? deps.commitBatch)(stamped.success);
   } catch (error) {
     deps.onStorageFailure?.(error);
     throw mutationFailure("storage_failed", "Local changes could not be saved", error);

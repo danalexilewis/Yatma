@@ -17,6 +17,8 @@ import { CaptureSheet } from "../capture/CaptureSheet";
 import { consumeCaptureOpen, subscribeCaptureOpen } from "../capture/captureIntent";
 import { useDictation } from "../dictation";
 import { getAutoSendDictation } from "../settings/autoSendPreference";
+import { commitLocalAgentBatch } from "../../db/database";
+import { localConversation } from "../../application/conversation";
 import { useAppStore } from "../../state/atoms";
 import {
   findActiveChatTurn,
@@ -232,6 +234,89 @@ export function ChatDetailScreen() {
     }
   }
 
+  const account = store.state.accountId;
+  const [interruptedMessage, setInterruptedMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    setInterruptedMessage(null);
+    if (!account && !busy) {
+      void localConversation(account).recover({ query: { threadId: PERSONAL_THREAD_ID } }).then(result => {
+        if (current && result.isOk()) setInterruptedMessage(result.value?.messageId ?? null);
+      });
+    }
+    return () => { current = false; };
+  }, [account, busy]);
+
+  async function runDeviceTurn(text: string, messageId: string, readOnly = false) {
+    const accountId = store.state.accountId;
+    const controller = new AbortController();
+    localTurn.current = controller;
+    const conversation = localConversation(accountId);
+    const attempt = { threadId: PERSONAL_THREAD_ID, messageId, turnId: generateShortId("c_") };
+    const started = await conversation.start({ body: attempt });
+    if (started.isErr()) throw new Error(started.error.message);
+    let operation = 0;
+    try {
+      await sendLocalDevChatTurn({
+        signal: controller.signal,
+        attemptId: attempt.turnId,
+        readOnly,
+        executeCurrentLocalCommands: (commands, context) => {
+          const id = attempt.turnId + ":applied:" + ++operation;
+          return store.executeCurrentLocalCommands(commands, {
+            ...context,
+            commitBatch: events => commitLocalAgentBatch(events, {
+              ...attempt, id, kind: "applied", timestamp: Date.now(),
+              ...(context?.batchId ? { batchId: context.batchId } : {}),
+            }, accountId),
+          });
+        },
+        async commitReply(command) {
+          await store.executeLocalCommands([command], {
+            commitBatch: events => commitLocalAgentBatch(events, {
+              ...attempt, id: attempt.turnId + ":completed", kind: "completed", timestamp: Date.now(),
+            }, accountId),
+          });
+        },
+        accountId,
+        chatId: PERSONAL_THREAD_ID,
+        text,
+        history: chat?.messages ?? [],
+        workspace: store.state.folded,
+        executeLocalCommands: (commands, context) => store.executeLocalCommands(commands, context),
+        handlers: {
+          onItem: item => {
+            if (accountRef.current === accountId) applyTurnItem(item);
+          },
+        },
+      });
+    } catch (error) {
+      await conversation.settle({ body: { ...attempt, outcome: controller.signal.aborted ? "stopped" : "failed" } });
+      throw error;
+    }
+    if (controller.signal.aborted) {
+      const saved = await conversation.settle({ body: { ...attempt, outcome: "stopped" } });
+      if (saved.isErr()) throw new Error(saved.error.message);
+    }
+  }
+
+  async function continueInterrupted() {
+    const pending = chat?.messages.find(message => message.id === interruptedMessage && message.role === "user");
+    if (!pending || busy || blocked.current) return;
+    setBusy(true);
+    setError(null);
+    setInterruptedMessage(null);
+    try {
+      await runDeviceTurn(pending.text, pending.id, true);
+    } catch (cause) {
+      if (accountRef.current === account)
+        setError(cause instanceof Error ? cause.message : "Could not continue the saved turn.");
+    } finally {
+      if (accountRef.current === account) setBusy(false);
+    }
+  }
+
   async function onSend(text: string) {
     if (blocked.current || busy) return;
     const accountId = store.state.accountId;
@@ -273,20 +358,7 @@ export function ChatDetailScreen() {
           handlers: { onItem },
         });
       } else if (!accountId) {
-        const controller = new AbortController();
-        localTurn.current = controller;
-        await sendLocalDevChatTurn({
-          signal: controller.signal,
-          executeCurrentLocalCommands: store.executeCurrentLocalCommands,
-          accountId,
-          chatId: PERSONAL_THREAD_ID,
-          text,
-          history: chat?.messages ?? [],
-          workspace: store.state.folded,
-          executeLocalCommands: (commands, context) =>
-            store.executeLocalCommands(commands, context),
-          handlers: { onItem },
-        });
+        await runDeviceTurn(text, messageId);
       } else {
         setError("Message saved locally. Hosted agent connections are unavailable in this build.");
         return;
@@ -304,11 +376,10 @@ export function ChatDetailScreen() {
   async function onStop() {
     try {
       localTurn.current?.abort();
-      if (getSyncEngine())
-        await stopChatTurn({
-          chatId: PERSONAL_THREAD_ID,
-          turnId: turnId ?? undefined,
-        });
+      if (getSyncEngine()) await stopChatTurn({
+        chatId: PERSONAL_THREAD_ID,
+        turnId: turnId ?? undefined,
+      });
       setBusy(false);
       setTurnId(null);
     } catch (cause) {
@@ -420,11 +491,7 @@ ${text}`
           liveChange && !activity.active ? (
             <View style={styles.progress}>
               <ChangeCard
-                summary={summarizeChangeEvents(
-                  liveChange.events,
-                  liveChange.reasons,
-                  store.state.folded,
-                )}
+                summary={summarizeChangeEvents(liveChange.events, liveChange.reasons, store.state.folded)}
                 onUndo={busy ? undefined : () => setUndoTarget(liveChange.batchId)}
               />
             </View>
@@ -447,6 +514,11 @@ ${text}`
         />
       ) : null}
       <View style={styles.status}>
+        {interruptedMessage && !busy ? (
+          <Pressable accessibilityRole="button" onPress={() => void continueInterrupted()}>
+            <Text style={{ color: theme.colors.pine, padding: 12 }}>Continue interrupted turn</Text>
+          </Pressable>
+        ) : null}
         {error ? (
           <Text
             accessibilityRole="alert"
