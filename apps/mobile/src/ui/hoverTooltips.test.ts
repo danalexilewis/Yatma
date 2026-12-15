@@ -68,3 +68,11 @@ it("does not show tooltips for text buttons, text links or icons alongside text"
     expect(control.hasAttribute("title")).toBe(false);
   }
 });
+
+it("keeps a mini card's full task title even when it starts with an action verb", () => {
+  document.body.innerHTML =
+    '<button data-tooltip-text="Finish the report"><span>FR</span></button>';
+  hover(document.querySelector("span")!);
+  vi.advanceTimersByTime(150);
+  expect(text()).toBe("Finish the report");
+});

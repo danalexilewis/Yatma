@@ -50,11 +50,13 @@ export function installHoverTooltips(document: Document): () => void {
     if (!control || control.matches('input, textarea, select, [contenteditable="true"]')) return;
     // Icon fonts use private-use glyphs; standalone symbols also carry no visible action label.
     const visibleText = (control.textContent ?? "").replace(/[\p{Co}\p{S}]/gu, "").trim();
-    if (visibleText) {
+    // A cover can show initials while its tooltip needs the complete, unabridged title.
+    const explicitText = control.getAttribute("data-tooltip-text");
+    if (visibleText && !explicitText) {
       control.removeAttribute("title");
       return;
     }
-    const label = tooltipLabel(control, document);
+    const label = explicitText ?? tooltipLabel(control, document);
     if (!label) return;
     active = control;
     originalTitle = control.getAttribute("title");
@@ -74,7 +76,8 @@ export function installHoverTooltips(document: Document): () => void {
         borderRadius: `${radius.tile}px`,
         padding: "6px 9px",
         font: "12px/18px system-ui, sans-serif",
-        maxWidth: "260px",
+        maxWidth: "min(260px, calc(100vw - 36px))",
+        overflowWrap: "anywhere",
         boxShadow: "0 3px 12px #0003",
       });
       document.body.append(tooltip);

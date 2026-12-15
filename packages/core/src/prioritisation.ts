@@ -7,10 +7,7 @@ import { TaskId, type ChatId } from "./ids.ts";
 import { MATRIX_QUADRANTS } from "./matrix.ts";
 import { isOpenTask, sortTasksByPosition } from "./rules.ts";
 import { Title, type Placement, type Quadrant, type Task, type TaskPriority } from "./schemas.ts";
-import {
-  PrioritisationMethod,
-  type StackPreferences,
-} from "./stackSchemas.ts";
+import { PrioritisationMethod, type StackPreferences } from "./stackSchemas.ts";
 import { selectThreadTasks } from "./thread.ts";
 
 export const DEFAULT_APPROVED_METHODS: readonly PrioritisationMethod[] = [
@@ -222,13 +219,12 @@ export function parsePrioritisationMessage(text: string): PrioritisationMessage 
 }
 
 /** Intro line plus a canonical fence the thread can render. */
-export function formatPrioritisationMessage(
-  body: string,
-  session: PrioritisationSession,
-): string {
+export function formatPrioritisationMessage(body: string, session: PrioritisationSession): string {
   const json = JSON.stringify(session);
   const intro = body.trim();
-  return intro ? `${intro}\n\n\`\`\`prioritise\n${json}\n\`\`\`` : `\`\`\`prioritise\n${json}\n\`\`\``;
+  return intro
+    ? `${intro}\n\n\`\`\`prioritise\n${json}\n\`\`\``
+    : `\`\`\`prioritise\n${json}\n\`\`\``;
 }
 
 export function sessionIntro(session: Extract<PrioritisationSession, { status: "open" }>): string {
@@ -345,10 +341,7 @@ export function applyCardDecision(
 }
 
 /** Place the inserted task among the session ranking; global order follows that neighbor. */
-export function placementForInsert(
-  rankedBefore: readonly TaskId[],
-  index: number,
-): Placement {
+export function placementForInsert(rankedBefore: readonly TaskId[], index: number): Placement {
   if (rankedBefore.length === 0) return { kind: "top" };
   if (index <= 0) return { kind: "before", taskId: rankedBefore[0]! };
   if (index >= rankedBefore.length) return { kind: "after", taskId: rankedBefore.at(-1)! };
@@ -411,15 +404,13 @@ export function closeSession(
     return task && !task.deletedAt ? [task] : [];
   });
   const ordered =
-    session.method === "rank" || session.method === "cards"
-      ? sortTasksByPosition(live)
-      : live;
+    session.method === "rank" || session.method === "cards" ? sortTasksByPosition(live) : live;
   const items = ordered.map((task) => ({
     id: task.id,
     title: task.title,
     notes: task.notes,
     imageUrl: task.imageUrl ?? null,
-    projectImageUrl: task.projectId ? projects?.get(task.projectId)?.imageUrl ?? null : null,
+    projectImageUrl: task.projectId ? (projects?.get(task.projectId)?.imageUrl ?? null) : null,
     value: fieldValue(task, session.method),
   }));
   return {
@@ -457,17 +448,18 @@ export type OpenPrioritisationPlan =
       readonly taskCount: number;
       readonly closedPrevious: number;
     }
-  | { readonly ok: false; readonly code: "unapproved" | "no_methods"; readonly message: string };
+  | {
+      readonly ok: false;
+      readonly code: "unapproved" | "no_methods" | "too_many_tasks";
+      readonly message: string;
+    };
 
 function ensureChatCommands(folded: FoldedEntities, chatId: ChatId): BatchCommand[] {
   if (folded.chats.has(chatId)) return [];
   return [{ type: "chat.create", chatId, input: { projectId: null, title: "My thread" } }];
 }
 
-function scopedTasks(
-  folded: FoldedEntities,
-  taskIds: readonly string[] | undefined,
-): Task[] {
+function scopedTasks(folded: FoldedEntities, taskIds: readonly string[] | undefined): Task[] {
   if (!taskIds || taskIds.length === 0) return selectThreadTasks(folded);
   const wanted = new Set(taskIds);
   return sortTasksByPosition([...folded.tasks.values()]).filter(
@@ -539,6 +531,12 @@ export function planOpenPrioritisation(input: {
     };
   }
   const tasks = scopedTasks(input.folded, input.taskIds);
+  if (tasks.length > 200)
+    return {
+      ok: false,
+      code: "too_many_tasks",
+      message: "Choose up to 200 tasks. Ask Yatma to prioritise a project or a smaller selection.",
+    };
   const session = openSessionFor(input.method, tasks, input.perspective);
   const previous = closeOpenSessionCommands(input.folded, input.chatId);
   return {
@@ -591,9 +589,9 @@ export function planClosePrioritisation(input: {
   readonly messageId: string;
   readonly folded: FoldedEntities;
 }): BatchCommand[] {
-  const message = input.folded.chats.get(input.chatId)?.messages.find(
-    (entry) => entry.id === input.messageId,
-  );
+  const message = input.folded.chats
+    .get(input.chatId)
+    ?.messages.find((entry) => entry.id === input.messageId);
   if (!message) return [];
   const parsed = parsePrioritisationMessage(message.text);
   if (parsed.session?.status !== "open") return [];
@@ -616,9 +614,9 @@ export function planCardDecision(input: {
   readonly winner: TaskId;
   readonly strength: 1 | 2;
 }): BatchCommand[] {
-  const message = input.folded.chats.get(input.chatId)?.messages.find(
-    (entry) => entry.id === input.messageId,
-  );
+  const message = input.folded.chats
+    .get(input.chatId)
+    ?.messages.find((entry) => entry.id === input.messageId);
   if (!message) return [];
   const parsed = parsePrioritisationMessage(message.text);
   if (parsed.session?.status !== "open" || parsed.session.method !== "cards") return [];

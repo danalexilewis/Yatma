@@ -568,6 +568,8 @@ F1 · [opens Eisenhower without a model turn and freezes counts on Done](../apps
 
 B1 · [priority board closes to a durable receipt and triage redirects](../e2e/web/local.spec.ts) · [place a task with /${method} on a compact screen](../e2e/web/local.spec.ts)
 
+The [keyboard focus stays local and interrupted drags do not place tasks](../e2e/web/conversation.spec.ts) test and adjacent journeys exercise held pointer movement, cancelled and invalid drops, moving a task between stacks, Undo, keyboard entry and the saved quadrant after reload. [Screenshot review](development/feature-verification.md#conversation-screenshots) covers all six activities. Native acceptance is separate.
+
 ### TRIAGE-002
 
 Approve and disable methods · [SettingsScreen.tsx](../apps/mobile/src/features/settings/SettingsScreen.tsx) · [Guide](product.md#projects-and-priorities)
@@ -596,14 +598,16 @@ Scenario key = spec basename + exact ID, including suffixes. Repeated CP identif
 | `chat-deliverables.spec.md#CD-04` | Image requests are declined | CHAT-009 |
 | `chat-deliverables.spec.md#CD-05` | A legacy message without deliverables still renders | CHAT-003 |
 | `chat-prioritisation.spec.md#CP-01` | Local Eisenhower opens without a model turn | TRIAGE-001 |
-| `chat-prioritisation.spec.md#CP-02` | A placement writes the existing quadrant field | TRIAGE-001 |
-| `chat-prioritisation.spec.md#CP-03` | Done freezes counts from the baseline | TRIAGE-001 |
-| `chat-prioritisation.spec.md#CP-04` | A newer session freezes the earlier open card | TRIAGE-001 |
+| `chat-prioritisation.spec.md#CP-02` | Confirm saves the staged quadrant | TRIAGE-001 |
+| `chat-prioritisation.spec.md#CP-03` | Confirm freezes counts from the baseline | TRIAGE-001 |
+| `chat-prioritisation.spec.md#CP-04` | Finish one activity before opening another | TRIAGE-001 |
 | `chat-prioritisation.spec.md#CP-05` | The agent opens a method instead of interviewing | CHAT-006 |
 | `chat-prioritisation.spec.md#CP-06` | An unapproved method stays on device | TRIAGE-001 |
 | `chat-prioritisation.spec.md#CP-07` | Card pick ranks by which matters more | TRIAGE-001 |
 | `chat-prioritisation.spec.md#CP-08` | Compact cards fill the thread pane | TRIAGE-001 |
 | `chat-prioritisation.spec.md#CP-09` | Closed receipts stay a visual record | TRIAGE-001 |
+| `chat-prioritisation.spec.md#CP-10` | The held task follows the pointer | TRIAGE-001 |
+| `chat-prioritisation.spec.md#CP-11` | Activity entry keeps the decision in view | TRIAGE-001 |
 | `conversation-prioritisation.spec.md#CP-01` | Capture work into the conversation | REVIEW-001 |
 | `conversation-prioritisation.spec.md#CP-02` | Review competing work with explicit capacity | REVIEW-001 |
 | `conversation-prioritisation.spec.md#CP-03` | Commit an explicit Today selection | REVIEW-001 |

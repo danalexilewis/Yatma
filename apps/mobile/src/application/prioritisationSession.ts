@@ -53,6 +53,9 @@ export async function startPrioritisation(
     ...(input.perspective ? { perspective: input.perspective } : {}),
   });
   if (!planned.ok) throw new Error(planned.message);
+  if (!planned.taskCount) throw new Error("There are no open tasks to prioritise.");
+  if (planned.taskCount < 2 && (input.method === "rank" || input.method === "cards"))
+    throw new Error("Add another open task to compare priorities.");
   await store.executeLocalCommands(planned.commands, { batchId });
   return { messageId, kind: "open" as const, taskCount: planned.taskCount };
 }
@@ -74,6 +77,9 @@ export async function approveAndStartPrioritisation(
     approved: methods,
   });
   if (!planned.ok) throw new Error(planned.message);
+  if (!planned.taskCount) throw new Error("There are no open tasks to prioritise.");
+  if (planned.taskCount < 2 && (input.method === "rank" || input.method === "cards"))
+    throw new Error("Add another open task to compare priorities.");
   await store.executeLocalCommands(
     [
       { type: "preferences.update", set: { approvedPrioritisationMethods: [...methods] } },

@@ -22,7 +22,7 @@ import {
   type MentionSuggestion,
 } from "./mentions";
 import { startPrioritisation } from "../../application/prioritisationSession";
-import { showThreadTasks } from "../../application/threadCapture";
+import { useDailyPrompt } from "./dailyPrompt";
 import { useAppStore } from "../../state/atoms";
 import { useTheme } from "../../theme/theme";
 import { Composer } from "../../ui";
@@ -34,6 +34,9 @@ type ThreadComposerProps = {
   readonly onChangeText: (text: string) => void;
   readonly onMessage: (text: string) => Promise<void>;
   readonly onSearch: (query: string) => void;
+  readonly restoreFocus?: boolean;
+  readonly locked?: boolean;
+  readonly onList: (scope: "today" | "backlog", id: string) => void;
   readonly onLocalReply?: () => void;
   readonly onMic?: () => void;
   readonly busy?: boolean;
@@ -60,6 +63,11 @@ const BASE_COMMANDS: readonly ThreadCommand[] = [
     detail: "Search past conversations and tasks, then open a result.",
   },
   {
+    name: "/list today",
+    insert: "/list today",
+    detail: "Review today’s tasks.",
+  },
+  {
     name: "/create-skill",
     insert: "/create-skill ",
     detail: "Save a short instruction Yatma will follow later.",
@@ -83,7 +91,7 @@ function matchingCommands(
 ): readonly ThreadCommand[] {
   if (value.includes("\n")) return [];
   const text = value.trim().toLowerCase();
-  if (!text.startsWith("/") || text.includes(" ")) return [];
+  if (!text.startsWith("/") || (text.includes(" ") && !text.startsWith("/list "))) return [];
   if (/\s$/.test(value) && commands.some((command) => command.name === text)) return [];
   return commands.filter((command) => command.name.startsWith(text));
 }
@@ -91,6 +99,7 @@ function matchingCommands(
 /** Ordinary conversation input with local /list, /search, prioritisation methods, and mention selection. */
 export function ThreadComposer(props: ThreadComposerProps) {
   const theme = useTheme();
+  const prompt = useDailyPrompt();
   const store = useAppStore();
   const suggestionsId = useId();
   const input = useRef<ComponentRef<typeof TextInput>>(null);
@@ -131,7 +140,11 @@ export function ThreadComposer(props: ThreadComposerProps) {
   const showCommands = commands.length > 0 && dismissedQuery !== props.value;
   const menuCount = showMentions ? suggestions.length : commands.length;
   const selectedIndex = Math.min(activeIndex, Math.max(0, menuCount - 1));
-  const disabled = saving || props.busy;
+  const disabled = saving || props.busy || props.locked;
+  useEffect(() => {
+    if (props.restoreFocus && Platform.OS === "web" && window.matchMedia("(pointer:fine)").matches)
+      input.current?.focus();
+  }, []);
 
   useEffect(() => {
     savingRef.current = false;
@@ -222,6 +235,7 @@ export function ThreadComposer(props: ThreadComposerProps) {
     input.current?.focus();
   }
   async function send(textOverride?: string) {
+    if (props.locked) return;
     const submitted = textOverride ?? props.value;
     const request = parseComposerInput(submitted);
     if ((request.kind === "message" && !request.text) || savingRef.current || props.busy) return;
@@ -237,7 +251,7 @@ export function ThreadComposer(props: ThreadComposerProps) {
     try {
       if (request.kind === "list") {
         listIdentity.current ??= `tasks_${generateEventId()}`;
-        await showThreadTasks(store, listIdentity.current);
+        props.onList(request.today ? "today" : "backlog", listIdentity.current);
         if (generation !== account.current.generation) return;
         listIdentity.current = null;
         props.onLocalReply?.();
@@ -451,7 +465,8 @@ export function ThreadComposer(props: ThreadComposerProps) {
                 : undefined,
             "aria-autocomplete": "list",
           }}
-          placeholder="Plan your day, ask a question, /list, /create-skill…"
+          placeholder={prompt}
+          conversation
           onSend={() => void send()}
           onMic={props.onMic}
           busy={disabled}

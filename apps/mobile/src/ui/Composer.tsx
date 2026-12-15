@@ -1,4 +1,11 @@
-import { useLayoutEffect, useRef, useState, type ReactNode, type Ref, type ComponentRef } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+  type ComponentRef,
+} from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -19,6 +26,7 @@ type ComposerProps = {
   readonly value: string;
   readonly onChangeText: (text: string) => void;
   readonly placeholder: string;
+  readonly conversation?: boolean;
   readonly onSend: () => void;
   readonly onMic?: () => void;
   readonly busy?: boolean;
@@ -90,7 +98,8 @@ export function Composer(props: ComposerProps) {
       >
         <View
           style={[
-            styles.pill,
+            styles.frame,
+            props.conversation ? { alignItems: "center", paddingLeft: 12 } : undefined,
             props.modeControl ? styles.withToolbar : undefined,
             {
               backgroundColor: theme.colors.wash,
@@ -125,6 +134,7 @@ export function Composer(props: ComposerProps) {
             onBlur={() => setFocused(false)}
             style={[
               styles.input,
+              props.conversation ? { paddingVertical: 11 } : undefined,
               {
                 color: theme.colors.ink,
                 fontSize: theme.type.composer,
@@ -189,7 +199,7 @@ export function Composer(props: ComposerProps) {
 
 const styles = StyleSheet.create({
   dock: {},
-  pill: {
+  frame: {
     flexDirection: "row",
     alignItems: "flex-end",
     borderRadius: radius.card,

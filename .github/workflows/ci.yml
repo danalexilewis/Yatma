@@ -45,3 +45,9 @@ jobs:
           name: local-web-failures
           path: test-results/**/test-failed-*.png
           retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: conversation-screenshots
+          path: test-results/conversation-*/*.png
+          retention-days: 7

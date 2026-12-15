@@ -1,0 +1,483 @@
+import { expect, test } from "@playwright/test";
+
+test("the tablet heading and review action share a gutter at every pane width", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  for (const width of [390, 744, 768, 769, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    const heading = page.getByRole("heading", { name: "Plan with Yatma" });
+    const action = page.getByText(/^Needs review ·/).first();
+    await expect(action).toBeVisible();
+    await expect
+      .poll(async () =>
+        Math.abs((await heading.boundingBox())!.x - (await action.boundingBox())!.x),
+      )
+      .toBeLessThanOrEqual(1);
+    await page.screenshot({ path: info.outputPath("chat-" + width + ".png") });
+  }
+});
+
+test("a staged review survives reload and discard leaves its task intact", async ({ page }) => {
+  await page.goto("/");
+  const composer = page.getByLabel("Message Yatma");
+  await composer.fill("/list");
+  await page.getByLabel("Send", { exact: true }).click();
+  const title = page.getByLabel("Task title: Welcome to Yatma", { exact: true });
+  await title.fill("Review this later");
+  await expect(page.getByText("Confirm changes")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Task title: Review this later")).toBeVisible();
+  await page.getByLabel("Cancel activity").click();
+  await page.getByText("Discard changes").click();
+  await expect(composer).toBeVisible();
+  await composer.fill("/list");
+  await page.getByLabel("Send", { exact: true }).click();
+  await expect(title).toBeVisible();
+});
+
+test("dragging a task to a quadrant stages the placement", async ({ page }, info) => {
+  await page.setViewportSize({ width: 744, height: 1024 });
+  await page.goto("/");
+  await page.getByLabel("Message Yatma").fill("/eisenhower");
+  await page.getByLabel("Send", { exact: true }).click();
+  const card = page.getByLabel(/^Drag .* to a quadrant$/).first();
+  const cell = page.getByLabel(/^Place .* in Urgent & important$/).first();
+  await expect(cell).toBeVisible();
+  await page.screenshot({ path: info.outputPath("matrix.png") });
+  await card.dragTo(cell);
+  await expect(page.getByText("Confirm changes")).toBeVisible();
+  await page.getByText("Confirm changes").click();
+  await expect(page.getByLabel("Show Eisenhower snapshot")).toBeVisible();
+});
+
+test("dragging a rank grip changes order and Undo restores it", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Message Yatma").fill("/rank");
+  await page.getByLabel("Send", { exact: true }).click();
+  const grips = page.getByLabel(/^Drag to reorder /);
+  await expect(grips.nth(1)).toBeVisible();
+  const first = await grips.first().getAttribute("aria-label");
+  await grips.first().dragTo(grips.nth(1));
+  await expect(grips.nth(1)).toHaveAttribute("aria-label", first!);
+  await page.getByText("Undo last move").click();
+  await expect(grips.first()).toHaveAttribute("aria-label", first!);
+});
+
+for (const [width, height] of [
+  [1280, 900],
+  [744, 1024],
+] as const) {
+  test(`Eisenhower follows a held pointer and saves the exact task at ${width}`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await page.getByLabel("Message Yatma").fill("/eisenhower");
+    await page.getByLabel("Send", { exact: true }).click();
+    const card = page.getByLabel("Drag Welcome to Yatma to a quadrant");
+    await expect(card).toBeInViewport();
+    const shot = (name: string) =>
+      page.screenshot({ path: info.outputPath(name + ".png"), animations: "disabled" });
+    await expect(page.getByRole("heading", { name: "Eisenhower" })).toBeFocused();
+    await expect(page.getByLabel("Current activity")).toHaveCSS("outline-style", "none");
+    const actions = page.getByLabel("Cancel activity").locator("..");
+    await expect(actions).toHaveCSS("opacity", "1");
+    await expect(actions).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await shot("entry");
+    if (width === 744 && process.platform === "darwin") {
+      await expect(actions).toHaveScreenshot("activity-finish.png");
+    }
+    const initial = (await card.boundingBox())!;
+    const start = { x: initial.x + 40, y: initial.y + 20 };
+    const cancel = page.getByLabel("Cancel activity");
+    const dock = (await cancel.boundingBox())!;
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    for (const [dx, dy] of [
+      [24, 24],
+      [68, 75],
+      [18, 50],
+    ] as const) {
+      await page.mouse.move(start.x + dx, start.y + dy, { steps: 6 });
+      await shot("held-" + dy);
+      const box = (await card.boundingBox())!;
+      expect(Math.abs(box.y - initial.y - dy)).toBeLessThanOrEqual(4);
+      expect(Math.abs(box.x - initial.x - dx)).toBeLessThanOrEqual(4);
+    }
+    const cell = page.getByLabel("Place Welcome to Yatma in Urgent & important", { exact: true });
+    const dest = (await cell.boundingBox())!;
+    await page.mouse.move(dest.x + 42, dest.y + 35, { steps: 10 });
+    await shot("hover");
+    await page.mouse.up();
+    await expect(page.getByLabel("Inspect Urgent & important stack, 1 tasks")).toBeVisible();
+    await expect(page.getByText("1 placed · 2 left · 1 changed")).toBeVisible();
+    await shot("placed");
+    if (width === 744 && process.platform === "darwin") {
+      await expect(actions).toHaveScreenshot("activity-confirm.png");
+    }
+    expect((await cancel.boundingBox())!.x).toBeCloseTo(dock.x, 0);
+    await page.getByText("Confirm changes").click();
+    const receipt = page.getByLabel("Show Eisenhower snapshot");
+    await expect(receipt).toBeVisible();
+    await page.reload();
+    await receipt.click();
+    await expect(
+      page
+        .getByText("Welcome to Yatma", { exact: true })
+        .locator("..")
+        .getByText("Do", { exact: true }),
+    ).toBeVisible();
+  });
+}
+
+test("keyboard focus stays local and interrupted drags do not place tasks", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  const composer = page.getByLabel("Message Yatma");
+  await composer.fill("/eisenhower");
+  await page.getByLabel("Send", { exact: true }).press("Enter");
+  const heading = page.getByRole("heading", { name: "Eisenhower" });
+  await expect(heading).toBeFocused();
+  await expect(heading).toHaveCSS("outline-style", "solid");
+  await expect(page.getByLabel("Current activity")).toHaveCSS("outline-style", "none");
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("Next task")).toBeFocused();
+  await expect(page.getByLabel("Next task")).toHaveCSS("outline-style", "solid");
+  await page.screenshot({ path: info.outputPath("keyboard.png") });
+  const card = page.getByLabel("Drag Welcome to Yatma to a quadrant");
+  const start = (await card.boundingBox())!;
+  const doCell = (await page
+    .getByLabel("Place Welcome to Yatma in Urgent & important")
+    .boundingBox())!;
+  const schedule = (await page
+    .getByLabel("Place Welcome to Yatma in Important, not urgent")
+    .boundingBox())!;
+  for (const mode of ["escape", "gap", "outside", "capture"]) {
+    await page.mouse.move(start.x + 24, start.y + 24);
+    await page.mouse.down();
+    await page.mouse.move(doCell.x + 70, doCell.y + 60, { steps: 6 });
+    await expect(page.getByText(/Release to place in Do/)).toBeVisible();
+    if (mode === "escape") await page.keyboard.press("Escape");
+    if (mode === "capture") await card.evaluate((el) => el.releasePointerCapture(1));
+    if (mode === "gap")
+      await page.mouse.move((doCell.x + doCell.width + schedule.x) / 2, doCell.y + 60);
+    if (mode === "outside") await page.mouse.move(start.x, start.y - 15);
+    await page.mouse.up();
+    await expect(page.getByText("0 placed · 3 left · 0 changed")).toBeVisible();
+    await expect(page.getByText("Discard this activity?")).toHaveCount(0);
+    await expect.poll(async () => (await card.boundingBox())!.y).toBeCloseTo(start.y, 0);
+  }
+  await page.keyboard.press("Escape");
+  await page.getByText("Keep editing").click();
+  for (const label of [
+    "Important, not urgent",
+    "Urgent, not important",
+    "Neither urgent nor important",
+    "Urgent & important",
+  ]) {
+    await card.dragTo(page.getByLabel("Place Welcome to Yatma in " + label, { exact: true }));
+    await expect(page.getByLabel("Inspect " + label + " stack, 1 tasks")).toBeVisible();
+    await page.getByLabel("Undo last change").click();
+    await expect(page.getByText("0 placed · 3 left · 0 changed")).toBeVisible();
+  }
+  await page.getByLabel("Place Welcome to Yatma in Urgent & important").press("Enter");
+  await page.getByLabel("Place Ask Yatma to plan your day in Urgent & important").click();
+  await page.getByLabel("Inspect Urgent & important stack, 2 tasks").click();
+  await page.getByLabel("Move Welcome to Yatma", { exact: true }).click();
+  await card.dragTo(page.getByLabel("Place Welcome to Yatma in Important, not urgent"));
+  await expect(page.getByLabel("Inspect Urgent & important stack, 1 tasks")).toBeVisible();
+  await expect(page.getByLabel("Inspect Important, not urgent stack, 1 tasks")).toBeVisible();
+  await expect(page.getByText("2 placed · 1 left · 2 changed")).toBeVisible();
+  await page.getByLabel("Cancel activity").click();
+  await page.getByText("Discard changes").click();
+  await expect(composer).toBeFocused();
+  await composer.fill("/eisenhower");
+  await page.getByLabel("Send", { exact: true }).click();
+  await expect(page.getByText("0 placed · 3 left · 0 changed")).toBeVisible();
+});
+
+for (const [command, title] of [
+  ["/eisenhower", "Eisenhower"],
+  ["/rank", "Rank"],
+  ["/importance", "Importance"],
+  ["/cards", "Card pick"],
+  ["/list", "Open backlog"],
+  ["/list today", "Today"],
+] as const) {
+  test(`activity screenshots and saved result for ${title}`, async ({ page }, info) => {
+    await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
+    if (command === "/list today") {
+      await page.goto("/tasks");
+      await page.getByLabel("Schedule Welcome to Yatma for today").click();
+      await expect(page.getByLabel("Unschedule Welcome to Yatma from Today")).toBeVisible();
+    }
+    await page.goto("/");
+    const composer = page.getByLabel("Message Yatma");
+    await composer.fill(command);
+    await page.getByLabel("Send", { exact: true }).click();
+    const activity = page.getByLabel("Current activity");
+    await expect(activity.getByRole("heading", { name: title })).toBeFocused();
+    await expect(composer).toHaveCount(0);
+    async function capture(state: string) {
+      for (const [width, height] of [
+        [390, 844],
+        [744, 1024],
+        [1280, 900],
+      ] as const) {
+        await page.setViewportSize({ width, height });
+        await page.evaluate(async () => {
+          await document.fonts.ready;
+          await new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve)),
+          );
+        });
+        const cancel = page.getByLabel("Cancel activity");
+        if (state !== "result") {
+          await expect(cancel).toBeInViewport();
+          const box = (await cancel.boundingBox())!;
+          expect(box.width).toBeGreaterThanOrEqual(48);
+          const primary = (await page
+            .getByRole("button", { name: /^(Finish|Confirm changes)$/ })
+            .boundingBox())!;
+          expect(primary.x - box.x - box.width).toBeCloseTo(8, 0);
+          expect(primary.height).toBeGreaterThanOrEqual(48);
+          expect(primary.x + primary.width).toBeLessThanOrEqual(width);
+        }
+        await page.screenshot({
+          path: info.outputPath(width + "-" + state + ".png"),
+          animations: "disabled",
+        });
+      }
+    }
+    await capture("entry");
+    if (command === "/eisenhower")
+      await page.getByLabel("Place Welcome to Yatma in Important, not urgent").click();
+    else if (command === "/rank") await page.getByLabel("Move Welcome to Yatma down").click();
+    else if (command === "/importance") await page.getByLabel("High", { exact: true }).click();
+    else if (command === "/cards") {
+      await page
+        .getByLabel(/^Much more important, x2:/)
+        .first()
+        .click();
+      await expect(page.getByText(/✓ .* selected/)).toBeVisible();
+    } else await page.getByLabel("Complete Welcome to Yatma", { exact: true }).click();
+    await expect(page.getByText("Confirm changes")).toBeVisible();
+    await capture("draft");
+    await page.getByLabel("Cancel activity").click();
+    await page.getByText("Keep editing").click();
+    await page.getByText("Confirm changes").click();
+    await expect(composer).toBeVisible();
+    await page.reload();
+    const review = command.startsWith("/list");
+    const receipt = review
+      ? page.getByText(/▸ .*1 completed/)
+      : page.getByLabel("Show " + title + " snapshot");
+    await expect(receipt).toBeVisible();
+    await capture("result");
+    await receipt.click();
+    if (review) await expect(page.getByText("Welcome to Yatma · Completed")).toBeVisible();
+    else if (command === "/rank" || command === "/cards")
+      await expect(page.getByText("2. Welcome to Yatma", { exact: true })).toBeVisible();
+    else
+      await expect(
+        page
+          .getByText("Welcome to Yatma", { exact: true })
+          .locator("..")
+          .getByText(command === "/importance" ? "High" : "Schedule", { exact: true }),
+      ).toBeVisible();
+  });
+}
+
+test.describe("tablet touch", () => {
+  test.use({ hasTouch: true, viewport: { width: 744, height: 1024 } });
+  test("a touch drag follows the finger, cancels and can be retried", async ({ page }, info) => {
+    await page.goto("/");
+    await page.getByLabel("Message Yatma").fill("/eisenhower");
+    await page.getByLabel("Send", { exact: true }).tap();
+    const card = page.getByLabel("Drag Welcome to Yatma to a quadrant");
+    await expect(card).toBeInViewport();
+    const client = await page.context().newCDPSession(page);
+    const from = (await card.boundingBox())!;
+    const to = (await page
+      .getByLabel("Place Welcome to Yatma in Neither urgent nor important")
+      .boundingBox())!;
+    for (const type of ["touchCancel", "touchEnd"] as const) {
+      await client.send("Input.dispatchTouchEvent", {
+        type: "touchStart",
+        touchPoints: [{ x: from.x + 24, y: from.y + 24 }],
+      });
+      await client.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: to.x + 40, y: to.y + 64 }],
+      });
+      await expect
+        .poll(async () => Math.abs((await card.boundingBox())!.y - to.y - 40))
+        .toBeLessThanOrEqual(4);
+      await expect(page.getByText(/Release to place in Eliminate/)).toBeVisible();
+      await page.screenshot({ path: info.outputPath("touch-held.png") });
+      await client.send("Input.dispatchTouchEvent", { type, touchPoints: [] });
+      if (type === "touchCancel")
+        await expect.poll(async () => (await card.boundingBox())!.y).toBeCloseTo(from.y, 0);
+    }
+    await expect(
+      page.getByLabel("Inspect Neither urgent nor important stack, 1 tasks"),
+    ).toBeVisible();
+    await expect(page.getByText("1 placed · 2 left · 1 changed")).toBeVisible();
+  });
+});
+
+test("five-task matrix after cancellation keeps its drag aligned through scrolling", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 800, height: 1080 });
+  await page.goto("/tasks");
+  await page.getByRole("button", { name: "Add task", exact: true }).click();
+  for (const title of [
+    "Check the budget",
+    "Book the meeting room for the longer planning session with the design team",
+  ]) {
+    await page.getByLabel("New task title").fill(title);
+    await page.getByLabel("Create task", { exact: true }).click();
+    await expect(page.getByLabel("Open task: " + title)).toBeVisible();
+  }
+  await page.goto("/");
+  async function openBoard() {
+    await page.getByLabel("Message Yatma").fill("/eisenhower");
+    await page.getByLabel("Send", { exact: true }).click();
+    await expect(page.getByText("0 placed · 5 left · 0 changed")).toBeVisible();
+    await expect(page.getByLabel("Cancel activity").locator("..")).toHaveCSS("opacity", "1");
+  }
+  await openBoard();
+  await page.getByLabel("Cancel activity").click();
+  await page.getByText("Discard changes").click();
+  await openBoard();
+  await page.screenshot({ path: info.outputPath("five-tasks.png") });
+  await page.setViewportSize({ width: 1280, height: 570 });
+  const card = page.getByLabel("Drag Welcome to Yatma to a quadrant");
+  await card.scrollIntoViewIfNeeded();
+  const from = (await card.boundingBox())!;
+  await page.mouse.move(from.x + 45, from.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 90, from.y + 90, { steps: 6 });
+  const cell = page.getByLabel("Place Welcome to Yatma in Urgent, not important");
+  const before = (await cell.boundingBox())!;
+  await page.mouse.wheel(0, 340);
+  await expect.poll(async () => (await cell.boundingBox())!.y).toBeLessThan(before.y - 100);
+  await expect.poll(async () => (await card.boundingBox())!.y).toBeCloseTo(from.y + 70, 0);
+  const target = (await cell.boundingBox())!;
+  await page.mouse.move(target.x + 50, target.y + 78, { steps: 8 });
+  await expect(page.getByText(/Release to place in Delegate/)).toBeVisible();
+  await page.mouse.up();
+  await expect(page.getByLabel("Inspect Urgent, not important stack, 1 tasks")).toBeVisible();
+  await page.getByText("Confirm changes").click();
+  await expect(page.getByLabel("Show Eisenhower snapshot")).toBeVisible();
+  await page.reload();
+  await page.getByLabel("Message Yatma").fill("/eisenhower");
+  await page.getByLabel("Send", { exact: true }).click();
+  await page.getByLabel("Inspect Urgent, not important stack, 1 tasks").click();
+  await page.getByLabel("Move Welcome to Yatma", { exact: true }).click();
+  await page.getByLabel("Place Welcome to Yatma in Important, not urgent").click();
+  await page.getByText("Confirm changes").click();
+  const snapshots = page.getByLabel("Show Eisenhower snapshot");
+  await expect(snapshots).toHaveCount(2);
+  await page.reload();
+  await snapshots.first().click();
+  const original = page.getByText("Welcome to Yatma", { exact: true }).locator("..");
+  await expect(original.getByText("Delegate", { exact: true })).toBeVisible();
+  await page.getByLabel("Hide Eisenhower snapshot").click();
+  await snapshots.last().click();
+  await expect(original.getByText("Schedule", { exact: true })).toBeVisible();
+});
+
+test("dark matrix keeps the focus indicator and actions inside a narrow pane", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByLabel("Message Yatma").fill("/eisenhower");
+  await page.getByLabel("Send", { exact: true }).press("Enter");
+  const heading = page.getByRole("heading", { name: "Eisenhower" });
+  await expect(heading).toBeFocused();
+  await expect(heading).toHaveCSS("outline-style", "solid");
+  await expect(page.getByLabel("Current activity")).toHaveCSS("outline-style", "none");
+  await page.getByLabel("Next task").click();
+  await page.getByLabel("Next task").click();
+  const card = page.getByLabel("Drag Choose a task for Today and open focus mode to a quadrant");
+  await expect(card).toBeInViewport();
+  await expect(page.getByLabel("Cancel activity")).toBeInViewport();
+  await page.screenshot({ path: info.outputPath("dark-long-title.png") });
+  await page.getByLabel(/Place Choose a task .* in Neither urgent nor important/).click();
+  await expect(page.getByText("Confirm changes")).toBeInViewport();
+  await page.screenshot({ path: info.outputPath("dark-placed.png") });
+});
+
+test("each quadrant has a top-left heading and every placed task has its own titled mini card", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  await page.getByLabel("Message Yatma").fill("/eisenhower");
+  await page.getByLabel("Send", { exact: true }).click();
+  const board = page.getByLabel("Current activity");
+  const titles = [
+    "Welcome to Yatma",
+    "Ask Yatma to plan your day",
+    "Choose a task for Today and open focus mode",
+  ];
+  const mini = (title: string) =>
+    board.getByRole("button", { name: "Select " + title + " in Do", exact: true });
+  for (const [i, title] of titles.entries()) {
+    await page.getByLabel("Place " + title + " in Urgent & important", { exact: true }).click();
+    await expect(board.getByRole("button", { name: /^Select .* in Do$/ })).toHaveCount(i + 1);
+    await expect(mini(title)).toBeVisible();
+    if (i === 1) await page.screenshot({ path: info.outputPath("two-cards.png") });
+  }
+  for (const [width, height] of [
+    [1280, 900],
+    [390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    const cells = [
+      "Urgent & important",
+      "Important, not urgent",
+      "Urgent, not important",
+      "Neither urgent nor important",
+    ];
+    const headings = ["Do", "Schedule", "Delegate", "Eliminate"];
+    for (const [i, label] of cells.entries()) {
+      const cell = board.getByLabel(label, { exact: true }).locator("..");
+      const box = (await cell.boundingBox())!;
+      const heading = (await cell.getByText(headings[i]!, { exact: true }).boundingBox())!;
+      expect(heading.x - box.x).toBeLessThan(20);
+      expect(heading.y - box.y).toBeLessThan(32);
+    }
+    const cell = (await board.getByLabel(cells[0]!, { exact: true }).locator("..").boundingBox())!;
+    const boxes = [];
+    for (const title of titles) {
+      const tile = mini(title);
+      const box = (await tile.boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(cell.y + cell.height);
+      expect(box.x + box.width).toBeLessThanOrEqual(cell.x + cell.width);
+      for (const other of boxes)
+        expect(box.x >= other.x + other.width || box.y >= other.y + other.height).toBeTruthy();
+      boxes.push(box);
+      await tile.hover();
+      await expect(page.getByRole("tooltip")).toHaveText(title);
+    }
+    await page.screenshot({ path: info.outputPath("mini-cards-" + width + ".png") });
+    await page.mouse.move(2, 2);
+    await expect(page.getByRole("tooltip")).toHaveCount(0);
+    await mini(titles[1]!).press("Shift+Tab");
+    await expect(mini(titles[0]!)).toBeFocused();
+    await expect(page.getByRole("tooltip")).toHaveText(titles[0]!);
+  }
+  await mini(titles[1]!).click();
+  await page.getByLabel("Place Ask Yatma to plan your day in Important, not urgent").click();
+  await expect(mini(titles[1]!)).toHaveCount(0);
+  await expect(board.getByLabel("Select Ask Yatma to plan your day in Schedule")).toBeVisible();
+  await page.getByLabel("Undo last change").click();
+  await expect(mini(titles[1]!)).toBeVisible();
+});

@@ -417,8 +417,7 @@ model connection or silent 50-task truncation. `/eisenhower`, `/importance`,
 `prioritise` fence, no model turn. `open_prioritisation` is the agent equivalent
 and is rejected for an unapproved method. Approved methods persist on
 `stackPreferences.updated` as `approvedPrioritisationMethods`; missing means all
-four shipped methods. Placements write existing `quadrant`, `priority`, or
-`position` fields immediately. Closing (or opening a newer session) rewrites the
+four shipped methods. Conversation stages changes in an account-scoped local draft. Confirm commits task commands and the frozen result in one writer operation. Cancel discards draft edits. Older clients can still write immediately. Closing (or opening a newer session) rewrites the
 same message id to a visual receipt from the stored baseline, including
 snapshotted items. Mention insertion
 rechecks committed entity identity and escapes labels. Focus keeps the same

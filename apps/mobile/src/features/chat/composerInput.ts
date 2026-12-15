@@ -1,7 +1,7 @@
 import { methodByCommand, type PrioritisationMethod } from "@yatma/core";
 
 export type ComposerInput =
-  | { readonly kind: "list" }
+  | { readonly kind: "list"; readonly today?: true }
   | { readonly kind: "search"; readonly query: string }
   | { readonly kind: "prioritise"; readonly method: PrioritisationMethod }
   | { readonly kind: "message"; readonly text: string };
@@ -10,6 +10,7 @@ export type ComposerInput =
 export function parseComposerInput(value: string): ComposerInput {
   const text = value.trim();
   if (/^\/list$/i.test(text)) return { kind: "list" };
+  if (/^\/list\s+today$/i.test(text)) return { kind: "list", today: true };
   const search = /^\/search(?:\s+([\s\S]+))?$/i.exec(text);
   if (search) return { kind: "search", query: (search[1] ?? "").trim() };
   const method = methodByCommand(text);

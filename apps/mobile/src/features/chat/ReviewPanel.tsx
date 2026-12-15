@@ -57,12 +57,12 @@ export function ReviewPanel(props: {
     props.onDiscuss(text);
   }
   return (
-    <View style={styles.actions}>
+    <View style={[styles.actions, { paddingHorizontal: theme.space.screenX, marginBottom: 16 }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Needs review, ${pending.length} items`}
         onPress={() => setOpen(true)}
-        style={[styles.button, { backgroundColor: theme.colors.pineSoft }]}
+        style={styles.button}
       >
         <Text style={{ color: theme.colors.pine }}>Needs review · {pending.length}</Text>
       </Pressable>
@@ -80,7 +80,9 @@ export function ReviewPanel(props: {
       </Pressable>
       <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
         <View style={[styles.modal, { backgroundColor: theme.colors.canvas }]}>
-          <View style={styles.actions}>
+          <View
+            style={[styles.actions, { paddingHorizontal: theme.space.screenX, marginBottom: 16 }]}
+          >
             <Text
               accessibilityRole="header"
               style={{ color: theme.colors.ink, fontSize: 24, flex: 1 }}
@@ -136,7 +138,9 @@ export function ReviewPanel(props: {
             ))}
           </ScrollView>
           {lastDecision ? (
-            <View style={styles.actions}>
+            <View
+              style={[styles.actions, { paddingHorizontal: theme.space.screenX, marginBottom: 16 }]}
+            >
               <Text style={{ color: theme.colors.muted }}>Decision saved.</Text>
               <Pressable
                 accessibilityRole="button"
@@ -233,7 +237,8 @@ function ReviewItemCard(props: {
     );
   async function decide(disposition: ReviewItem["disposition"]) {
     if (saving) return;
-    const revisitOn = disposition === "later" || disposition === "waiting" ? revisit.trim() || null : null;
+    const revisitOn =
+      disposition === "later" || disposition === "waiting" ? revisit.trim() || null : null;
     if (revisitOn && !isCalendarDate(revisitOn)) {
       setError("Enter a valid revisit date as YYYY-MM-DD.");
       return;
@@ -294,7 +299,7 @@ function ReviewItemCard(props: {
           Already selected for {props.date}. Adjust that commitment in Today.
         </Text>
       ) : null}
-      <View style={styles.actions}>
+      <View style={[styles.actions, { paddingHorizontal: theme.space.screenX, marginBottom: 16 }]}>
         <Pressable
           accessibilityRole="button"
           onPress={discuss}
@@ -418,7 +423,9 @@ function ReviewItemCard(props: {
             maxLength={10}
             style={[styles.input, { color: theme.colors.ink, borderColor: theme.colors.line }]}
           />
-          <View style={styles.actions}>
+          <View
+            style={[styles.actions, { paddingHorizontal: theme.space.screenX, marginBottom: 16 }]}
+          >
             {!props.item.seenAt ? (
               <IconButton
                 name="checkmark-done-outline"
@@ -464,8 +471,8 @@ function ReviewItemCard(props: {
   );
 }
 const styles = StyleSheet.create({
-  actions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 4 },
-  button: { minHeight: 44, paddingHorizontal: 12, justifyContent: "center", borderRadius: radius.control },
+  actions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 16 },
+  button: { minHeight: 48, paddingHorizontal: 0, justifyContent: "center", borderRadius: radius.control },
   modal: {
     flex: 1,
     padding: 20,

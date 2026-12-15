@@ -6,6 +6,10 @@ import {
   emptyFolded,
   foldEvents,
   stackDayId,
+  PERSONAL_THREAD_ID,
+  formatPrioritisationMessage,
+  parsePrioritisationMessage,
+  type OpenPrioritisationSession,
   type Event,
   type FoldedEntities,
 } from "@yatma/core";
@@ -16,6 +20,7 @@ import {
   localUserActor,
   type LocalMutationWriterDeps,
 } from "./mutations";
+import { planActivityTaskCommands } from "./activity";
 
 function makeHarness() {
   let folded: FoldedEntities = emptyFolded();
@@ -62,7 +67,153 @@ function updateTask(taskId: string, title: string) {
   return { type: "task.update" as const, input: { taskId: TaskId.make(taskId), title } };
 }
 
+async function openEisenhower(harness: ReturnType<typeof makeHarness>, messageId: string) {
+  await harness.writer.execute(
+    [
+      createTask("t_ABCDEFG2", "Plan"),
+      {
+        type: "chat.create",
+        chatId: PERSONAL_THREAD_ID,
+        input: { projectId: null, title: "My thread" },
+      },
+    ],
+    actor,
+  );
+  const task = harness.folded.tasks.get(TaskId.make("t_ABCDEFG2"))!;
+  const session: OpenPrioritisationSession = {
+    v: 1,
+    status: "open",
+    method: "eisenhower",
+    tasks: [{ id: task.id, baseline: null }],
+  };
+  await harness.writer.execute(
+    [
+      {
+        type: "chat.message",
+        chatId: PERSONAL_THREAD_ID,
+        messageId,
+        role: "system",
+        text: formatPrioritisationMessage("", session),
+      },
+    ],
+    actor,
+  );
+  return { session, task };
+}
+
 describe("local mutation writer", () => {
+  it("keeps a failed finish open and refuses to overwrite a later placement", async () => {
+    const harness = makeHarness();
+    const messageId = "activity-race";
+    const { session, task } = await openEisenhower(harness, messageId);
+    const input = {
+      messageId,
+      session,
+      baseline: [task],
+      tasks: [{ ...task, quadrant: "do" as const }],
+      discard: false,
+    };
+    const before = harness.published;
+    harness.failCommit = true;
+    await expect(harness.writer.finishActivity(input, actor)).rejects.toMatchObject({
+      code: "storage_failed",
+    });
+    expect(harness.published).toBe(before);
+    harness.failCommit = false;
+    await harness.writer.execute(
+      [{ type: "task.update", input: { taskId: task.id, quadrant: "schedule" } }],
+      actor,
+    );
+    await expect(harness.writer.finishActivity(input, actor)).rejects.toMatchObject({
+      code: "activity_conflict",
+    });
+    expect(harness.folded.tasks.get(task.id)?.quadrant).toBe("schedule");
+    const message = harness.folded.chats
+      .get(PERSONAL_THREAD_ID)
+      ?.messages.find((item) => item.id === messageId);
+    expect(parsePrioritisationMessage(message!.text).session?.status).toBe("open");
+  });
+  it("moves only the out-of-place task in a scoped ranking", async () => {
+    const harness = makeHarness();
+    const { task: first } = await openEisenhower(harness, "activity-rank");
+    await harness.writer.execute([createTask("t_ABCDEFG3", "Next")], actor);
+    const second = harness.folded.tasks.get(TaskId.make("t_ABCDEFG3"))!;
+    const session: OpenPrioritisationSession = {
+      v: 1,
+      status: "open",
+      method: "rank",
+      tasks: [
+        { id: first.id, baseline: first.position },
+        { id: second.id, baseline: second.position },
+      ],
+    };
+    const commands = planActivityTaskCommands(session, [first, second], [second, first]);
+    expect(commands).toEqual([
+      {
+        type: "task.update",
+        input: { taskId: second.id, placement: { kind: "before", taskId: first.id } },
+      },
+    ]);
+  });
+
+  it("commits task changes and the same-id receipt once, including on duplicate submission", async () => {
+    const harness = makeHarness();
+    const { session, task } = await openEisenhower(harness, "activity-confirm");
+    const staged = { ...task, quadrant: "do" as const };
+    await harness.writer.finishActivity(
+      {
+        messageId: "activity-confirm",
+        session,
+        baseline: [task],
+        tasks: [staged],
+        discard: false,
+      },
+      actor,
+    );
+    const eventCount = harness.folded.events.length;
+    await harness.writer.finishActivity(
+      {
+        messageId: "activity-confirm",
+        session,
+        baseline: [task],
+        tasks: [staged],
+        discard: false,
+      },
+      actor,
+    );
+    expect(harness.folded.events).toHaveLength(eventCount);
+    expect(harness.folded.tasks.get(task.id)?.quadrant).toBe("do");
+    const message = harness.folded.chats
+      .get(PERSONAL_THREAD_ID)
+      ?.messages.find((entry) => entry.id === "activity-confirm");
+    expect(parsePrioritisationMessage(message!.text).session?.status).toBe("closed");
+    expect(
+      harness.folded.events.filter(
+        (event) => event.type === "chat.message" && event.messageId === "activity-confirm",
+      ),
+    ).toHaveLength(2);
+  });
+
+  it("discards an activity without applying its staged task values", async () => {
+    const harness = makeHarness();
+    const { session, task } = await openEisenhower(harness, "activity-discard-test");
+    await harness.writer.finishActivity(
+      {
+        messageId: "activity-discard-test",
+        session,
+        baseline: [task],
+        tasks: [{ ...task, quadrant: "do" }],
+        discard: true,
+      },
+      actor,
+    );
+    expect(harness.folded.tasks.get(task.id)?.quadrant).toBeNull();
+    const message = harness.folded.chats
+      .get(PERSONAL_THREAD_ID)
+      ?.messages.find((entry) => entry.id === "activity-discard-test");
+    expect(message?.text).toBe("Activity cancelled");
+  });
+
   it("reverses daily edits, routine creation, and explicit corrections in one durable commit", async () => {
     const harness = makeHarness();
     const dayId = stackDayId("2026-10-15", "UTC");
@@ -190,14 +341,19 @@ describe("local mutation writer", () => {
     const publishedAfterSave = harness.published;
 
     harness.failCommit = true;
-    await expect(harness.writer.execute([updateTask(taskId, "Uncommitted")], actor)).rejects.toThrow(
-      "Local changes could not be saved",
-    );
+    await expect(
+      harness.writer.execute([updateTask(taskId, "Uncommitted")], actor),
+    ).rejects.toThrow("Local changes could not be saved");
     expect(harness.published).toBe(publishedAfterSave);
     expect(harness.folded.tasks.get(TaskId.make(taskId))?.title).toBe("Saved change");
 
     harness.failCommit = false;
-    const undo = await harness.writer.executeUndo(batchId, saved.events, actor, "Recover saved edit");
+    const undo = await harness.writer.executeUndo(
+      batchId,
+      saved.events,
+      actor,
+      "Recover saved edit",
+    );
     expect(undo.events).toHaveLength(1);
     expect(harness.folded.tasks.get(TaskId.make(taskId))?.title).toBe("Before");
     expect(harness.folded.events.at(-1)).toMatchObject({

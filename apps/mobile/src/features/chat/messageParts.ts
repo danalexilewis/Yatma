@@ -1,3 +1,4 @@
+import { parseReviewReceipt } from "./taskReview";
 import {
   parsePrioritisationMessage,
   parseRefHref,
@@ -53,6 +54,11 @@ export type TimelineRow =
       readonly key: string;
       readonly entry: ThreadMessage;
       readonly deliverable: ChatDeliverable;
+    }
+  | {
+      readonly kind: "reviewReceipt";
+      readonly key: string;
+      readonly entry: ThreadMessage;
     }
   | {
       readonly kind: "prioritise";
@@ -195,7 +201,13 @@ export function flattenThreadMessages(messages: readonly ThreadMessage[]): Timel
         entry,
       },
     ];
-    if (prioritise.session) {
+    if (entry.message.role === "system" && parseReviewReceipt(reply.body)) {
+      rows.push({
+        kind: "reviewReceipt",
+        key: JSON.stringify([entry.chatId, entry.message.id, "reviewReceipt"]),
+        entry,
+      });
+    } else if (prioritise.session) {
       rows.push({
         kind: "prioritise",
         key: JSON.stringify([entry.chatId, entry.message.id, "prioritise"]),
