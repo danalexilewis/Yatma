@@ -582,7 +582,8 @@ test("dark matrix keeps the focus indicator and actions inside a narrow pane", a
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await page.goto("/");
   await page.getByLabel("Message Yatma").fill("/eisenhower");
-  await page.getByLabel("Send", { exact: true }).press("Enter");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await page.keyboard.press("Shift");
   const heading = page.getByRole("heading", { name: "Eisenhower" });
   await expect(heading).toBeFocused();
   await expect(heading).toHaveCSS("outline-style", "solid");
