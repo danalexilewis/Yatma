@@ -271,7 +271,7 @@ export function ChatDetailScreen() {
           text,
           handlers: { onItem },
         });
-      } else if (canSendLocalDevChat()) {
+      } else if (!accountId && canSendLocalDevChat()) {
         await sendLocalDevChatTurn({
           accountId,
           chatId: PERSONAL_THREAD_ID,

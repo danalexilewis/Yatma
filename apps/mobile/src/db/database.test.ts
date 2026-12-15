@@ -347,6 +347,22 @@ describe("local journal transactions", () => {
     expect(await api.loadAllEvents()).toHaveLength(0);
   });
 
+  it("keeps a journal and cursor bound to the original personal Worker", async () => {
+    for (const owner of ["user_a", "user_b"]) {
+      testState.databases.set(`yatma-hash-${owner}.db`, makeAdapter().adapter);
+    }
+    await api.selectLocalAccount("user_a");
+    await api.bindWorkspaceOrigin("user_a", "https://a.example");
+    await api.setSyncMeta("after", "12");
+    await api.bindWorkspaceOrigin("user_a", "https://a.example");
+    await expect(api.bindWorkspaceOrigin("user_a", "https://b.example")).rejects.toThrow();
+    await api.selectLocalAccount("user_b");
+    await expect(api.bindWorkspaceOrigin("user_a", "https://a.example")).rejects.toThrow();
+    await api.setSyncMeta("after", "1");
+    await expect(api.bindWorkspaceOrigin("user_b", "https://b.example")).rejects.toThrow();
+    expect(await api.getSyncMeta("personal.origin")).toBeNull();
+  });
+
   it("wipes only the selected account database", async () => {
     for (const name of ["yatma-hash-delete-a.db", "yatma-hash-delete-b.db"]) {
       const accountDb = makeAdapter();

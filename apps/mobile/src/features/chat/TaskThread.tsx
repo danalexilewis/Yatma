@@ -1,3 +1,4 @@
+import { CloudWelcome } from "../auth/CloudWelcome";
 import { ConversationToday } from "./ConversationToday";
 import { TaskReview, ReviewReceipt } from "./TaskReviewPanel";
 import type { useConversationActivity } from "./useConversationActivity";
@@ -41,6 +42,7 @@ export function TaskThread(props: {
   const [expandedLists, setExpandedLists] = useState<ReadonlySet<string>>(() => new Set());
   const a = props.activity;
   const active = a.active;
+  const emptyLocalThread = timeline.messages.length === 0;
   const [paneWidth, setPaneWidth] = useState(0);
   const rows = presentTaskLists(timeline.rows, {
     latestKey: timeline.latestTaskListKey,
@@ -151,6 +153,8 @@ export function TaskThread(props: {
     previousFirstKey.current = firstKey;
     previousHeight.current = height;
     if (plan.type === "end") {
+      // Start at the welcome on small screens until a reply or an explicit jump to Today.
+      if (emptyLocalThread && !props.followRequest) return;
       stickToEnd();
       if (viewportHeight.current > 0 && height > 0) positioned.current = true;
       if (plan.fillOlder && autoFills.current < 2) {
@@ -440,11 +444,13 @@ export function TaskThread(props: {
               </View>
             ) : null}
             {props.footer}
+            {emptyLocalThread && !props.busy && <CloudWelcome />}
             {!active && !props.busy && (
               <ConversationToday
                 onHeight={(height) => {
                   todayHeight.current = height;
-                  if (timeline.isFollowing()) stickToEnd();
+                  if ((!emptyLocalThread || props.followRequest) && timeline.isFollowing())
+                    stickToEnd();
                 }}
               />
             )}

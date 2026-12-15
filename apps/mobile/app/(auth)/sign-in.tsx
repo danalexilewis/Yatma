@@ -1,130 +1,173 @@
-import { useSignIn } from "@clerk/expo";
+import { useSignIn, useSignUp } from "@clerk/expo";
 import { useSignInWithApple } from "@clerk/expo/apple";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { CloudflareNote, CloudSetupGuide } from "../../src/features/auth/CloudSetupGuide";
+import { usePersonalCloud } from "../../src/features/auth/workspaceContext";
+import { resolveClerkPublishableKey } from "../../src/features/auth/cloudConfig";
 import { useTheme } from "../../src/theme/theme";
-import { Screen } from "../../src/ui";
+import { IconButton, Screen } from "../../src/ui";
 import { radius, stroke } from "../../src/ui/geometry";
 
-function isClerkConfigured(): boolean {
-  return Boolean(process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim());
-}
-
-/** Sign in with Apple + email code placeholders via @clerk/expo. */
+/** Explain the destination before asking for credentials. */
 export default function SignInScreen() {
-  if (!isClerkConfigured()) {
-    return <SignInPlaceholder />;
-  }
-  return <ClerkSignIn />;
-}
-
-function SignInPlaceholder() {
   const router = useRouter();
-  const theme = useTheme();
+  const { colors, type } = useTheme();
+  const cloud = usePersonalCloud();
+  const hasClerk = Boolean(resolveClerkPublishableKey());
+
+  function close() {
+    if (router.canGoBack()) router.back();
+    else router.replace("/(tabs)");
+  }
+
   return (
-    <Screen edges={["top", "bottom"]} contentStyle={styles.centerPad}>
-      <Text style={[styles.brand, { color: theme.colors.ink }]}>Yatma</Text>
-      <Text style={{ color: theme.colors.muted, fontSize: theme.type.row, marginBottom: 24 }}>
-        Set EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY to enable Clerk sign-in.
-      </Text>
-      <Pressable
-        onPress={() => router.replace("/(tabs)")}
-        style={[styles.primary, { backgroundColor: theme.colors.pine }]}
-      >
-        <Text style={{ color: theme.colors.onPine, fontWeight: "600", textAlign: "center" }}>
-          Continue offline
-        </Text>
-      </Pressable>
+    <Screen scroll edges={["top", "bottom"]} contentStyle={styles.centerPad}>
+      <View style={styles.content}>
+        <View style={styles.heading}>
+          <Text
+            role="heading"
+            aria-level={1}
+            style={[styles.title, { color: colors.ink, fontSize: type.title }]}
+          >
+            {hasClerk && !cloud ? "Sign in to Yatma" : "Set up cloud storage"}
+          </Text>
+          <IconButton
+            name="close-outline"
+            accessibilityLabel="Close cloud setup"
+            onPress={close}
+            style={{ minHeight: 48, minWidth: 48 }}
+          />
+        </View>
+        {cloud ? (
+          <CloudSetupGuide key={cloud.owner} cloud={cloud} />
+        ) : (
+          <>
+            <Text style={[styles.body, { color: colors.ink }]}>
+              Clerk handles your Yatma sign-in. Yatma doesn’t host your tasks, conversations or
+              files. Tasks created while signed out stay separate on this device.
+            </Text>
+            <Text style={[styles.body, { color: colors.muted }]}>
+              After signing in, connect your own Cloudflare storage and add your OpenRouter key.
+              Your agent runs in your account and can keep working when your phone goes offline.
+            </Text>
+            {hasClerk ? (
+              <ClerkSignIn />
+            ) : (
+              <Text style={{ color: colors.muted }}>
+                Sign-in isn’t available in this build. You can still use tasks and focus mode
+                locally.
+              </Text>
+            )}
+            <CloudflareNote />
+          </>
+        )}
+        <Pressable accessibilityRole="button" onPress={close} style={styles.offline}>
+          <Text
+            style={{
+              color: colors.pine,
+              fontSize: type.row,
+              fontWeight: "600",
+              textAlign: "center",
+            }}
+          >
+            Back to Yatma
+          </Text>
+        </Pressable>
+      </View>
     </Screen>
   );
 }
 
 function ClerkSignIn() {
-  const router = useRouter();
   const theme = useTheme();
   const { startAppleAuthenticationFlow } = useSignInWithApple();
   const { signIn } = useSignIn();
+  const { signUp } = useSignUp();
+  const [creating, setCreating] = useState(false);
+  const [failure, setFailure] = useState("");
+  const [busy, setBusy] = useState(false);
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [pendingVerification, setPendingVerification] = useState(false);
 
-  async function onApple() {
+  async function run(action: () => Promise<void>) {
+    if (busy) return;
+    setBusy(true);
+    setFailure("");
     try {
-      const { createdSessionId, setActive } = await startAppleAuthenticationFlow();
-      if (createdSessionId && setActive) {
-        await setActive({ session: createdSessionId });
-        router.replace("/(tabs)");
-      }
+      await action();
     } catch (error) {
-      Alert.alert("Apple sign-in failed", error instanceof Error ? error.message : "Unknown error");
+      setFailure(error instanceof Error ? error.message : "Sign-in failed. Try again.");
+    } finally {
+      setBusy(false);
     }
+  }
+
+  async function onApple() {
+    const { createdSessionId, setActive } = await startAppleAuthenticationFlow();
+    if (createdSessionId && setActive) await setActive({ session: createdSessionId });
   }
 
   async function onEmailStart() {
-    if (!signIn) return;
-    try {
-      const created = await signIn.create({ identifier: email.trim() });
-      if (created.error) {
-        Alert.alert("Email sign-in failed", created.error.message);
-        return;
-      }
-      const sent = await signIn.emailCode.sendCode();
-      if (sent.error) {
-        Alert.alert("Email sign-in failed", sent.error.message);
-        return;
-      }
-      setPendingVerification(true);
-    } catch (error) {
-      Alert.alert("Email sign-in failed", error instanceof Error ? error.message : "Unknown error");
-    }
+    const created = creating
+      ? await signUp.create({ emailAddress: email.trim() })
+      : await signIn.create({ identifier: email.trim() });
+    if (created.error) throw new Error(created.error.message);
+    const sent = creating
+      ? await signUp.verifications.sendEmailCode()
+      : await signIn.emailCode.sendCode();
+    if (sent.error) throw new Error(sent.error.message);
+    setPendingVerification(true);
   }
 
   async function onEmailVerify() {
-    if (!signIn) return;
-    try {
-      const verified = await signIn.emailCode.verifyCode({ code: code.trim() });
-      if (verified.error) {
-        Alert.alert("Verification failed", verified.error.message);
-        return;
-      }
-      const finalized = await signIn.finalize();
-      if (finalized.error) {
-        Alert.alert("Verification failed", finalized.error.message);
-        return;
-      }
-      router.replace("/(tabs)");
-    } catch (error) {
-      Alert.alert("Verification failed", error instanceof Error ? error.message : "Unknown error");
-    }
+    const input = { code: code.trim() };
+    const verified = creating
+      ? await signUp.verifications.verifyEmailCode(input)
+      : await signIn.emailCode.verifyCode(input);
+    if (verified.error) throw new Error(verified.error.message);
+    const finalized = creating ? await signUp.finalize() : await signIn.finalize();
+    if (finalized.error) throw new Error(finalized.error.message);
   }
 
   return (
-    <Screen edges={["top", "bottom"]} contentStyle={styles.centerPad}>
-      <Text style={[styles.brand, { color: theme.colors.ink }]}>Yatma</Text>
-      <Text style={{ color: theme.colors.muted, fontSize: theme.type.row, marginBottom: 28 }}>
-        Sign in to sync across devices.
-      </Text>
-
-      <Pressable onPress={() => void onApple()} style={[styles.primary, { backgroundColor: "#000" }]}>
-        <Text style={{ color: "#fff", fontWeight: "600", textAlign: "center" }}>
-          Sign in with Apple
+    <>
+      {failure && (
+        <Text accessibilityRole="alert" style={{ color: theme.colors.danger }}>
+          {failure}
         </Text>
-      </Pressable>
+      )}
+      {Platform.OS === "web" && <View nativeID="clerk-captcha" />}
+      {Platform.OS === "ios" && !pendingVerification && (
+        <Pressable
+          accessibilityRole="button"
+          disabled={busy}
+          onPress={() => void run(onApple)}
+          style={[styles.primary, { backgroundColor: "#000" }]}
+        >
+          <Text style={{ color: "#fff", fontWeight: "600", textAlign: "center" }}>
+            Sign in with Apple
+          </Text>
+        </Pressable>
+      )}
 
       <Text
         style={{
           color: theme.colors.muted,
           fontSize: theme.type.meta,
           fontWeight: "600",
-          marginTop: 28,
+          marginTop: 8,
           marginBottom: 8,
         }}
       >
-        Email code
+        Email address
       </Text>
       <TextInput
+        accessibilityLabel="Email address"
+        editable={!busy && !pendingVerification}
         value={email}
         onChangeText={setEmail}
         autoCapitalize="none"
@@ -142,7 +185,11 @@ function ClerkSignIn() {
       />
       {pendingVerification ? (
         <>
+          <Text style={{ color: theme.colors.muted, marginBottom: 8 }}>
+            Enter the code sent to {email.trim()}.
+          </Text>
           <TextInput
+            accessibilityLabel="Verification code"
             value={code}
             onChangeText={setCode}
             keyboardType="number-pad"
@@ -158,46 +205,65 @@ function ClerkSignIn() {
             ]}
           />
           <Pressable
-            onPress={() => void onEmailVerify()}
+            accessibilityRole="button"
+            disabled={busy}
+            onPress={() => void run(onEmailVerify)}
             style={[styles.primary, { backgroundColor: theme.colors.pine }]}
           >
             <Text style={{ color: theme.colors.onPine, fontWeight: "600", textAlign: "center" }}>
               Verify code
             </Text>
           </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            style={styles.offline}
+            onPress={() => {
+              setPendingVerification(false);
+              setCode("");
+            }}
+          >
+            <Text style={{ color: theme.colors.pine, textAlign: "center" }}>
+              Change email or resend code
+            </Text>
+          </Pressable>
         </>
       ) : (
         <Pressable
-          onPress={() => void onEmailStart()}
+          accessibilityRole="button"
+          disabled={busy}
+          onPress={() => void run(onEmailStart)}
           style={[styles.primary, { backgroundColor: theme.colors.pine }]}
         >
           <Text style={{ color: theme.colors.onPine, fontWeight: "600", textAlign: "center" }}>
-            Send code
+            {creating ? "Create account with email" : "Send code"}
           </Text>
         </Pressable>
       )}
-
-      <Pressable onPress={() => router.replace("/(tabs)")} style={styles.offline}>
-        <Text style={{ color: theme.colors.muted, fontSize: theme.type.row, textAlign: "center" }}>
-          Continue offline
-        </Text>
-      </Pressable>
-    </Screen>
+      {!pendingVerification && (
+        <Pressable
+          accessibilityRole="button"
+          disabled={busy}
+          style={styles.offline}
+          onPress={() => {
+            setCreating(!creating);
+            setFailure("");
+          }}
+        >
+          <Text style={{ color: theme.colors.pine, textAlign: "center" }}>
+            {creating ? "Already have an account? Sign in" : "New to Yatma? Create an account"}
+          </Text>
+        </Pressable>
+      )}
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  centerPad: {
-    flex: 1,
-    justifyContent: "center",
-    paddingHorizontal: 24,
-  },
-  brand: {
-    fontSize: 36,
-    fontWeight: "800",
-    letterSpacing: -0.5,
-    marginBottom: 8,
-  },
+  centerPad: { justifyContent: "center", padding: 24 },
+  content: { width: "100%", maxWidth: 520, alignSelf: "center", gap: 20 },
+  heading: { flexDirection: "row", alignItems: "center", gap: 8 },
+  title: { flex: 1, fontWeight: "700", letterSpacing: -0.8 },
+  body: { fontSize: 16, lineHeight: 24 },
   primary: {
     borderRadius: radius.control,
     paddingVertical: 14,
@@ -216,8 +282,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
   },
   offline: {
-    marginTop: 16,
-    minHeight: 44,
+    minHeight: 48,
     justifyContent: "center",
   },
 });

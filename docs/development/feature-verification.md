@@ -9,7 +9,7 @@ pnpm install --frozen-lockfile
 pnpm exec playwright install --only-shell chromium
 pnpm test
 pnpm -r typecheck
-pnpm exec tsc --noEmit --allowJs --skipLibCheck --module nodenext --target es2023 --types node playwright.config.ts e2e/web/*.ts
+pnpm exec tsc --noEmit --allowJs --skipLibCheck --module preserve --moduleResolution bundler --target es2023 --types node playwright.config.ts e2e/web/*.ts
 pnpm check:boundaries
 pnpm check:specs
 pnpm check:features
@@ -42,7 +42,7 @@ For a stored reply, paste into a second field, compare exact Unicode and newline
 
 ## Connected checks
 
-Use a disposable staging Worker, two synthetic users and independent clients. Start with [public HTTPS and WSS checks](../../e2e/service/README.md). Check Clerk sign-in, expiry, sign-out and switching accounts with a request in flight. Confirm each case returns only that user's results. Follow [image setup](cloudflare-images.md) for picker, second-client reads, foreign, malformed and oversized input, then restart the Worker and check search and journal recovery. Keep runtime and public-host results separate.
+Use two synthetic users, each with their own disposable personal Worker and independent clients. See the [store run sheet](app-store-release.md) for candidate checks. Start with [public HTTPS and WSS checks](../../e2e/service/README.md). Check Clerk sign-in, expiry, sign-out and switching accounts with a request in flight. Confirm each case returns only that user's results. Follow [image setup](cloudflare-images.md) for picker, second-client reads, foreign, malformed and oversized input, then restart the Worker and check search and journal recovery. Keep runtime and public-host results separate.
 
 1. Follow the [integrated scenario](../plans/private-alpha.md#integrated-acceptance-scenario). Reorder offline, restart, edit from another client, reconnect and compare sequence numbers, outbox, receipt count and both views. Include overlapping timers, concurrent Today assembly, old readers and a failed storage write. Preserve later fields on Undo.
 2. Save, replace and remove a disposable account key. Inspect status-only responses, usage and cap rejection. Create, edit, invoke, delete and undo a skill. Detach during repeated model edits, recover one reply and all reasons, then Stop a different turn. Check approved methods, wrap-up, brief, handbook and context before and after Undo. Open an existing curated page, edit, reload, restore and use Ask about this. Check its exact ID in the draft.

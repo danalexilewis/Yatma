@@ -24,6 +24,7 @@ import { radius, stroke } from "../../ui/geometry";
 function modelSettingsClient(accountId: string | null) {
 	const engine = getSyncEngine();
 	if (engine) return engine.client;
+	if (accountId) throw new Error('Connect your Cloudflare workspace first.');
 	return {
 		getModelSettings: () => getLocalModelSettings(accountId),
 		saveModelSettings: (input: SaveModelSettings) =>
@@ -32,7 +33,7 @@ function modelSettingsClient(accountId: string | null) {
 	};
 }
 
-/** Browser and native settings use the Worker when connected, otherwise this device. */
+/** Signed-in users save to their paired Worker. Only unsigned development can use a local key. */
 export function ModelSettingsPanel() {
 	const theme = useTheme();
 	const { state } = useAppStore();
@@ -58,25 +59,11 @@ export function ModelSettingsPanel() {
 		setBusy(false);
 		setNotice(null);
 		setError(null);
+		if (state.accountId && !getSyncEngine()) return;
 		void modelSettingsClient(state.accountId)
 			.getModelSettings()
-			.then(async (result) => {
+			.then((result) => {
 				if (generation.current !== current) return;
-				const engine = getSyncEngine();
-				if (engine && result.source === 'missing') {
-					const local = await readLocalOpenRouterCredentials(state.accountId);
-					if (generation.current !== current) return;
-					if (local) {
-						const promoted = await engine.client.saveModelSettings({
-							apiKey: local.apiKey,
-							model: local.model
-						});
-						if (generation.current !== current) return;
-						setSettings(promoted);
-						setModel(promoted.model);
-						return;
-					}
-				}
 				setSettings(result);
 				setModel(result.model);
 			})
@@ -93,6 +80,11 @@ export function ModelSettingsPanel() {
 
 	async function chooseModel(nextModel: string) {
 		if (busy || nextModel === model) return;
+		if (state.accountId || getSyncEngine()) {
+			setModel(nextModel);
+			setNotice('Enter your OpenRouter key and save to change the model.');
+			return;
+		}
 		const previous = model;
 		const current = generation.current;
 		setModel(nextModel);
@@ -102,7 +94,7 @@ export function ModelSettingsPanel() {
 				? null
 				: await readLocalOpenRouterCredentials(state.accountId);
 		const key = typedKey.length >= 16 ? typedKey : stored?.apiKey;
-		if (!key || generation.current !== current) return;
+		if (!key || generation.current !== current || getSyncEngine()) return;
 		setBusy(true);
 		setError(null);
 		setNotice(null);
@@ -165,7 +157,7 @@ export function ModelSettingsPanel() {
 
 	const engineOn = Boolean(getSyncEngine());
 	const connected = connection === 'connected' && engineOn;
-	const localOnly = !engineOn;
+	const localOnly = !engineOn && state.accountId === null;
 	const selectedModel = chatModelChoice(model);
 	const modelOptions = [
 		...CHAT_MODEL_CHOICES,
@@ -206,7 +198,7 @@ export function ModelSettingsPanel() {
 			<Text style={{ color: theme.colors.muted, fontSize: theme.type.meta }}>
 				{localOnly
 					? 'Local development keeps the key on this device. Set EXPO_PUBLIC_SYNC_URL to a STAGE=dev Worker to send chat without signing in.'
-					: 'The Cloudflare Worker runs chat. Your key is encrypted on the server for this account; it is never included in synced tasks or exports. OpenRouter bills your account for usage.'}
+					: 'Your Cloudflare Worker encrypts your key and keeps it out of synced tasks and exports. OpenRouter processes your requests and bills you directly.'}
 			</Text>
 			<TextInput
 				accessibilityLabel='OpenRouter API key'

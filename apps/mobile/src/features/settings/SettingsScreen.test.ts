@@ -11,6 +11,7 @@ const harness = vi.hoisted(() => ({
   read: vi.fn(),
   write: vi.fn(),
 }));
+vi.mock("../auth/workspaceKey", () => ({ storeWorkspaceKey: vi.fn() }));
 vi.mock("@clerk/expo", () => ({}));
 vi.mock("react-native", () => vi.importActual<typeof import("react-native")>("react-native-web"));
 vi.mock("expo-router", () => ({ Link: () => null }));

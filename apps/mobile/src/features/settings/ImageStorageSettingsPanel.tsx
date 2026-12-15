@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Linking, Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { useSyncStatus } from "../../state/syncStatusAtom";
 import { getSyncEngine } from "../../sync/engine";
@@ -28,21 +28,11 @@ export function ImageStorageSettingsPanel() {
       <Text style={{ color: theme.colors.ink }}>
         {available
           ? "Private image uploads are connected. JPEG, PNG, or WebP; up to 2 MB each."
-          : "Connect your Yatma server to use private image uploads."}
+          : "Connect your Cloudflare workspace in Account to upload private images."}
       </Text>
       <Text style={{ color: theme.colors.muted }}>
-        When setting up your own Yatma, create a Cloudflare account and enable R2 Object Storage.
-        Deploy Yatma into that account to create its private image bucket and Durable Object.
-        Cloudflare includes a free usage allowance; usage above it may be billed. Built-in covers,
-        link images, and Gravatar do not need an upload bucket.
+        Uploads go to your private R2 bucket. Built-in covers and linked images work without it.
       </Text>
-      <Pressable
-        accessibilityRole="link"
-        onPress={() => void Linking.openURL("https://developers.cloudflare.com/r2/get-started/")}
-        style={{ minHeight: 44, justifyContent: "center" }}
-      >
-        <Text style={{ color: theme.colors.pine, fontWeight: "600" }}>Cloudflare R2 setup</Text>
-      </Pressable>
     </View>
   );
 }

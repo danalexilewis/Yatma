@@ -669,3 +669,23 @@ export async function setSyncMeta(key: string, value: string): Promise<void> {
     );
   });
 }
+
+/** Keep one destination per account journal so another Worker never inherits its cursor or outbox. */
+export async function bindWorkspaceOrigin(owner: string, origin: string) {
+  await withLocalWriteLock(async (databaseName) => {
+    if (databaseName !== (await accountDatabaseName(owner))) throw new Error("Account changed");
+    const db = await openDatabase(databaseName);
+    const saved = await db.getFirstAsync<{ value: string }>(
+      "SELECT value FROM sync_meta WHERE key = ?",
+      "personal.origin",
+    );
+    if (saved?.value === origin) return;
+    const cursor = await db.getFirstAsync<{ value: string }>(
+      "SELECT value FROM sync_meta WHERE key = ?",
+      "after",
+    );
+    if (saved || Number(cursor?.value) > 0)
+      throw new Error("This account is already linked to another workspace.");
+    await db.runAsync("INSERT INTO sync_meta (key, value) VALUES (?, ?)", "personal.origin", origin);
+  }, false);
+}

@@ -37,37 +37,29 @@ pnpm check:boundaries
 pnpm check:specs
 ```
 
-- Mobile/native: `pnpm dev`. For signed-in sync, copy `apps/mobile/.env.example`
-  to `apps/mobile/.env` and set `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` and
-  `EXPO_PUBLIC_SYNC_URL` to your configured services.
-- Worker: `cd apps/worker && cp .env.example .env && STAGE=dev pnpm deploy`
+- Mobile/native: `pnpm dev`. For hosted sign-in, copy `apps/mobile/.env.example`
+  to `apps/mobile/.env` and set the publisher’s Clerk publishable key and public
+  Worker template repository URL. `EXPO_PUBLIC_SYNC_URL` is only for unsigned
+  development with a test Worker.
 
-See [personal Cloudflare image setup](docs/development/cloudflare-images.md) for
-private task/project uploads and the required R2 account setup.
+## Store releases
 
-## Personal Cloudflare POC
+Use the [App Store and Google Play run sheet](docs/development/app-store-release.md)
+for publisher setup, private testing, review, release and recovery. Run EAS from
+`apps/mobile` so it picks up the mobile project and submission profiles.
 
-Cloudflare remains the POC host: one authenticated `UserSpace` per account owns
-server-side chat and the event journal. Browser and native clients use the same
-Clerk account and `EXPO_PUBLIC_SYNC_URL` (`wss://…/rpc`, or an HTTPS URL). Insecure
-HTTP/WS backend URLs are rejected before credentials are read. The Worker rejects
-plaintext requests; client API and model-provider calls do not follow redirects.
+## Bring your own storage and key
 
-Configure the Worker's Clerk credentials and exact `CORS_ALLOWED_ORIGINS` for your
-HTTPS browser origin. Native clients do not need a browser Origin header. Local
-HTTPS localhost origins are accepted in `STAGE=dev`; plaintext origins never are.
-Use a real Clerk account to test browser/mobile isolation and convergence; the
-existing `test-token` fallback is only for isolated dev-stage protocol checks.
+Yatma hosts the web app and uses Clerk for identity. The same app lets each
+signed-in user connect a personal Cloudflare Worker, Durable Object and private
+R2 bucket. The user’s Worker runs the agent using their OpenRouter key. The
+app never forwards Clerk session tokens to personal Workers or automatically
+uploads keys from local development.
 
-Set `AI_SETTINGS_ENCRYPTION_KEY` to a base64-encoded random 32-byte secret, then
-sign in and open **Settings → AI chat**. Save an OpenRouter API key and its model
-ID (`provider/model`). The key is encrypted with AES-GCM, bound to your account,
-and kept outside task events, sync, exports, and turn inputs. Settings returns
-status only, never the credential. Saving does not validate the key with OpenRouter;
-send a chat request to exercise the provider. New turns and curator calls resolve
-the current saved key. Removing it restores the optional server-key fallback;
-without either key, chat fails with instructions instead of returning a stub.
-Keep the encryption secret stable; rotation/re-encryption is not implemented.
+See [guided connection and publisher setup](docs/development/cloudflare-images.md).
+The publisher builds and publishes the reusable template once per release.
+Users deploy through Cloudflare’s web flow without a terminal or custom app build.
+The separate Alchemy dev stack remains available for protocol development.
 
 The isolated [Automerge feasibility spike](spikes/automerge-cloudflare/README.md)
 does not change production storage or install dependencies into the main workspace.

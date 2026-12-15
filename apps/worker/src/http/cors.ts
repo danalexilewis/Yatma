@@ -6,6 +6,14 @@ export function corsHeaders(
 ): Record<string, string> | null {
   const origin = request.headers.get("Origin");
   if (!origin) return {};
+  // Native WebSockets can send the HTTPS counterpart of the socket URL as Origin.
+  if (
+    stage === "personal" &&
+    request.headers.get("upgrade")?.toLowerCase() === "websocket" &&
+    origin.startsWith("https://") &&
+    origin === new URL(request.url).origin
+  )
+    return {};
   const configured = configuredOrigins
     .split(",")
     .map((value) => value.trim())
