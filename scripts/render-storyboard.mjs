@@ -74,7 +74,7 @@ export async function renderStoryboard(browser, directory, manifest) {
           image.naturalWidth > 760 && centerX > image.naturalWidth * 0.75 && box.width < 100;
         const toolbar = image.naturalWidth > 900 && box.y < 160 && box.width < 220;
         const scale = Math.min(
-          endControl ? 0.6 : toolbar ? 0.62 : 1.25,
+          endControl ? 0.6 : toolbar ? 0.54 : 1.25,
           (w - 28) / box.width,
           (h - 28) / box.height,
           Math.max(0.85, w / image.naturalWidth),
