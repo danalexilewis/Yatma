@@ -10,8 +10,11 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { ReviewReceipt } from "./TaskReviewPanel";
+import { formatReviewReceipt } from "./taskReview";
 import { PrioritisationCard } from "./PrioritisationCard";
 
+vi.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
 vi.mock("react-native", () => vi.importActual<typeof import("react-native")>("react-native-web"));
 vi.mock("../../application/prioritisationSession", () => ({
   approveAndStartPrioritisation: vi.fn(),
@@ -193,6 +196,30 @@ afterEach(async () => {
 });
 
 describe("closed prioritisation visuals", () => {
+  it("counts a renamed and completed task once and shows both edits only in the dialog", async () => {
+    const original = task("t_AAAAAAA1", "Draft", "a");
+    const text = formatReviewReceipt(
+      "today",
+      [original],
+      [{ ...original, title: "Final", status: "done" }],
+    );
+    await act(async () => root.render(createElement(ReviewReceipt, { text })));
+    expect(container.textContent).toContain("1 reviewed · 1 changed");
+    expect(container.textContent).not.toContain("Task list");
+    await click("Today summary, 1 reviewed · 1 changed");
+    expect(container.textContent).toContain("1Changed");
+    expect(container.textContent).not.toContain("Final");
+    await click("Task list for Today");
+    expect(document.body.textContent).toContain("Renamed from “Draft”");
+    expect(document.body.textContent).toContain("To do → Done");
+    await act(async () =>
+      document.body.querySelector<HTMLButtonElement>('[aria-label="Close task list"]')!.click(),
+    );
+    expect(document.body.textContent).not.toContain("Final");
+    await click("Today summary, 1 reviewed · 1 changed");
+    expect(container.textContent).not.toContain("Task list");
+  });
+
   it.each(["eisenhower", "importance", "rank", "cards"] as const)(
     "renders %s as themed snapshot cards even when the live task is gone",
     async (method) => {
@@ -214,16 +241,19 @@ describe("closed prioritisation visuals", () => {
         root.render(createElement(PrioritisationCard, { session, messageId: "message-one" })),
       );
       expect(container.textContent).not.toContain("Original title");
-      await act(async () => {
-        container
-          .querySelector<HTMLButtonElement>(
-            `button[aria-label="Show ${method === "cards" ? "Card pick" : method === "rank" ? "Rank" : method === "eisenhower" ? "Eisenhower" : "Importance"} snapshot"]`,
-          )
-          ?.click();
-      });
-      expect(container.textContent).toContain("Original title");
-      expect(container.querySelector("img")?.src).toBe("https://example.com/frozen.png");
-      const title = Array.from(container.querySelectorAll<HTMLElement>("div")).find(
+      const name = {
+        cards: "Card pick",
+        rank: "Rank",
+        eisenhower: "Eisenhower",
+        importance: "Importance",
+      }[method];
+      const change = method === "rank" || method === "cards" ? "reordered" : "changed";
+      await click(`${name} summary, 1 task · 1 ${change}`);
+      expect(container.textContent).not.toContain("Original title");
+      await click(`Task list for ${name}`);
+      expect(document.body.textContent).toContain("Original title");
+      expect(document.body.querySelector("img")?.src).toBe("https://example.com/frozen.png");
+      const title = Array.from(document.body.querySelectorAll<HTMLElement>("div")).find(
         (node) =>
           node.childElementCount === 0 &&
           (node.textContent === "Original title" || node.textContent === "1. Original title"),

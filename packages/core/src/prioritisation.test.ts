@@ -155,6 +155,18 @@ describe("prioritisation methods", () => {
     });
   });
 
+  it("saves visible rank changes even when only one position key was rewritten", () => {
+    const closed = closeSession({
+      v: 1, status: "open", method: "rank",
+      tasks: [{ id: A, baseline: "a" }, { id: B, baseline: "b" }],
+    }, new Map([[A, task(A, "One", "c")], [B, task(B, "Two", "b")]]));
+    expect(closed.changed).toBe(2);
+    const message = formatPrioritisationMessage(formatClosedSummary(closed), closed);
+    expect(parsePrioritisationMessage(message).session).toMatchObject({
+      items: [{ id: B, beforeRank: 2 }, { id: A, beforeRank: 1 }],
+    });
+  });
+
   it("counts changed Eisenhower buckets from the stored baseline", () => {
     const open = {
       v: 1 as const,
@@ -184,7 +196,7 @@ describe("prioritisation methods", () => {
     expect(closed.items?.[0]).toMatchObject({ title: "One", notes: "Visit https://example.com", imageUrl: "https://example.com/before.png" });
     expect(formatClosedSummary(closed)).toBe("Eisenhower · 2 changed · 1 Do, 1 Schedule");
     expect(closed.items).toMatchObject([
-      { id: A, title: "One", value: "do" },
+      { id: A, title: "One", beforeValue: null, value: "do" },
       { id: B, title: "Two", value: "do" },
       { id: C, title: "Three", value: "schedule" },
     ]);

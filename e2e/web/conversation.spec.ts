@@ -48,7 +48,7 @@ test("dragging a task to a quadrant stages the placement", async ({ page }, info
   await card.dragTo(cell);
   await expect(page.getByText("Confirm changes")).toBeVisible();
   await page.getByText("Confirm changes").click();
-  await expect(page.getByLabel("Show Eisenhower snapshot")).toBeVisible();
+  await expect(page.getByLabel(/^Eisenhower summary,/)).toBeVisible();
 });
 
 test("dragging a rank grip changes order and Undo restores it", async ({ page }) => {
@@ -118,15 +118,16 @@ for (const [width, height] of [
     }
     expect((await cancel.boundingBox())!.x).toBeCloseTo(dock.x, 0);
     await page.getByText("Confirm changes").click();
-    const receipt = page.getByLabel("Show Eisenhower snapshot");
+    const receipt = page.getByLabel(/^Eisenhower summary,/);
     await expect(receipt).toBeVisible();
     await page.reload();
     await receipt.click();
+    await page.getByLabel("Task list for Eisenhower").click();
     await expect(
       page
         .getByText("Welcome to Yatma", { exact: true })
         .locator("..")
-        .getByText("Do", { exact: true }),
+        .getByText("Unsorted → Do", { exact: true }),
     ).toBeVisible();
   });
 }
@@ -271,21 +272,28 @@ for (const [command, title] of [
     await expect(composer).toBeVisible();
     await page.reload();
     const review = command.startsWith("/list");
-    const receipt = review
-      ? page.getByText(/▸ .*1 completed/)
-      : page.getByLabel("Show " + title + " snapshot");
-    await expect(receipt).toBeVisible();
+    const receipt = page.getByLabel(title + " summary,");
+    await expect(receipt).toHaveAttribute("aria-expanded", "false");
     await capture("result");
     await receipt.click();
-    if (review) await expect(page.getByText("Welcome to Yatma · Completed")).toBeVisible();
+    await expect(receipt).toHaveAttribute("aria-expanded", "true");
+    await page.getByLabel("Task list for " + title).click();
+    if (review) await expect(page.getByText("To do → Done")).toBeVisible();
     else if (command === "/rank" || command === "/cards")
-      await expect(page.getByText("2. Welcome to Yatma", { exact: true })).toBeVisible();
+      await expect(
+        page
+          .getByText("Welcome to Yatma", { exact: true })
+          .locator("..")
+          .getByText(/→ #2$/),
+      ).toBeVisible();
     else
       await expect(
         page
           .getByText("Welcome to Yatma", { exact: true })
           .locator("..")
-          .getByText(command === "/importance" ? "High" : "Schedule", { exact: true }),
+          .getByText(command === "/importance" ? "None → High" : "Unsorted → Schedule", {
+            exact: true,
+          }),
       ).toBeVisible();
   });
 }
@@ -372,7 +380,7 @@ test("five-task matrix after cancellation keeps its drag aligned through scrolli
   await page.mouse.up();
   await expect(page.getByLabel("Inspect Urgent, not important stack, 1 tasks")).toBeVisible();
   await page.getByText("Confirm changes").click();
-  await expect(page.getByLabel("Show Eisenhower snapshot")).toBeVisible();
+  await expect(page.getByLabel(/^Eisenhower summary,/)).toBeVisible();
   await page.reload();
   await page.getByLabel("Message Yatma").fill("/eisenhower");
   await page.getByLabel("Send", { exact: true }).click();
@@ -380,15 +388,18 @@ test("five-task matrix after cancellation keeps its drag aligned through scrolli
   await page.getByLabel("Move Welcome to Yatma", { exact: true }).click();
   await page.getByLabel("Place Welcome to Yatma in Important, not urgent").click();
   await page.getByText("Confirm changes").click();
-  const snapshots = page.getByLabel("Show Eisenhower snapshot");
+  const snapshots = page.getByLabel(/^Eisenhower summary,/);
   await expect(snapshots).toHaveCount(2);
   await page.reload();
   await snapshots.first().click();
+  await page.getByLabel("Task list for Eisenhower").click();
   const original = page.getByText("Welcome to Yatma", { exact: true }).locator("..");
-  await expect(original.getByText("Delegate", { exact: true })).toBeVisible();
-  await page.getByLabel("Hide Eisenhower snapshot").click();
+  await expect(original.getByText("Unsorted → Delegate", { exact: true })).toBeVisible();
+  await page.getByLabel("Close task list").click();
+  await snapshots.first().click();
   await snapshots.last().click();
-  await expect(original.getByText("Schedule", { exact: true })).toBeVisible();
+  await page.getByLabel("Task list for Eisenhower").click();
+  await expect(original.getByText("Delegate → Schedule", { exact: true })).toBeVisible();
 });
 
 test("dark matrix keeps the focus indicator and actions inside a narrow pane", async ({

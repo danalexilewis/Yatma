@@ -155,6 +155,8 @@ const ClosedCount = Schema.Struct({
 });
 
 const ClosedItem = Schema.Struct({
+  beforeValue: Schema.optional(Schema.NullOr(Schema.String)),
+  beforeRank: Schema.optional(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))),
   id: TaskId,
   title: Title,
   notes: Schema.optional(Schema.String),
@@ -405,7 +407,18 @@ export function closeSession(
   });
   const ordered =
     session.method === "rank" || session.method === "cards" ? sortTasksByPosition(live) : live;
+  const baseline = new Map(session.tasks.map((entry) => [entry.id, entry.baseline]));
+  const ranked = methodDef(session.method).field === "position";
+  const originalOrder = ranked
+    ? sortTasksByPosition(live.map((task) => ({
+        ...task, position: baseline.get(task.id) ?? task.position,
+      })))
+    : [];
+  const ranks = new Map(originalOrder.map((task, index) => [task.id, index + 1]));
   const items = ordered.map((task) => ({
+    ...(ranked
+      ? { beforeRank: ranks.get(task.id)! }
+      : { beforeValue: baseline.get(task.id) ?? null }),
     id: task.id,
     title: task.title,
     notes: task.notes,
@@ -417,7 +430,7 @@ export function closeSession(
     v: 1,
     status: "closed",
     method: session.method,
-    changed: result.changed,
+    changed: ranked ? ordered.filter((task, index) => ranks.get(task.id) !== index + 1).length : result.changed,
     ...(result.counts.length > 0 ? { counts: result.counts } : {}),
     ...(items.length > 0 ? { items } : {}),
   };

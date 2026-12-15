@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { ActivityReceipt } from "./ActivityReceipt";
 import { Ionicons } from "@expo/vector-icons";
 import type { Task } from "@yatma/core";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
@@ -102,45 +102,46 @@ export function TaskReview(props: {
 }
 
 /** Compact historical renderer for a validated task review receipt. */
-export function ReviewReceipt(props: { readonly text: string }) {
+export function ReviewReceipt(props: { readonly text: string; readonly at?: string }) {
   const theme = useTheme();
-  const [expanded, setExpanded] = useState(false);
   const receipt: ReviewReceiptSnapshot | null = parseReviewReceipt(props.text);
   if (!receipt) return null;
   const { total, completed, reopened, renamed } = receipt.counts;
   const label = receipt.scope === "today" ? "Today" : "Open backlog";
-  const changes = [
-    completed && `${completed} completed`,
-    reopened && `${reopened} reopened`,
-    renamed && `${renamed} renamed`,
-  ].filter(Boolean);
+  const metrics: [string, number][] = [
+    ["Reviewed", total],
+    ["Changed", receipt.changed.length],
+    ["Completed", completed],
+    ["Renamed", renamed],
+  ];
+  if (reopened) metrics.push(["Reopened", reopened]);
+  const status = { todo: "To do", in_progress: "In progress", done: "Done" };
   return (
-    <View style={styles.receipt}>
-      <Pressable
-        style={{ minHeight: 48, justifyContent: "center" }}
-        accessibilityRole="button"
-        accessibilityState={{ expanded }}
-        onPress={() => setExpanded(!expanded)}
-      >
-        <Text style={{ color: theme.colors.ink, fontWeight: "600" }}>
-          {expanded ? "▾" : "▸"} {label} · {total} tasks ·{" "}
-          {changes.length ? changes.join(" · ") : "No changes"}
-        </Text>
-      </Pressable>
-      {expanded
+    <ActivityReceipt at={props.at} title={label} metrics={metrics}>
+      {receipt.changed.length
         ? receipt.changed.map((item) => (
-            <Text key={item.id} style={{ color: theme.colors.ink, paddingVertical: 8 }}>
-              {item.beforeTitle !== item.title ? item.beforeTitle + " → " : ""}
-              {item.title}
-              {item.status !== item.beforeStatus
-                ? item.status === "done"
-                  ? " · Completed"
-                  : " · Reopened"
-                : ""}
-            </Text>
+            <View
+              key={item.id}
+              style={{
+                borderTopWidth: StyleSheet.hairlineWidth,
+                borderTopColor: theme.colors.line,
+                paddingVertical: 12,
+                gap: 4,
+              }}
+            >
+              <Text style={{ color: theme.colors.ink }}>{item.title}</Text>
+              {item.beforeTitle !== item.title ? (
+                <Text style={{ color: theme.colors.muted }}>Renamed from “{item.beforeTitle}”</Text>
+              ) : null}
+              {item.beforeStatus !== item.status ? (
+                <Text style={{ color: theme.colors.pine }}>
+                  {status[item.beforeStatus]} → {status[item.status]}
+                </Text>
+              ) : null}
+            </View>
           ))
         : null}
-    </View>
+    </ActivityReceipt>
   );
 }
 
@@ -156,5 +157,4 @@ const styles = StyleSheet.create({
   },
   check: { minWidth: 48, minHeight: 48, alignItems: "center", justifyContent: "center" },
   input: { flex: 1, minHeight: 48, fontSize: 16, lineHeight: 22, paddingVertical: 12 },
-  receipt: { paddingVertical: 4 },
 });
