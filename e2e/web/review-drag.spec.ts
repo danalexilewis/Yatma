@@ -155,6 +155,7 @@ test("edge drops are cancellable and the preferred side survives a reload", asyn
   await expect(button(page, welcome)).toBeVisible();
   await page.goto("/settings");
   await page.getByLabel("Future drop side").click();
+  await expect(page.getByRole("radio", { name: "Left" })).toBeInViewport();
   await page.screenshot({ path: test.info().outputPath("drop-setting.png"), animations: "disabled" });
   await page.getByRole("radio", { name: "Left" }).click();
   await button(page, "Save morning review settings").click();

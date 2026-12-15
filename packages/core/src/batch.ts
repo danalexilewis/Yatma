@@ -3,7 +3,12 @@ import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 
-import { applyContactChange, contactConflict, ContactCommand } from "./contacts.ts";
+import {
+  applyContactChange,
+  canAgentChangeContact,
+  contactConflict,
+  ContactCommand,
+} from "./contacts.ts";
 import { availablePrefix } from "./taskCodes.ts";
 import { DailyCommand } from "./dailyCommands.ts";
 import { planDailyCommand, taskTerminalDrafts } from "./dailyPolicy.ts";
@@ -83,7 +88,11 @@ const BatchCommandSchema = Schema.Union([
     taskId: TaskIdSchema,
     input: TaskCreateInput,
   }),
-  Schema.Struct({ type: Schema.Literal("task.update"), input: TaskUpdateInput }),
+  Schema.Struct({
+    type: Schema.Literal("task.update"),
+    input: TaskUpdateInput,
+    restorePosition: Schema.optional(Schema.NonEmptyString),
+  }),
   Schema.Struct({
     type: Schema.Literal("project.create"),
     projectId: ProjectIdSchema,
@@ -132,7 +141,11 @@ export type BatchCommand =
       readonly taskId: TaskId;
       readonly input: typeof TaskCreateInput.Type;
     }
-  | { readonly type: "task.update"; readonly input: typeof TaskUpdateInput.Type }
+  | {
+      readonly type: "task.update";
+      readonly input: typeof TaskUpdateInput.Type;
+      readonly restorePosition?: string;
+    }
   | {
       readonly type: "project.create";
       readonly projectId: ProjectId;
@@ -392,7 +405,12 @@ export function planBatch(
               command.input.projectId,
             ),
           );
-        const planned = planUpdate([...tasks.values()], command.input, context.actor);
+        const planned = planUpdate(
+          [...tasks.values()],
+          command.input,
+          context.actor,
+          context.undoes && context.actor.kind === "user" ? command.restorePosition : undefined,
+        );
         if (Result.isFailure(planned))
           return Result.fail(
             failure(
@@ -421,7 +439,11 @@ export function planBatch(
               key,
               key === "deleted"
                 ? existing.deletedAt !== null
-                : key === "priority" || key === "scheduledDate" || key === "imageUrl" || key === "actualMinutes" || key === "replyFollowUp"
+                : key === "priority" ||
+                    key === "scheduledDate" ||
+                    key === "imageUrl" ||
+                    key === "actualMinutes" ||
+                    key === "replyFollowUp"
                   ? (existing[key] ?? null)
                   : key === "todos"
                     ? (existing.todos ?? [])
@@ -465,8 +487,13 @@ export function planBatch(
       }
       case "project.update": {
         const { taskPrefix, projectId } = command.input;
-        if (taskPrefix !== undefined && availablePrefix(taskPrefix, projects.values(), projectId) !== taskPrefix)
-          return Result.fail(failure("entity_conflict", index, "Task prefix already in use", "input.taskPrefix"));
+        if (
+          taskPrefix !== undefined &&
+          availablePrefix(taskPrefix, projects.values(), projectId) !== taskPrefix
+        )
+          return Result.fail(
+            failure("entity_conflict", index, "Task prefix already in use", "input.taskPrefix"),
+          );
         const planned = planProjectUpdate([...projects.values()], command.input, context.actor);
         if (Result.isFailure(planned))
           return Result.fail(
@@ -705,10 +732,20 @@ export function planBatch(
         break;
       }
       case "contact.change": {
-        if (context.actor.kind !== "user")
-          return Result.fail(failure("invalid_command", index, "Only users can change contacts."));
+        const { change, reason } = command;
+        if (context.actor.kind === "agent" && !canAgentChangeContact(change, reason))
+          return Result.fail(
+            failure("invalid_command", index, "Agent cannot make this contact change."),
+          );
+        const previous =
+          context.actor.kind === "agent" && change.kind === "editEntry"
+            ? contacts.get(command.contactId)?.entries.find((item) => item.id === change.entry.id)
+            : undefined;
         const conflict = contactConflict(contacts, projects, command);
-        if (conflict) return Result.fail(failure("entity_conflict", index, conflict, "contactId", command.contactId));
+        if (conflict)
+          return Result.fail(
+            failure("entity_conflict", index, conflict, "contactId", command.contactId),
+          );
         event = {
           v: 1,
           id: ZERO_ID,
@@ -716,7 +753,20 @@ export function planBatch(
           by: context.actor,
           type: "contact.changed",
           contactId: command.contactId,
-          change: command.change,
+          change,
+          ...(reason ? { reason } : {}),
+          ...(previous?.kind === "expectation"
+            ? {
+                previousEntry: {
+                  id: previous.id,
+                  kind: previous.kind,
+                  text: previous.text,
+                  dueDate: previous.dueDate,
+                  projectId: previous.projectId,
+                  ...(previous.reminderTime ? { reminderTime: previous.reminderTime } : {}),
+                },
+              }
+            : {}),
         };
         if (!applyContactChange(contacts, event)) {
           noops.push({ commandIndex: index, reason: "unchanged" });
@@ -806,7 +856,9 @@ export function planBatch(
       stageEvent(event, projects, tasks, pages, chats, skills, context.actor);
       if (
         event.type === "task.updated" &&
-        (event.set.status === "done" || event.set.status === "cancelled" || event.set.deleted === true)
+        (event.set.status === "done" ||
+          event.set.status === "cancelled" ||
+          event.set.deleted === true)
       ) {
         const effects = taskTerminalDrafts(
           { projects, tasks, pages, chats, skills, ...stack },
@@ -1016,8 +1068,12 @@ function stageEvent(
       const status = event.set.status ?? current.status;
       tasks.set(event.taskId, {
         ...current,
-        ...(event.set.actualMinutes !== undefined ? { actualMinutes: event.set.actualMinutes } : {}),
-        ...(event.set.replyFollowUp !== undefined ? { replyFollowUp: event.set.replyFollowUp } : {}),
+        ...(event.set.actualMinutes !== undefined
+          ? { actualMinutes: event.set.actualMinutes }
+          : {}),
+        ...(event.set.replyFollowUp !== undefined
+          ? { replyFollowUp: event.set.replyFollowUp }
+          : {}),
         projectId: event.set.projectId !== undefined ? event.set.projectId : current.projectId,
         title: event.set.title ?? current.title,
         tags: event.set.tags ?? current.tags ?? [],

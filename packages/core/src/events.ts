@@ -1,7 +1,7 @@
 // Copyright (c) T3 Tools / MIT — adapted for Yatma
 import * as Schema from "effect/Schema";
 
-import { ContactChange } from "./contacts.ts";
+import { canAgentChangeContact, ContactChange, ContactEntryInput } from "./contacts.ts";
 import {
   BatchId,
   ContactId,
@@ -265,7 +265,12 @@ export const ContactChangedEvent = Schema.Struct({
   type: Schema.Literal("contact.changed"),
   contactId: ContactId,
   change: ContactChange,
-}).check(Schema.makeFilter((event) => event.by.kind === "user"));
+  previousEntry: Schema.optional(ContactEntryInput),
+}).check(
+  Schema.makeFilter(
+    (event) => event.by.kind === "user" || canAgentChangeContact(event.change, event.reason),
+  ),
+);
 
 export const Event = Schema.Union([
   ContactChangedEvent,

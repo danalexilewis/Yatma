@@ -308,6 +308,12 @@ due today or overdue outside archived projects. They take no time in Today and
 don't affect task progress. Choose **Mark received** when the quote arrives.
 You can reopen it or edit the date if plans change.
 
+On a phone, turn on **Settings → Morning review → Remind me about expectations**,
+save, and allow notifications. Choose a local reminder time on a dated
+expectation or leave it blank to use the morning review time. Simultaneous
+alerts are grouped. The notification keeps names and details private. Home
+and **Waiting for** still work with alerts off.
+
 With Gmail connected, saved addresses match incoming mail automatically.
 A reply could be about something else, so it leaves expectations open.
 Use **Add sender to contacts** on project mail to start with the address
@@ -398,7 +404,21 @@ In Review settings, choose a local time and timezone for invitations. Disable th
 
 ## Settings and accounts
 
-Theme changes appearance and accent. Reopen Settings to verify persistence. In AI chat, save, replace or remove a personal key. A connected account stores it encrypted on the Worker. Unsigned local development stores a separate key on this device. Use a disposable browser profile for local testing. Personal deployments have no server key fallback. Check the displayed source before sending a request. Refresh usage shows the daily token budget for a connected account. Ping sync server checks connectivity. If either fails, check sign-in and connection before retrying.
+Theme changes appearance and accent. Reopen Settings to verify persistence. In AI chat, save, replace or remove a personal key. A connected account stores it encrypted on the Worker. Unsigned workspaces store a separate key on this device. Use a disposable browser profile for local testing. Personal deployments have no server key fallback. Check the displayed source before sending a request. Refresh usage shows the daily token budget for a connected account. Ping sync server checks connectivity. If either fails, check sign-in and connection before retrying.
+
+In an unsigned workspace, save your personal OpenRouter key in **Settings → AI chat**. Chat sends messages, workspace context and requested tool results to OpenRouter.
+
+In **Conversation** or **Capture**, try “Create a Garden project. Add a task to
+measure the fence tomorrow. Remind me on Friday at 2 pm that Sam Green owes
+me a quote.” Yatma can find or create Sam, link the contact to Garden, and
+put the quote in **Waiting for**. You can also ask it to move a task between
+projects, change the order of tasks, reschedule a reminder or mark it received.
+The change card lets you undo the turn. Contact email addresses and Gmail
+rules stay under your control. A reminder never sends a message to the contact.
+
+**Usage today** shows the connected account’s daily token allowance. The prices
+shown in the picker limit the rate per million tokens. To limit total spending,
+set a budget on the [OpenRouter key](https://openrouter.ai/settings/keys).
 
 In Conversation, start dictation and allow microphone access. Review the transcript before sending unless Auto-send after dictate is enabled. A denied request leaves typing available. Check the resulting task before retrying an interrupted command. A connected model turn can change several items. After a reload, Conversation shows the latest saved agent change and its reasons. Use Undo with a reason. One Undo covers the tool writes in that turn. Check the message for fields kept because of a later edit. Older development writes recorded as manual actions do not produce a recovered agent card. After a disconnect, look for the existing reply before submitting again.
 

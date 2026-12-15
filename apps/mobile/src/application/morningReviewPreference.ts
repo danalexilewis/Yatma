@@ -15,6 +15,7 @@ export type MorningSchedule = {
   readonly enabled: boolean;
   readonly time: string;
   readonly futureSide: FutureSide;
+  readonly expectationAlerts: boolean;
 };
 type Preference = MorningSchedule & {
   readonly completedDates: readonly string[];
@@ -24,6 +25,7 @@ const defaults: Preference = {
   enabled: true,
   time: "08:00",
   futureSide: "right",
+  expectationAlerts: false,
   completedDates: [],
 };
 
@@ -51,6 +53,7 @@ function readPreference(raw: string | null): Preference {
     enabled: value.enabled,
     time: value.time,
     completedDates: value.completedDates,
+    expectationAlerts: value.expectationAlerts === true,
     futureSide: value.futureSide === "left" ? "left" : "right",
     ...(budget ? { budget } : {}),
   };
@@ -113,9 +116,10 @@ export function useMorningReviewPreference() {
 
   async function mutate(apply: (current: Preference) => Preference) {
     const id = lifetime.current;
-    const raw = await workspacePreference(accountId, key, (current) =>
-      JSON.stringify(apply(readPreference(current))),
-    );
+    const raw = await workspacePreference(accountId, key, (current) => {
+      const next = apply(readPreference(current));
+      return JSON.stringify({ ...next, expectationAlerts: next.expectationAlerts || undefined });
+    });
     if (lifetime.current === id)
       setSnapshot({ accountId, value: readPreference(raw), error: null });
     for (const listener of listeners) listener();
@@ -128,6 +132,7 @@ export function useMorningReviewPreference() {
       enabled: schedule.enabled,
       time: schedule.time,
       futureSide: schedule.futureSide,
+      expectationAlerts: schedule.expectationAlerts,
     }));
   }
 

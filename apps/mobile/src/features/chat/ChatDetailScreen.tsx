@@ -26,7 +26,7 @@ import {
   wrapUpChat,
 } from "../../sync/chatClient";
 import { getSyncEngine } from "../../sync/engine";
-import { canSendLocalDevChat, sendLocalDevChatTurn } from "../../sync/localDevChat";
+import { sendLocalDevChatTurn } from "../../sync/localDevChat";
 import { useTheme } from "../../theme/theme";
 import { Screen, ScreenHeader } from "../../ui";
 import { UndoReasonDialog } from "../../ui/UndoReasonDialog";
@@ -76,10 +76,12 @@ export function ChatDetailScreen() {
     readonly request: number;
   } | null>(null);
   const chat = store.state.folded.chats.get(PERSONAL_THREAD_ID);
+  const localTurn = useRef<AbortController | null>(null);
   const accountRef = useRef(store.state.accountId);
   accountRef.current = store.state.accountId;
 
   useEffect(() => {
+    localTurn.current?.abort();
     setStreaming("");
     setStreamTurnId(null);
     setUndoTarget(null);
@@ -270,8 +272,12 @@ export function ChatDetailScreen() {
           text,
           handlers: { onItem },
         });
-      } else if (!accountId && canSendLocalDevChat()) {
+      } else if (!accountId) {
+        const controller = new AbortController();
+        localTurn.current = controller;
         await sendLocalDevChatTurn({
+          signal: controller.signal,
+          executeCurrentLocalCommands: store.executeCurrentLocalCommands,
           accountId,
           chatId: PERSONAL_THREAD_ID,
           text,
@@ -297,10 +303,12 @@ export function ChatDetailScreen() {
 
   async function onStop() {
     try {
-      await stopChatTurn({
-        chatId: PERSONAL_THREAD_ID,
-        turnId: turnId ?? undefined,
-      });
+      localTurn.current?.abort();
+      if (getSyncEngine())
+        await stopChatTurn({
+          chatId: PERSONAL_THREAD_ID,
+          turnId: turnId ?? undefined,
+        });
       setBusy(false);
       setTurnId(null);
     } catch (cause) {
@@ -412,7 +420,11 @@ ${text}`
           liveChange && !activity.active ? (
             <View style={styles.progress}>
               <ChangeCard
-                summary={summarizeChangeEvents(liveChange.events, liveChange.reasons)}
+                summary={summarizeChangeEvents(
+                  liveChange.events,
+                  liveChange.reasons,
+                  store.state.folded,
+                )}
                 onUndo={busy ? undefined : () => setUndoTarget(liveChange.batchId)}
               />
             </View>

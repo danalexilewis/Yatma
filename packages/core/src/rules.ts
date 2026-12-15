@@ -242,6 +242,7 @@ export function planUpdate(
   tasks: readonly Task[],
   input: TaskUpdateInput,
   actor: Actor,
+  restorePosition?: string,
 ): Result.Result<PlannedUpdate, AgentReasonRequired | TaskNotFound> {
   const current = tasks.find((task) => task.id === input.taskId);
   if (!current) {
@@ -328,7 +329,9 @@ export function planUpdate(
   if (input.deleted === false && current.deletedAt !== null) set.deleted = false;
 
   let nextPosition = current.position;
-  if (input.placement !== undefined) {
+  if (restorePosition !== undefined) {
+    nextPosition = restorePosition;
+  } else if (input.placement !== undefined) {
     nextPosition = resolveExplicitPlacement(tasks, input.placement, current.id);
   } else if (
     input.status === "in_progress" &&

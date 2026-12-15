@@ -206,7 +206,7 @@ function SettingsBody(props: {
       </Section>
 
       <Section title="AI chat">
-        {resolveClerkPublishableKey() && !cloud?.origin ? (
+        {props.signedIn && !cloud?.origin ? (
           <Text style={{color: theme.colors.muted}}>Connect your Cloudflare workspace above before adding your OpenRouter key.</Text>
         ) : <ModelSettingsPanel key={state.accountId ?? "anonymous"} />}
       </Section>

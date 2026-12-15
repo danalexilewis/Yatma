@@ -1,6 +1,6 @@
 import { Equal, Schema } from "effect";
 import { ContactId, EventId, ProjectId } from "./ids.ts";
-import { CalendarDate, Notes, ProjectEmail, Title, type Project } from "./schemas.ts";
+import { CalendarDate, Notes, ProjectEmail, Reason, Title, type Project } from "./schemas.ts";
 
 const profile = {
   name: Title.check(Schema.isPattern(/\S/)),
@@ -43,6 +43,7 @@ export const ContactCommand = Schema.Struct({
   type: Schema.Literal("contact.change"),
   contactId: ContactId,
   change: ContactChange,
+  reason: Schema.optional(Reason),
 });
 export type ContactCommand = typeof ContactCommand.Type;
 
@@ -58,6 +59,24 @@ export type Contact = {
   readonly projectIds: readonly ProjectId[];
   readonly entries: readonly ContactEntry[];
 };
+
+/** Keep addresses, private notes, unlinking and destructive edits under direct user control. */
+export function canAgentChangeContact(change: ContactChange, reason?: string) {
+  if (!reason?.trim()) return false;
+  switch (change.kind) {
+    case "create":
+      return change.emails.length === 0;
+    case "project":
+      return change.linked;
+    case "addEntry":
+    case "editEntry":
+      return change.entry.kind === "expectation" && change.entry.dueDate !== null;
+    case "fulfill":
+      return change.fulfilled;
+    default:
+      return false;
+  }
+}
 
 /** Check against the staged workspace. Only an explicit user change may widen Gmail searches. */
 export function contactConflict(

@@ -12,6 +12,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AuthProvider } from "../src/features/auth/AuthProvider";
+import { ExpectationReminders } from "../src/features/contacts/ExpectationReminders";
 import { requestCaptureOpen } from "../src/features/capture/captureIntent";
 import { WorkspaceFolderGate } from "../src/features/settings/WorkspaceFolderGate";
 import { reconnectFolder } from "../src/db/phoneFolder";
@@ -78,6 +79,7 @@ function ThemedApp() {
                 <GmailProvider>
                   <DictateShortcutBridge />
                   <TimeReportPrompt />
+                  {Platform.OS !== "web" && <ExpectationReminders />}
                   <StorageErrorNotice />
                   <SyncUpgradeNotice />
                   <WorkspaceShell>
