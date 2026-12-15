@@ -82,6 +82,43 @@ describe("local-dev OpenRouter chat", () => {
     expect(readLocal).not.toHaveBeenCalled();
   });
 
+  it("commits a read-only continuation through the durable reply callback", async () => {
+    const executeLocalCommands = vi.fn();
+    const commitReply = vi.fn(async () => {});
+    const fetch = vi.fn(async (_url: string, init: RequestInit) => {
+      expect(JSON.parse(String(init.body)).tools).toEqual([]);
+      return Response.json({ choices: [{ message: { content: "Continued" } }] });
+    });
+    vi.stubGlobal("fetch", fetch);
+    try {
+      const input = {
+        accountId: null,
+        chatId: PERSONAL_THREAD_ID,
+        text: "continue",
+        history: [],
+        workspace: workspace(),
+        executeLocalCommands,
+        commitReply,
+        attemptId: "test-attempt",
+        readOnly: true,
+        handlers: { onItem: vi.fn() },
+      };
+      await sendLocalDevChatTurn(input);
+      expect(commitReply).toHaveBeenCalledWith(expect.objectContaining({
+        messageId: assistantMessageId("test-attempt"),
+        text: "Continued",
+      }));
+      fetch.mockResolvedValueOnce(Response.json({ choices: [{ message: { tool_calls: [
+        { id: "write", function: { name: "apply_changes", arguments: "{}" } },
+      ] } }] }));
+      await expect(sendLocalDevChatTurn(input)).rejects.toThrow("read-only continuation");
+      expect(commitReply).toHaveBeenCalledTimes(1);
+      expect(executeLocalCommands).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("ignores calls arriving after Stop and never reports rejected writes as successful", async () => {
     const controller = new AbortController();
     const executeLocalCommands = vi.fn(async (_commands: readonly BatchCommand[]) => {});
@@ -149,7 +186,7 @@ describe("local-dev OpenRouter chat", () => {
   });
 
   it("stops a retired local model before sending any workspace data", async () => {
-    readLocal.mockResolvedValue({ apiKey: "fake-key", model: "retired-model" });
+    readLocal.mockResolvedValue({ apiKey: "fake-key", model: "google/gemini-4-neon" });
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
     try {
@@ -186,7 +223,7 @@ describe("local-dev OpenRouter chat", () => {
           executeLocalCommands: vi.fn(),
           handlers: { onItem: vi.fn() },
         }),
-      ).rejects.toThrow("Try another model in Settings → AI chat");
+      ).rejects.toThrow("Try the other model in Settings → AI chat");
       expect(fetch).toHaveBeenCalledOnce();
     } finally {
       vi.unstubAllGlobals();
@@ -229,6 +266,7 @@ describe("local-dev OpenRouter chat", () => {
     const request = bodies[0] as { messages: Array<{ content: string }>; tools: unknown[] };
     expect(request).toMatchObject({
       model: "openai/gpt-4o-mini",
+      provider: { max_price: { prompt: 0.15, completion: 0.6 } },
     });
     expect(request.messages[0]?.content).toContain("Welcome to Yatma");
     expect(request.tools).toEqual(

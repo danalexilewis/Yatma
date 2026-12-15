@@ -8,6 +8,7 @@
     "./health": "./src/health.ts",
     "./sync": "./src/sync.ts",
     "./workspace": "./src/workspace.ts",
+    "./conversation": "./src/conversation.ts",
     "./turn": "./src/turn.ts",
     "./review": "./src/review.ts",
     "./gmail": "./src/gmail.ts",

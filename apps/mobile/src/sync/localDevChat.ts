@@ -72,7 +72,7 @@ function failureMessage(status: number, body: string): string {
     const parsed = JSON.parse(body) as { error?: { message?: string } | string };
     const error = parsed.error;
     if (status === 404 && error) {
-      return "OpenRouter has no available route for this model within your limits. Try another model in Settings → AI chat.";
+      return "OpenRouter has no available route for this model within your limits. Try the other model in Settings → AI chat.";
     }
     if (typeof error === "string" && error.trim()) return error;
     if (
@@ -110,6 +110,9 @@ export async function sendLocalDevChatTurn(input: {
     context?: { readonly batchId?: BatchId; readonly actor?: Actor },
   ) => Promise<{ readonly events: readonly Event[]; readonly folded: FoldedEntities } | void>;
   readonly signal?: AbortSignal;
+  readonly attemptId?: string;
+  readonly readOnly?: boolean;
+  readonly commitReply?: (command: BatchCommand) => Promise<void>;
   readonly executeCurrentLocalCommands?: (
     plan: (workspace: FoldedEntities) => readonly BatchCommand[],
     context: { readonly batchId: BatchId; readonly actor: Actor },
@@ -124,7 +127,7 @@ export async function sendLocalDevChatTurn(input: {
     typeof window !== "undefined" ? window.location?.origin : undefined,
     !!credentials?.apiKey,
   );
-  const turnId = `turn_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  const turnId = input.attemptId ?? `turn_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
   const model = credentials?.model ?? DEFAULT_CHAT_MODEL;
   const actor = { kind: "agent" as const, chatId: input.chatId, model };
   const batchId = BatchId.make(`local:${turnId}`);
@@ -161,7 +164,7 @@ export async function sendLocalDevChatTurn(input: {
       input.onApplied?.({ ...change, events: [...changes] });
     },
   });
-  const tools = mcp["tools/list"]().tools.map(({ name, description, inputSchema }) => ({
+  const tools = input.readOnly ? [] : mcp["tools/list"]().tools.map(({ name, description, inputSchema }) => ({
     type: "function",
     function: { name, description, parameters: inputSchema },
   }));
@@ -173,6 +176,8 @@ export async function sendLocalDevChatTurn(input: {
     if (input.signal?.aborted) return;
     const message = await requestModel(endpoint, headers, model, messages, tools, input.signal);
     const calls = message.tool_calls ?? [];
+    if (input.readOnly && calls.length > 0)
+      throw new Error("The model requested a tool during a read-only continuation.");
     if (calls.length === 0) {
       full = message.content ?? "";
       break;
@@ -212,7 +217,8 @@ export async function sendLocalDevChatTurn(input: {
     role: "assistant",
     text: full,
   };
-  await input.executeLocalCommands([reply]);
+  if (input.commitReply) await input.commitReply(reply);
+  else await input.executeLocalCommands([reply]);
   input.handlers.onItem({ kind: "text_delta", text: full });
   input.handlers.onItem({ kind: "done", chatId: input.chatId, turnId });
 }
