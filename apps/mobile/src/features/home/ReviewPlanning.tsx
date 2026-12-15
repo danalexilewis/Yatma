@@ -13,6 +13,7 @@ import type { MorningReviewAction } from "../../application/morningReview";
 import { useTheme, withAlpha } from "../../theme/theme";
 import { radius, stroke } from "../../ui/geometry";
 import { ActionRow, type RowAction } from "../../ui/ActionRow";
+import { TimeBar } from "../../ui/Motion";
 import { IconButton } from "../../ui/IconButton";
 import { Action, PlanControl } from "../today/TodayControls";
 import { ReviewRow, type MovingTask, type ReviewDrag } from "./ReviewDrag";
@@ -224,16 +225,7 @@ export function DayLoad(props: {
           onSave={props.setBudget}
         />
       </View>
-      <View style={{ backgroundColor: colors.wash, borderRadius: radius.round, height: 8 }}>
-        <View
-          style={{
-            width: `${Math.min(100, (props.planned / props.budget) * 100)}%`,
-            borderRadius: radius.round,
-            height: 8,
-            backgroundColor: accent,
-          }}
-        />
-      </View>
+      <TimeBar fraction={props.planned / props.budget} track={colors.wash} fill={accent} height={8} />
       <Text accessibilityLiveRegion="polite" style={{ color: accent, fontWeight: "600" }}>
         {amount(props.planned)} min planned ·{" "}
         {left === 0 ? "Day full" : left > 0 ? `${left} min left` : `${-left} min over`}

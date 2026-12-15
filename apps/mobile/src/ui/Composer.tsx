@@ -18,6 +18,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { SpringMark } from "./Motion";
 import { useTheme } from "../theme/theme";
 import { IconButton } from "./IconButton";
 import { radius, stroke } from "./geometry";
@@ -73,7 +74,7 @@ export function Composer(props: ComposerProps) {
   }
   useLayoutEffect(() => {
     const node: unknown = localInput.current;
-    if (!(node instanceof HTMLTextAreaElement)) return;
+    if (Platform.OS !== "web" || !(node instanceof HTMLTextAreaElement)) return;
     node.style.height = "0px";
     const next = Math.min(148, Math.max(44, node.scrollHeight));
     node.style.height = `${next}px`;
@@ -179,15 +180,17 @@ export function Composer(props: ComposerProps) {
                   { backgroundColor: canSend ? theme.colors.pine : theme.colors.line },
                 ]}
               >
-                <Text
-                  style={{
-                    color: canSend ? theme.colors.onPine : theme.colors.muted,
-                    fontWeight: "700",
-                    fontSize: 18,
-                  }}
-                >
-                  ↑
-                </Text>
+                <SpringMark active={canSend}>
+                  <Text
+                    style={{
+                      color: canSend ? theme.colors.onPine : theme.colors.muted,
+                      fontWeight: "700",
+                      fontSize: 18,
+                    }}
+                  >
+                    ↑
+                  </Text>
+                </SpringMark>
               </Pressable>
             )}
           </View>

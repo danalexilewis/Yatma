@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 
+import { LiftIn } from "../../ui/Motion";
 import type { AddPlacement } from "../../application/morningReview";
 import { useTheme } from "../../theme/theme";
 import { DateEditor } from "../../ui/DateEditor";
@@ -212,7 +213,7 @@ export function ReviewMoveDialog(
           onPress={close}
           style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0 }}
         />
-        <View
+        <LiftIn
           role="dialog"
           aria-label={headings[confirming ? "cancel" : mode]}
           style={{
@@ -249,7 +250,7 @@ export function ReviewMoveDialog(
               )}
             </View>
           </ScrollView>
-        </View>
+        </LiftIn>
       </KeyboardAvoidingView>
     </Modal>
   );

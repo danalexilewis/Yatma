@@ -26,6 +26,7 @@ import { GmailProvider } from "../src/features/gmail/GmailProvider";
 import { PlayerProvider } from "../src/features/player/PlayerProvider";
 import { useSyncStatus } from "../src/state/syncStatusAtom";
 import { HoverTooltips } from "../src/ui/HoverTooltips";
+import { useReducedMotion } from "../src/ui/useReducedMotion";
 import { WorkspaceShell } from "../src/ui/WorkspaceShell";
 
 function useDictateShortcut() {
@@ -66,6 +67,7 @@ export default function RootLayout() {
 
 function ThemedApp() {
   const theme = useTheme();
+  const reducedMotion = useReducedMotion();
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.canvas }}>
@@ -104,7 +106,10 @@ function ThemedApp() {
                       <Stack.Screen name="(tabs)" />
                       <Stack.Screen
                         name="focus"
-                        options={{ presentation: "modal", animation: "fade" }}
+                        options={{
+                          presentation: "modal",
+                          animation: reducedMotion ? "none" : "fade",
+                        }}
                       />
                       <Stack.Screen name="(auth)/sign-in" options={{ presentation: "modal" }} />
                       <Stack.Screen
@@ -114,7 +119,7 @@ function ThemedApp() {
                           headerShown: false,
                           title: "Task",
                           contentStyle: { backgroundColor: "transparent" },
-                          animation: "fade",
+                          animation: reducedMotion ? "none" : "fade",
                         }}
                       />
                       <Stack.Screen

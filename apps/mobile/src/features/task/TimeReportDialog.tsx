@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 
+import { LiftIn } from "../../ui/Motion";
 import type { TimeReport, TimeRequest } from "../../application/completionTime";
 import { useAppStore } from "../../state/atoms";
 import { useTheme } from "../../theme/theme";
@@ -57,7 +58,7 @@ function TimeReportDialog(props: {
           alignItems: "center",
         }}
       >
-        <View
+        <LiftIn
           style={{
             width: "100%",
             maxWidth: 440,
@@ -149,7 +150,7 @@ function TimeReportDialog(props: {
               <Text style={{ color: colors.onPine, fontWeight: "600" }}>Save and complete</Text>
             </Pressable>
           </View>
-        </View>
+        </LiftIn>
       </KeyboardAvoidingView>
     </Modal>
   );

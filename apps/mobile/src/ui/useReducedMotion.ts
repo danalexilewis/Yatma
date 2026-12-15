@@ -1,41 +1,57 @@
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { AccessibilityInfo, Platform } from "react-native";
 
-/** Read the motion preference before the first paint so an entrance does not start and then restart. */
-function readReducedMotion(): boolean {
-  if (
-    Platform.OS === "web" &&
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function"
-  )
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  return false;
+const listeners = new Set<() => void>();
+const media =
+  Platform.OS === "web" && typeof window !== "undefined"
+    ? window.matchMedia?.("(prefers-reduced-motion: reduce)")
+    : undefined;
+let reduced = true;
+let stop: (() => void) | undefined;
+
+function snapshot() {
+  if (Platform.OS === "web") return media?.matches ?? false;
+  return reduced;
 }
 
-/** Track the system motion preference for route-independent player transitions. */
-export function useReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(readReducedMotion);
-  useEffect(() => {
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  if (listeners.size === 1) {
     let current = true;
-    void AccessibilityInfo.isReduceMotionEnabled().then((value) => {
-      if (current) setReduced(value);
-    });
-    const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduced);
-    const media =
-      Platform.OS === "web" &&
-      typeof window !== "undefined" &&
-      typeof window.matchMedia === "function"
-        ? window.matchMedia("(prefers-reduced-motion: reduce)")
-        : null;
-    function onMedia() {
-      setReduced(media?.matches ?? false);
+    function update(value: boolean) {
+      reduced = value;
+      for (const notify of listeners) notify();
     }
-    media?.addEventListener("change", onMedia);
-    return () => {
-      current = false;
-      subscription.remove();
-      media?.removeEventListener("change", onMedia);
-    };
-  }, []);
-  return reduced;
+    if (Platform.OS === "web") {
+      function change() {
+        update(media?.matches ?? false);
+      }
+      media?.addEventListener("change", change);
+      stop = () => media?.removeEventListener("change", change);
+    } else {
+      void AccessibilityInfo.isReduceMotionEnabled()
+        .then((value) => {
+          if (current) update(value);
+        })
+        .catch(() => {});
+      const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", (value) => {
+        current = false;
+        update(value);
+      });
+      stop = () => {
+        current = false;
+        subscription.remove();
+        reduced = true;
+      };
+    }
+  }
+  return () => {
+    listeners.delete(listener);
+    if (!listeners.size) stop?.();
+  };
+}
+
+/** Share one system listener across lists. Stay still until native reports its preference. */
+export function useReducedMotion(): boolean {
+  return useSyncExternalStore(subscribe, snapshot, () => true);
 }

@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
+import { LiftIn } from "../../ui/Motion";
 import { Action, PlanControl } from "./TodayControls";
 import { EntryDetailsDialog } from "../player/EntryDetailsDialog";
 import { useStackPlayer } from "../player/PlayerProvider";
@@ -230,7 +231,20 @@ export function TodayEntryRow(props: {
                 aria-hidden={!actionsVisible}
                 accessibilityElementsHidden={!actionsVisible}
                 importantForAccessibility={actionsVisible ? "auto" : "no-hide-descendants"}
-                style={[styles.actions, { opacity: actionsOpacity }]}
+                style={[
+                  styles.actions,
+                  { opacity: actionsOpacity },
+                  !desktop && !reducedMotion && {
+                    transform: [
+                      {
+                        translateX: actionsOpacity.interpolate({
+                          inputRange: [0, 1],
+                          outputRange: [8, 0],
+                        }),
+                      },
+                    ],
+                  },
+                ]}
               >
                 {actions.map((action) => (
                   <IconButton
@@ -282,7 +296,7 @@ export function TodayEntryRow(props: {
               style={StyleSheet.absoluteFill}
               onPress={() => setRemoving(false)}
             />
-            <View
+            <LiftIn
               role="dialog"
               aria-label={removeLabel}
               style={{
@@ -312,7 +326,7 @@ export function TodayEntryRow(props: {
                 }}
               />
               <Action label="Keep in Today" onPress={() => setRemoving(false)} />
-            </View>
+            </LiftIn>
           </View>
         </Modal>
       ) : null}

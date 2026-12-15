@@ -1,8 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Tabs } from "expo-router";
+import { Tabs, usePathname } from "expo-router";
 import { useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { SpringMark } from "../../src/ui/Motion";
 import { workspaceScene } from "../../src/ui/WorkspaceFocus";
 import { useTheme } from "../../src/theme/theme";
 import { workspaceLayout } from "../../src/ui/workspaceLayout";
@@ -15,15 +16,22 @@ const secondaryTab = {
 } as const;
 
 function TabIcon(props: {
+  readonly active: boolean;
   readonly name: keyof typeof Ionicons.glyphMap;
   readonly color: string;
   readonly size: number;
 }) {
-  return <Ionicons name={props.name} size={props.size} color={props.color} />;
+  return (
+    <SpringMark tab active={props.active}>
+      <Ionicons name={props.name} size={props.size} color={props.color} />
+    </SpringMark>
+  );
 }
 
 export default function TabsLayout() {
   const theme = useTheme();
+  // The navigator mounts both tinted copies of each icon, even when inactive.
+  const path = usePathname();
   const { width, height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const tabs = workspaceLayout(width, height) === "tabs";
@@ -64,7 +72,12 @@ export default function TabsLayout() {
           title: "Today",
           tabBarAccessibilityLabel: "Today",
           tabBarIcon: ({ color, size }) => (
-            <TabIcon name="play-circle-outline" size={size} color={String(color)} />
+            <TabIcon
+              active={tabs && path === "/today"}
+              name="play-circle-outline"
+              size={size}
+              color={String(color)}
+            />
           ),
         }}
       />
@@ -75,7 +88,12 @@ export default function TabsLayout() {
           tabBarLabel: width / scale < 480 ? "Chat" : "Conversation",
           tabBarAccessibilityLabel: "Conversation",
           tabBarIcon: ({ color, size }) => (
-            <TabIcon name="chatbubble-ellipses-outline" size={size} color={String(color)} />
+            <TabIcon
+              active={tabs && path === "/chat"}
+              name="chatbubble-ellipses-outline"
+              size={size}
+              color={String(color)}
+            />
           ),
         }}
       />
@@ -86,7 +104,12 @@ export default function TabsLayout() {
           title: "Tasks",
           tabBarAccessibilityLabel: "Tasks",
           tabBarIcon: ({ color, size }) => (
-            <TabIcon name="checkbox-outline" color={String(color)} size={size} />
+            <TabIcon
+              active={tabs && path === "/tasks"}
+              name="checkbox-outline"
+              color={String(color)}
+              size={size}
+            />
           ),
         }}
       />
@@ -103,14 +126,16 @@ export default function TabsLayout() {
           title: "More",
           tabBarAccessibilityLabel: "More",
           tabBarIcon: ({ color, size }) => (
-            <TabIcon name="menu-outline" color={String(color)} size={size} />
+            <TabIcon
+              active={tabs && path === "/more"}
+              name="menu-outline"
+              color={String(color)}
+              size={size}
+            />
           ),
         }}
       />
-      <Tabs.Screen
-        name="contacts"
-        options={{ title: "Contacts", ...secondaryTab }}
-      />
+      <Tabs.Screen name="contacts" options={{ title: "Contacts", ...secondaryTab }} />
       <Tabs.Screen name="triage" options={secondaryTab} />
       <Tabs.Screen
         name="projects"
@@ -119,18 +144,7 @@ export default function TabsLayout() {
           ...secondaryTab,
         }}
       />
-      <Tabs.Screen
-        name="settings"
-        options={{
-          headerShown: true,
-          headerShadowVisible: false,
-          headerStyle: { backgroundColor: theme.colors.canvas },
-          headerTintColor: theme.colors.ink,
-          headerTitleStyle: { color: theme.colors.ink, fontWeight: "600" },
-          title: "Settings",
-          ...secondaryTab,
-        }}
-      />
+      <Tabs.Screen name="settings" options={{ title: "Settings", ...secondaryTab }} />
     </Tabs>
   );
 }
