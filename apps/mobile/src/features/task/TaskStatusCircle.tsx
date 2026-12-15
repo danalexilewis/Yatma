@@ -53,6 +53,20 @@ export function TaskStatusCircle(props: {
   );
 }
 
+export function TaskStatusSkeleton() {
+  const theme = useTheme();
+  return (
+    <View style={styles.checkTarget}>
+      <View
+        style={[
+          styles.circle,
+          { borderColor: theme.colors.line, backgroundColor: theme.colors.wash },
+        ]}
+      />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   checkTarget: { width: 44, minHeight: 48, alignItems: "center", justifyContent: "center" },
   circle: {

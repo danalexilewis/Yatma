@@ -87,7 +87,7 @@ export function WorkspaceShell(props: { readonly children: ReactNode }) {
           .filter((task) => task.deletedAt === null)
           .map((task) => ({
             title: task.title,
-            subtitle: task.status === "done" ? "Completed task" : "Task",
+            subtitle: [task.taskCode, task.status === "done" ? "Completed task" : "Task"].filter(Boolean).join(" · "),
             href: `/task/${task.id}` as Href,
             taskId: task.id,
           }))

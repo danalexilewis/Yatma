@@ -3,6 +3,7 @@ import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 
+import { availablePrefix } from "./taskCodes.ts";
 import { DailyCommand } from "./dailyCommands.ts";
 import { planDailyCommand, taskTerminalDrafts } from "./dailyPolicy.ts";
 import { applyStackEvent, copyStackMaps } from "./stackFold.ts";
@@ -459,6 +460,9 @@ export function planBatch(
         break;
       }
       case "project.update": {
+        const { taskPrefix, projectId } = command.input;
+        if (taskPrefix !== undefined && availablePrefix(taskPrefix, projects.values(), projectId) !== taskPrefix)
+          return Result.fail(failure("entity_conflict", index, "Task prefix already in use", "input.taskPrefix"));
         const planned = planProjectUpdate([...projects.values()], command.input, context.actor);
         if (Result.isFailure(planned))
           return Result.fail(
@@ -919,6 +923,7 @@ function stageEvent(
     case "project.created":
       projects.set(event.projectId, {
         id: event.projectId,
+        taskPrefix: availablePrefix(event.title, projects.values()),
         title: event.title,
         color: event.color ?? null,
         imageUrl: event.imageUrl ?? null,
@@ -940,6 +945,7 @@ function stageEvent(
         imageUrl:
           event.set.imageUrl !== undefined ? event.set.imageUrl : (current.imageUrl ?? null),
         description: event.set.description ?? current.description ?? "",
+        taskPrefix: event.set.taskPrefix ?? current.taskPrefix,
         targetDate:
           event.set.targetDate !== undefined ? event.set.targetDate : (current.targetDate ?? null),
         bookmarks: event.set.bookmarks ?? current.bookmarks ?? [],
