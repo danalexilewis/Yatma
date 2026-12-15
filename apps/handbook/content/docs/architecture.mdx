@@ -1,0 +1,39 @@
+---
+title: Where your data goes
+description: For a local workspace, the Yatma team doesn’t run a central database of your tasks. Your device saves the changes.
+---
+
+## When you save a task
+
+Editing “Patch the bike tyre” works offline on your phone. The app writes the task and records the change locally. The folder you chose gets the readable document. The app keeps its own copy and the history it needs for features like Undo.
+
+<Mermaid label="The app saves private state on your device and Markdown to your chosen folder. A cloud drive may copy that folder." chart={`
+flowchart TD
+  A[Edit a task] --> B[Yatma on your phone]
+  B --> C[Private app data]
+  B --> D[Your folder]
+  D -.->|Only if synced| E[Your drive provider]
+`} />
+
+On the web, the browser normally stores the workspace for that site. A website host still handles ordinary requests to load the app. Saving a local task doesn’t require sending the task to that host.
+
+## When you send a message
+
+With a personal key in the local app, Yatma sends the request to OpenRouter, which routes it to a model provider. The app includes up to 12 recent user and assistant messages plus selected workspace context. Asking about a single task doesn’t restrict the request to that task.
+
+<Mermaid label="Yatma sends context through OpenRouter to a model. Tool requests return to the app, which validates changes locally and can send results back." chart={`
+flowchart TD
+  A[Local app] -->|Message and context| B[OpenRouter]
+  B --> C[Model provider]
+  C -->|Via OpenRouter| D[App checks tool request]
+  D -->|Valid edit| E[Local workspace]
+  D -->|Tool result| F[Next model request]
+`} />
+
+For example, the model might ask to list tasks before adding “Buy a spare tube”. Yatma runs the lookup locally and can send the result back through OpenRouter. If the model requests an edit, the app checks the operation and saves the change. The model doesn’t need a direct connection to your folder.
+
+## What changes with other setups
+
+A drive provider, device backup or shared export can hold a copy outside the app. A connected account can involve sign-in services and a Worker that handles credentials. A development build running on localhost can proxy chat through the development server. These diagrams describe the local app with a personal key.
+
+The current local app doesn’t replicate your task history to Yatma’s old hosted workspace. That change doesn’t erase data from older deployments. [Review the architecture notes](https://github.com/danalexilewis/Yatma/blob/main/docs/internals/architecture.md) for the storage code and the status of hosted agents.

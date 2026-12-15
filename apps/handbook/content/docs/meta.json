@@ -1,0 +1,10 @@
+{
+  "pages": [
+    "---Using Yatma---",
+    "index", "getting-started", "daily-use",
+    "---Your data---",
+    "storage", "ai", "architecture", "privacy",
+    "---The project---",
+    "why", "contribute"
+  ]
+}

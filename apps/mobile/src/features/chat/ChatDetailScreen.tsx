@@ -19,6 +19,8 @@ import { summarizeChangeEvents } from "./changeSummary";
 import { ConversationSearch } from "./ConversationSearch";
 import { TaskThread } from "./TaskThread";
 import { ThreadComposer } from "./ThreadComposer";
+import { useTaskNavigation } from "../task/useTaskNavigation";
+import { useStackPlayer } from "../player/PlayerProvider";
 import { CaptureSheet } from "../capture/CaptureSheet";
 import { consumeCaptureOpen, subscribeCaptureOpen } from "../capture/captureIntent";
 import { useDictation } from "../dictation";
@@ -52,6 +54,8 @@ export function ChatDetailScreen() {
   }>();
   const router = useRouter();
   const theme = useTheme();
+  const player = useStackPlayer();
+  const taskNavigation = useTaskNavigation();
   const assistantName = useAssistantName();
   const store = useAppStore();
   const dictation = useDictation();
@@ -63,6 +67,7 @@ export function ChatDetailScreen() {
   const [streamAt, setStreamAt] = useState("");
   const [captureOpen, setCaptureOpen] = useState(false);
   const [streaming, setStreaming] = useState("");
+  const [activeTool, setActiveTool] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const activity = useConversationActivity(busy);
   const returning = useRef(false);
@@ -93,6 +98,7 @@ export function ChatDetailScreen() {
   useEffect(() => {
     localTurn.current?.abort();
     setPlanSetup(false);
+    setActiveTool(null);
     setStreaming("");
     setStreamTurnId(null);
     setUndoTarget(null);
@@ -139,7 +145,11 @@ export function ChatDetailScreen() {
       setStreamTurnId(item.turnId);
       setStreamAt(new Date().toISOString());
     }
-    if (item.kind === "text_delta") setStreaming((prev) => prev + item.text);
+    if (item.kind === "tool_started") setActiveTool(item.tool);
+    if (item.kind === "text_delta") {
+      setActiveTool(null);
+      setStreaming((prev) => prev + item.text);
+    }
     if (item.kind === "changes") {
       void store
         .mergeRemoteEvents(item.events)
@@ -148,6 +158,7 @@ export function ChatDetailScreen() {
         );
     }
     if (item.kind === "done") {
+      setActiveTool(null);
       setTurnId(null);
     }
   }
@@ -280,6 +291,7 @@ export function ChatDetailScreen() {
     setFollowRequest((request) => request + 1);
     setDraft((current) => (current.trim() === text ? "" : current));
     setBusy(true);
+    setActiveTool(null);
     setError(null);
     setStreaming("");
     setUndoTarget(null);
@@ -391,6 +403,7 @@ ${text}`
         followRequest={followRequest}
         focusMessage={focusMessage}
         busy={busy}
+        activeTool={activeTool}
         onSelectFollowup={(question) => {
           if (!busy && !blocked.current) void composerSubmit.current?.(question);
         }}
@@ -412,7 +425,9 @@ ${text}`
                   liveChange.events,
                   liveChange.reasons,
                   store.state.folded,
+                  player.date,
                 )}
+                onOpenTask={taskNavigation.openTask}
                 onUndo={busy ? undefined : () => setUndoTarget(liveChange.batchId)}
               />
             </View>

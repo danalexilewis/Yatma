@@ -9,6 +9,7 @@ import type {
 } from "@yatma/core";
 import { assistantMessageId, BatchId, DEFAULT_CHAT_MODEL, openRouterRouting } from "@yatma/core";
 
+import { localPlanningDay } from "../application/dailyStack";
 import { readLocalOpenRouterCredentials } from "../features/settings/localModelSettings";
 import { localDevSystemPrompt } from "./localDevTools";
 import { createWorkspaceMcp, type LocalDevWorkspace, type LocalDevWrite } from "./workspaceMcp";
@@ -152,10 +153,23 @@ export async function sendLocalDevChatTurn(input: {
     workspace: input.workspace,
     batchId,
     signal: input.signal,
-    execute: (plan) =>
-      input.executeCurrentLocalCommands
-        ? input.executeCurrentLocalCommands(plan, { batchId, actor })
-        : input.executeLocalCommands(plan(input.workspace), { batchId, actor }),
+    execute: (plan) => {
+      function includeToday(workspace: LocalDevWorkspace): readonly BatchCommand[] {
+        const commands = plan(workspace);
+        const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+        const date = localPlanningDay(new Date(), timezone);
+        const schedulesToday = commands.some(
+          (command) =>
+            (command.type === "task.create" || command.type === "task.update") &&
+            command.input.scheduledDate === date,
+        );
+        // Ensure the daily stack within the same transaction as the requested task write.
+        return schedulesToday ? [...commands, { type: "day.ensure", date, timezone }] : commands;
+      }
+      return input.executeCurrentLocalCommands
+        ? input.executeCurrentLocalCommands(includeToday, { batchId, actor })
+        : input.executeLocalCommands(includeToday(input.workspace), { batchId, actor });
+    },
     onApplied: (change) => {
       changes.push(...change.events);
       input.onApplied?.({ ...change, events: [...changes] });
@@ -185,6 +199,11 @@ export async function sendLocalDevChatTurn(input: {
       const key = JSON.stringify([call.id, call.function.name, call.function.arguments]);
       let content = receipts.get(key);
       if (content === undefined) {
+        input.handlers.onItem({
+          kind: "tool_started",
+          tool: call.function.name,
+          toolCallId: call.id,
+        });
         const result = await mcp["tools/call"]({
           name: call.function.name,
           arguments: parseToolArguments(call.function.arguments),

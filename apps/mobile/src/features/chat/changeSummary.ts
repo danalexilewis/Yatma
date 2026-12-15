@@ -7,14 +7,33 @@ export function summarizeChangeEvents(
   events: readonly Event[],
   fallbackRows: ReadonlyArray<{ readonly label: string }> = [],
   workspace?: Pick<FoldedEntities, "tasks" | "projects" | "contacts">,
+  today?: string,
 ): ChangeSummary {
   let added = 0;
   let completed = 0;
   let moved = 0;
   let updated = 0;
-  const rows: Array<{ readonly label: string }> = [...fallbackRows];
+  const rows: Array<ChangeSummary["rows"][number]> = [...fallbackRows];
 
+  const scheduledToday = new Set(
+    today
+      ? events.flatMap((event) =>
+          (event.type === "task.created" && event.scheduledDate === today) ||
+          (event.type === "task.updated" && event.set.scheduledDate === today)
+            ? [event.taskId]
+            : [],
+        )
+      : [],
+  );
   for (const event of events) {
+    // The scheduled task already has a receipt for this derived entry.
+    if (
+      event.type === "dayEntry.created" &&
+      event.entry.origin === "schedule" &&
+      event.entry.taskId &&
+      scheduledToday.has(event.entry.taskId)
+    )
+      continue;
     if (event.type === "contact.changed") {
       const change = event.change;
       const person = workspace?.contacts.get(event.contactId);
@@ -45,7 +64,13 @@ export function summarizeChangeEvents(
     }
     if (event.type === "task.created") {
       added += 1;
-      rows.push({ label: `+ ${event.title}` });
+      rows.push({
+        label:
+          today && event.scheduledDate === today
+            ? `📅 Added to Today · ${event.title}`
+            : `+ ${event.title}`,
+        taskId: event.taskId,
+      });
       continue;
     }
     if (event.type === "task.updated") {
@@ -65,7 +90,11 @@ export function summarizeChangeEvents(
             ? "Unassigned"
             : projectId && workspace?.projects.get(projectId)?.title;
         const day = scheduledDate === null ? "Unscheduled" : scheduledDate;
-        rows.push({ label: ["↕ " + title, destination, day].filter(Boolean).join(" · ") });
+        const label =
+          today && scheduledDate === today
+            ? ["📅 Added to Today", title, destination]
+            : ["↕ " + title, destination, day];
+        rows.push({ label: label.filter(Boolean).join(" · "), taskId: event.taskId });
       } else {
         updated += 1;
         rows.push({ label: `~ ${title}` });

@@ -1,0 +1,51 @@
+@import "tailwindcss";
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+
+:root {
+  --color-fd-primary: #0b6d3c;
+  --color-fd-foreground: #172a24;
+  --color-fd-muted-foreground: #52635d;
+  --color-fd-accent: #e6f3ec;
+  --color-fd-accent-foreground: #09512f;
+}
+.dark {
+  --color-fd-primary: #53e6a5;
+  --color-fd-foreground: #edf7f1;
+  --color-fd-muted-foreground: #b2c3bb;
+  --color-fd-accent: #15372c;
+  --color-fd-accent-foreground: #91efbc;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+.brand svg {
+  color: var(--color-fd-primary);
+}
+.brand span {
+  font-weight: 400;
+  color: var(--color-fd-muted-foreground);
+}
+article h1 {
+  letter-spacing: -0.045em;
+  font-size: clamp(2rem, 4vw, 2.8rem);
+  line-height: 1.12;
+}
+article h2 {
+  letter-spacing: -0.025em;
+}
+.diagram {
+  overflow: auto;
+  border-radius: 16px;
+  background: #f1f8f4;
+}
+.diagram svg {
+  margin: auto;
+  max-width: 100%;
+  height: auto;
+}

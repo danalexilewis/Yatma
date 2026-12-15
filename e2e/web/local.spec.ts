@@ -25,6 +25,7 @@ test("task edits and completion survive switching views and reload", async ({ pa
   await page.keyboard.press("Escape");
   await expect(page.getByLabel(`Open task: ${title}`).last()).toBeVisible();
   await scheduleToday(page, title);
+  await expect(page.getByRole("status").filter({ hasText: `Added to Today · ${title}` })).toBeVisible();
   await page.goto("/chat");
   await send(page, "/list");
   await expect(page).toHaveURL(/\/today$/);
@@ -680,4 +681,109 @@ test("phone task details wrap long names and defer optional cover controls", asy
   await page.getByRole("button", { name: "Cover options" }).click();
   await expect(image).toBeVisible();
   await expect(page.getByText("Upload image", { exact: true })).toHaveCount(0);
+});
+
+test("chat shows progress and confirms a task added to Today", { tag: "@storyboard" }, async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.setFixedTime(new Date(2026, 11, 16, 12));
+  await createTask(page, "Patch the bike tyre");
+  await page.getByLabel("Open task: Patch the bike tyre").click();
+  await expect(page).toHaveURL(/\/task\/t_/);
+  const taskId = new URL(page.url()).pathname.split("/").at(-1);
+  let calls = 0;
+  let releaseRequest!: () => void;
+  const requestGate = new Promise<void>((resolve) => { releaseRequest = resolve; });
+  let releaseReply!: () => void;
+  const replyGate = new Promise<void>((resolve) => { releaseReply = resolve; });
+  await page.route("**/_yatma/dev/openrouter/chat/completions", async (route) => {
+    const call = ++calls;
+    await (call === 1 ? requestGate : replyGate);
+    await route.fulfill({ json: { choices: [{ message: call === 1 ? {
+      role: "assistant",
+      content: "",
+      tool_calls: [{
+        id: "schedule",
+        type: "function",
+        function: {
+          name: "apply_changes",
+          arguments: JSON.stringify({
+            reason: "Requested",
+            ops: [{ op: "update_task", taskId, scheduledDate: "2026-12-16" }],
+          }),
+        },
+      }],
+    } : { role: "assistant", content: "It’s on your list." } }] } });
+  });
+  await page.goto("/chat");
+  await page.getByLabel("Message Cogsworth").fill("Put the bike repair on Today");
+  const progress = page.getByRole("status", { name: "Thinking" });
+  const receipt = page.getByRole("link", { name: /Added to Today · Patch the bike tyre/ });
+  await storyboard(page, "Schedule a task from Conversation", async (click) => {
+    await click(page.getByLabel("Send", { exact: true }), "Send the request", "Chat shows a pending reply", progress);
+    await expect(progress).toHaveText("💬");
+    releaseRequest();
+    const applying = page.getByRole("status", { name: "Applying changes" });
+    await expect(applying).toBeVisible();
+    await expect(applying).toHaveText("✏️");
+    await expect(receipt).toBeVisible();
+    releaseReply();
+    await expect(page.getByText("It’s on your list.", { exact: true })).toBeVisible();
+    await expect(page.getByRole("status", { name: "Applying changes" })).toHaveCount(0);
+    await expect(page.getByText("Undo", { exact: true })).toBeVisible();
+    await expect(page.getByText(/1 task ·/)).toBeVisible();
+    await click(
+      page.getByLabel("Open Today", { exact: true }),
+      "Open Today",
+      "The scheduled task is on the stack",
+      page.getByLabel("Open details: Patch the bike tyre"),
+      async () => await expect(page.getByLabel("Playback actions for Patch the bike tyre")).toBeVisible(),
+    );
+    const menu = page.getByLabel("Playback actions for Patch the bike tyre");
+    const minus = page.getByLabel("Remove Patch the bike tyre from today");
+    const tick = page.getByRole("checkbox", { name: "Complete Patch the bike tyre" });
+    const cover = page.getByText("PT", { exact: true }).locator("..");
+    const taskDetails = page.getByLabel("Open details: Patch the bike tyre");
+    const handle = page.getByLabel("Reorder Patch the bike tyre", { exact: true });
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect.poll(async () => {
+        const [menuBox, minusBox, tickBox, coverBox, handleBox, detailsBox] = await Promise.all(
+          [menu, minus, tick, cover, handle, taskDetails].map((item) => item.boundingBox()),
+        );
+        if (!menuBox || !minusBox || !tickBox || !coverBox || !handleBox || !detailsBox) return false;
+        return (
+          Math.abs(menuBox.y - minusBox.y) <= 2 &&
+          menuBox.x + menuBox.width <= minusBox.x + 1 &&
+          Math.abs(coverBox.y - minusBox.y) <= 2 &&
+          Math.abs(coverBox.y - detailsBox.y) <= 2 &&
+          Math.abs(coverBox.width - minusBox.width) <= 1 &&
+          Math.abs(coverBox.height - minusBox.height) <= 1 &&
+          coverBox.x + coverBox.width <= detailsBox.x &&
+          Math.abs(handleBox.x - coverBox.x) <= 2 &&
+          handleBox.y >= coverBox.y + coverBox.height &&
+          tickBox.y >= minusBox.y + minusBox.height &&
+          Math.abs(tickBox.x + tickBox.width - (minusBox.x + minusBox.width)) <= 4
+        );
+      }).toBe(true);
+    }
+    const play = page.getByLabel("Start Patch the bike tyre", { exact: true });
+    await click(
+      menu,
+      "Open playback actions at the top of the card",
+      "Playback controls are available",
+      play,
+      async () => await expect(play.locator("..")).toHaveCSS("opacity", "1"),
+    );
+    await page.goto("/chat");
+    await receipt.click();
+    await expect(page.getByLabel("Task name")).toHaveValue("Patch the bike tyre");
+    await page.goto("/chat");
+    await page.getByText("Undo", { exact: true }).click();
+    await page.getByLabel("Reason for undo").fill("Work on this another day");
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await expect(receipt).toHaveCount(0);
+    await page.getByLabel("Open Today", { exact: true }).click();
+    await expect(page.getByLabel("Open details: Patch the bike tyre")).toHaveCount(0);
+  });
 });
