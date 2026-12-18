@@ -19,8 +19,8 @@ tags:
 | Understand the product workflow | [Product](product.md) |
 | Find the implementation, tests, or release gates for a feature | [Feature index](feature-index.md) and [verification guide](development/feature-verification.md) |
 | Show clicks and their verified results in a PR | [Annotated E2E storyboards](development/feature-verification.md#annotated-e2e-storyboards) |
-| Deploy the user handbook | [16 December deployment checklist](plans/testflight-2026-12-17.md#wednesday-16-december--deploy-the-handbook) and [handbook build guide](../apps/handbook/README.md) |
-| Prepare the private iOS beta | [TestFlight run sheet](plans/testflight-2026-12-17.md) and [UX fixes and checks](plans/ios-ux-review.md#implementation-ledger) |
+| Deploy the user handbook | [Handbook steps](plans/testflight-2026-12-17.md#5--publish-the-handbook) and [handbook build guide](../apps/handbook/README.md) |
+| Prepare the private iOS beta | [TestFlight checklist](plans/testflight-2026-12-17.md#saturday-19-december--execution-checklist) and [UX fixes and checks](plans/ios-ux-review.md#implementation-ledger) |
 | Find active delivery scope and acceptance evidence | [Private-alpha plan](plans/private-alpha.md) |
 | Trace a hosted job or task handoff | [Optional durable agents](plans/local-tasks-durable-agents.md) and [Grok Bot handoff](plans/grok-bot.md) |
 | Trace the storage decisions | [Markdown cutover](plans/transactional-markdown.md), [local tasks and hosted jobs](plans/local-tasks-durable-agents.md), [SQLite run recovery](plans/sqlite-agent-runs.md), and [transcript compaction direction](internals/architecture.md#transcript-compaction-direction) |

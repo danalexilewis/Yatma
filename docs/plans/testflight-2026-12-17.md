@@ -3,18 +3,175 @@ type: plan
 id: plans-testflight-2026-12-17
 title: Yatma private iOS TestFlight · 17 December 2026
 status: mixed
-updated: 2026-12-16
-summary: Native build findings, signing prerequisites and internal TestFlight run sheet for a local workspace trial.
+updated: 2026-12-19
+summary: Execution checklist for the 0.2.0 local iOS TestFlight on main 77d7ed6. Upload stays held until one phone passes.
 tags: [yatma, release, ios, testflight]
 ---
 
-# Private iOS TestFlight · Thursday 17 December 2026
+# Private iOS TestFlight
 
-**Hold the upload.** The native fixes now compile in Release for iOS Simulator. Confirm iOS 17 or later on tester devices, freeze a clean candidate and establish Apple signing access. See the [implementation and test evidence](ios-ux-review.md#implementation-ledger). Aim for one internal tester to install the exact signed build, edit a synthetic task offline, reopen it after a cold start and finish a Focus session. Expand only to the intended internal group after that passes. All dates use Pacific/Auckland.
+**Candidate.** `77d7ed6cef13303721c3e6aeedb026d5fd9838a0` on main. Version 0.2.0. Bundle `com.yatma.app`. iOS 17 or later. One internal tester, then the agreed group.
 
-Assume a local, signed-out trial with no provider keys. This follows the [current storage model](../../README.md#local-storage) and [local workspace plan](local-tasks-durable-agents.md). Skip the older [store guide](../development/app-store-release.md)'s hosted setup and sync steps. No web app, Worker, Android, OTA update, public link, external beta or App Store review in this run. If testers aren't eligible App Store Connect users, revisit distribution first.
+**Hold the upload** until step 8 passes on a physical iPhone. **Status: untested — walk this on a clean checkout before you sign.** The 16 December simulator pass was a working-tree copy. Evidence is below. Dates are Pacific/Auckland.
+
+## Saturday 19 December · execution checklist
+
+Walk the steps in order. Stop at the first failure. Write the result in the record before you continue.
+
+**Rails.** Use a clean worktree. Leave the shared `feat/today-home` checkout alone. Local and signed out: no Clerk, Gmail, sync, or model keys. Production is the store build. Preview is ad hoc — do not upload it. Do not revoke a shared certificate. One upload. One first tester. No web app, Worker, Android, OTA, public link, external beta, or App Store review. Testers must already be eligible App Store Connect users.
+
+### 1 · Clean tree
+
+```sh
+git fetch origin
+git worktree add --detach "$HOME/yatma-testflight" 77d7ed6cef13303721c3e6aeedb026d5fd9838a0
+cd "$HOME/yatma-testflight"
+git status --short
+git rev-parse HEAD
+node -v
+pnpm -v
+```
+
+You should now see: an empty status, `HEAD` `77d7ed6cef13303721c3e6aeedb026d5fd9838a0`, Node `v24.24.0`, pnpm `11.10.0`. Stop if either tool version differs.
+
+### 2 · Repo checks
+
+From that worktree:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm test
+pnpm typecheck
+pnpm check:web
+pnpm check:boundaries
+pnpm check:features
+pnpm check:specs
+```
+
+You should now see: each command exit 0.
+
+### 3 · Unsigned iOS compile
+
+Use a disposable copy of the same SHA with no `ios/` directory. Xcode 27.2. CocoaPods 1.17.0. Stop if either differs.
+
+```sh
+cd apps/mobile
+export CI=1 APP_VARIANT=production EXPO_NO_DOTENV=1
+pnpm exec expo export --platform ios
+pnpm exec expo prebuild --platform ios --no-install
+cd ios
+pod install --no-repo-update
+NODE_ENV=production xcodebuild -workspace Yatma.xcworkspace -scheme Yatma \
+  -configuration Release -destination 'generic/platform=iOS' \
+  -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+APP=build/Build/Products/Release-iphoneos/Yatma.app
+plutil -p "$APP/Info.plist" | grep -E 'CFBundleIdentifier|CFBundleShortVersionString|CFBundleVersion|MinimumOSVersion|UIApplicationShortcutItems'
+ls "$APP/Yatma" "$APP/main.jsbundle" "$APP/EXUpdates.bundle/app.manifest"
+grep -c ClerkExpo Podfile.lock
+```
+
+You should now see: `com.yatma.app`, short version `0.2.0`, minimum OS `17.0`, no shortcut items, the three bundle paths, and a ClerkExpo count above zero.
+
+### 4 · Apple access
+
+Open [App Store Connect](https://appstoreconnect.apple.com/apps) and the EAS credentials screen. Fill every line. Stop if one is blank, or if any internal group assigns builds automatically.
+
+```sh
+cd "$HOME/yatma-testflight/apps/mobile"
+npx eas-cli@28.3.1 whoami
+npx eas-cli@28.3.1 project:info
+npx eas-cli@28.3.1 build:version:get --platform ios --profile production
+npx eas-cli@28.3.1 credentials --platform ios
+```
+
+You should now see: account `@danalexilewis/yatma`, project `6e4f3e01-a7fe-4b07-9e4d-a37f0798600f`, and a remote build number. On 16 December that number was 1 and production had no credentials for `com.yatma.app`. Record what is there now.
+
+| Write this down | Value |
+| --- | --- |
+| Team name and team ID | |
+| Agreements current | |
+| Numeric Apple ID for `com.yatma.app` | |
+| Latest TestFlight version and build | |
+| Remote EAS build number | |
+| Distribution certificate and App Store profile present | |
+| Sign in with Apple and Push match the generated entitlements | |
+| Internal group, automatic distribution off | |
+| First tester, one person | |
+
+### 5 · Publish the handbook
+
+The handbook does not gate the iOS compile. It does gate the link in the tester notes. From the clean worktree, after step 2:
+
+```sh
+pnpm exec playwright install chromium
+pnpm --filter @yatma/handbook typecheck
+pnpm --filter @yatma/handbook build
+pnpm exec playwright test --config apps/handbook/playwright.config.ts
+pnpm storyboard --config apps/handbook/playwright.config.ts
+```
+
+You should now see: all four commands exit 0, and **Walk through your first task** matches a local signed-out trial.
+
+Publish only `apps/handbook/out/` at the root of a dedicated HTTPS site. Keep `_next/` and `search.json` beside `index.html`. Record the previous deployment before you replace it. A `/docs/` subdirectory needs a base-path change and a rebuild.
+
+On a phone: open the homepage, follow **Walk through your first task**, reload `/getting-started/` directly, search **OpenRouter**, open **AI and your own key**, follow **See the request path**, and check both diagrams on `/architecture/`. Open the GitHub links. You should now see: each of those pages load. Put the getting-started URL in the tester notes only after that.
+
+### 6 · Sign and build
+
+Start only after steps 1–4 pass. Stay in `apps/mobile` of the clean worktree.
+
+```sh
+npx eas-cli@28.3.1 build --platform ios --profile production
+```
+
+Confirm the project, team, entitlements, and revision `77d7ed6` before EAS starts. You should now see: a finished build ID, SDK, version `0.2.0`, and a build number greater than the number from step 4.
+
+### 7 · Upload once
+
+```sh
+npx eas-cli@28.3.1 submit --platform ios --profile production --id "${IOS_BUILD_ID:?Set the verified build ID}"
+```
+
+Confirm the app in the prompt. `submit.production.ios` has no `ascAppId`. Wait until TestFlight finishes processing. The plist already sets `ITSAppUsesNonExemptEncryption` to false; answer the compliance prompt to match the binary. You should now see: that build available, assigned only to the first tester.
+
+**What to Test.** Use a fresh folder and sample tasks. Try editing offline, planning Today, and starting Focus. Close and reopen Yatma. Tell us if tasks disappear, repeat, or become inaccessible. Include device, iOS version, build number, and steps. Leave personal content out of screenshots. Cloud sync, voice transcription, and connected accounts are outside this test.
+
+### 8 · One phone
+
+Install that build from TestFlight. Empty local Files folder. Synthetic data. One writer.
+
+1. Cancel the Files picker. You should now see: the choose-folder screen, and no workspace.
+2. Choose a folder that already contains a file. You should now see: a prompt to pick another folder. The existing file is unchanged.
+3. Create an empty folder named Yatma and choose it. You should now see: Today.
+4. Add a task, edit it offline, reorder, force-quit, and reopen. You should now see: exactly one task, with the edit.
+5. If access expires, reconnect that same folder. You should now see: the same task, once.
+6. Start Focus and choose **Keep open**. You should now see: the task still open.
+7. Finish with **Complete without logging time**, force-quit, and reopen. You should now see: the task completed, with no minutes stored.
+8. Add a second task and finish it with a known duration. You should now see: that duration once.
+9. Stay offline. You should now see: no microphone prompt and no image picker.
+10. Deny notifications. The Focus timer still runs. Then grant access, and enable Focus timers, Morning review, and Waiting for one at a time. Reschedule one reminder and cancel another. You should now see: one alert for the live reminder, and no alert for the cancelled one.
+11. More → Projects → a project → Overview. Chevron back to Projects, then to More. Open Focus from More, dismiss the soundscape chooser, then close Focus. You should now see: More.
+12. At the largest text size, open Capture, task details, Review, and the file reader. You should now see: **Close** on screen.
+13. Open Settings and Account. Long-press the icon. You should now see: where the files are, whether AI is configured, and no Dictate shortcut.
+
+iPad waits until this iPhone pass is recorded. A failure stops the group. Expire the build in TestFlight. Keep the phone’s files and do not uninstall. Fix on a new SHA and use a higher build number.
+
+### 9 · Widen
+
+Only after step 8 passes on this build. Add the group from step 4. You should now see: one install of the same build number.
+
+| Release record | Result |
+| --- | --- |
+| Owner, SHA `77d7ed6`, minimum iOS, version 0.2.0 | |
+| Handbook URL, deployment ID, rollback target, phone checks | |
+| Apple team, app ID, group, automatic distribution off | |
+| EAS build ID, build number, processing, compliance | |
+| Device, iOS version, first result, retry, limitations | |
+| Decision and time NZDT | Hold until step 8 passes |
 
 ## Baseline evidence on Wednesday 16 December
+
+The [execution checklist](#saturday-19-december--execution-checklist) replaces the Wednesday and Thursday boxes. These notes stay as evidence. Code since this rehearsal landed in [#33](https://github.com/danalexilewis/Yatma/pull/33) and [#34](https://github.com/danalexilewis/Yatma/pull/34). This follows the [current storage model](../../README.md#local-storage) and [local workspace plan](local-tasks-durable-agents.md). Skip the older [store guide](../development/app-store-release.md)'s hosted setup. See the [implementation ledger](ios-ux-review.md#implementation-ledger).
 
 - **Source.** Remote main was `59431fe03a8ba4aafebdfb3790cd0effcfb12364`. Used a clean Git archive for preflight. The shared checkout was a dirty `feat/today-home` at `3b4470f`, with untracked review artifacts. Use a clean release checkout for EAS. The tested baseline needs a fix before it becomes a candidate.
 - **Passed.** Node 24.24.0, pnpm 11.10.0, frozen install, 692 tests in 130 files, workspace typechecks, check:web (TypeScript only), boundaries, feature index and specs. Expo exported the iOS Hermes bundle and generated the iOS project with prebuild --no-install. The generated icon was 1024 × 1024 with no alpha. No browser journey or device test claimed.
@@ -32,7 +189,7 @@ The shared checkout now includes both changes. Production prebuild and Pods comp
 
 ## Wednesday 16 December · Deploy the handbook
 
-The [Fumadocs handbook](../../apps/handbook/README.md) ships independently of the iOS build. The TestFlight upload hold stays in place. The handbook host and URL are still to be recorded.
+Execution is [step 5](#5--publish-the-handbook). The notes below are the original unchecked list. The [Fumadocs handbook](../../apps/handbook/README.md) ships independently of the iOS build. The upload hold stays in place. The handbook host and URL are still to be recorded.
 
 - [ ] **H1 · Build and check.** Use a clean revision containing the handbook and lockfile. From the repository root with Node 24, pnpm 11.10.0 and Python 3, run the following commands. Stop the handbook rollout if any fail. Inspect the storyboard and confirm the getting-started steps match the local, signed-out trial.
 
@@ -81,6 +238,8 @@ NODE_ENV=production xcodebuild -workspace Yatma.xcworkspace -scheme Yatma \
 ```
 
 ## Thursday execution
+
+Execution is [steps 6–9](#6--sign-and-build). The boxes below are the original list.
 
 - [ ] **T4 · Sign and build** (T3). From the clean release checkout use the app directory because the root eas.json has different profiles. Verify identity and version, then configure or reuse the team's credentials interactively. Avoid revoking shared certificates. Use production for store signing. Preview is ad hoc. Stop if project, signing team, entitlements or revision differ. Record EAS build ID, SDK, version and actual build number on success.
 
