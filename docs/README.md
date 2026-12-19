@@ -22,6 +22,7 @@ tags:
 | Deploy the user handbook | [Handbook steps](plans/testflight-2026-12-17.md#5--publish-the-handbook) and [handbook build guide](../apps/handbook/README.md) |
 | Prepare the private iOS beta | [TestFlight checklist](plans/testflight-2026-12-17.md#saturday-19-december--execution-checklist) and [UX fixes and checks](plans/ios-ux-review.md#implementation-ledger) |
 | Find active delivery scope and acceptance evidence | [Private-alpha plan](plans/private-alpha.md) |
+| Speak a task change on the phone | [Local voice](plans/local-voice.md) |
 | Trace a hosted job or task handoff | [Optional durable agents](plans/local-tasks-durable-agents.md) and [Grok Bot handoff](plans/grok-bot.md) |
 | Trace the storage decisions | [Markdown cutover](plans/transactional-markdown.md), [local tasks and hosted jobs](plans/local-tasks-durable-agents.md), [SQLite run recovery](plans/sqlite-agent-runs.md), and [transcript compaction direction](internals/architecture.md#transcript-compaction-direction) |
 

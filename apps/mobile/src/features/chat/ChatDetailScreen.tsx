@@ -23,7 +23,7 @@ import { useTaskNavigation } from "../task/useTaskNavigation";
 import { useStackPlayer } from "../player/PlayerProvider";
 import { CaptureSheet } from "../capture/CaptureSheet";
 import { consumeCaptureOpen, subscribeCaptureOpen } from "../capture/captureIntent";
-import { useDictation } from "../dictation";
+import { useDictation, useVoiceReady } from "../dictation";
 import { getAutoSendDictation } from "../settings/autoSendPreference";
 import { useAppStore } from "../../state/atoms";
 import {
@@ -59,6 +59,11 @@ export function ChatDetailScreen() {
   const assistantName = useAssistantName();
   const store = useAppStore();
   const dictation = useDictation();
+  const voiceReady = useVoiceReady();
+  useEffect(() => {
+    if (!dictation.recording || !dictation.partial) return;
+    setDraft(dictation.partial);
+  }, [dictation.partial, dictation.recording]);
   const connected = useSyncStatus() === "connected" && !!getSyncEngine();
   const [planSetup, setPlanSetup] = useState(false);
   const [draft, setDraft] = useState("");
@@ -468,7 +473,9 @@ ${text}`
         ) : null}
         {dictation.recording ? (
           <Text style={{ color: theme.colors.pine, fontSize: theme.type.meta }}>
-            Recording {Math.floor(dictation.durationMillis / 1000)}s. Tap the microphone to stop.
+            {dictation.partial
+              ? dictation.partial
+              : `Listening ${Math.floor(dictation.durationMillis / 1000)}s. Tap stop when you are done.`}
           </Text>
         ) : null}
         {dictation.transcribing ? (
@@ -488,7 +495,8 @@ ${text}`
           onMessage={onSend}
           onSearch={setSearchQuery}
           onLocalReply={() => setFollowRequest((request) => request + 1)}
-          onMic={connected || dictation.recording ? () => void onMic() : undefined}
+          onMic={voiceReady || dictation.recording ? () => void onMic() : undefined}
+          listening={dictation.recording}
           busy={busy}
           onStop={() => void onStop()}
           tabBarPad

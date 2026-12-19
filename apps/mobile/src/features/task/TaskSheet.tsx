@@ -5,7 +5,7 @@ import { ImageUploadButton } from "./ImageUploadButton";
 import type { ProjectId, TaskStatus, TaskPriority } from "@yatma/core";
 import { ProjectId as ProjectIdSchema, TaskId as TaskIdSchema } from "@yatma/core";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { focus } from "../../ui/focus";
 import {
@@ -28,6 +28,22 @@ import { useStackPlayer } from "../player/PlayerProvider";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { useAppStore, useFoldedState } from "../../state/atoms";
+import {
+  mergeSpokenTaskPatch,
+  parseSpokenTaskUpdate,
+  spokenTaskChanges,
+  type BatchCommand,
+  type Event,
+  type SpokenTaskPatch,
+} from "@yatma/core";
+import { useDictation, useVoiceReady } from "../dictation";
+import {
+  interpretUnmatched,
+  probeLocalLanguage,
+  suggestLocalReview,
+  type TaskReviewSuggestion,
+} from "../dictation/localSpeech";
+import { getSyncEngine } from "../../sync/engine";
 import {
   selectActiveProjects,
   selectProject,
@@ -70,6 +86,25 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const dictation = useDictation();
+  const voiceReady = useVoiceReady();
+  useEffect(() => {
+    let active = true;
+    void probeLocalLanguage().then((status) => {
+      if (active) setLanguageReady(status.state === "ready");
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+  const [spoken, setSpoken] = useState<SpokenTaskPatch | null>(null);
+  const [spokenBatch, setSpokenBatch] = useState<{
+    readonly batchId: string;
+    readonly events: readonly Event[];
+  } | null>(null);
+  const [narrationError, setNarrationError] = useState<string | null>(null);
+  const [reviewSuggestion, setReviewSuggestion] = useState<TaskReviewSuggestion | null>(null);
+  const [languageReady, setLanguageReady] = useState(false);
 
   if (task && draftKey !== task.id) {
     setDraftKey(task.id);
@@ -82,6 +117,10 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
     setImageUrl(task.imageUrl ?? "");
     setEstimate(task.estimateMinutes == null ? "" : String(task.estimateMinutes));
     setFieldError(null);
+    setSpoken(null);
+    setSpokenBatch(null);
+    setNarrationError(null);
+    setReviewSuggestion(null);
   }
 
   if (!task) {
@@ -296,6 +335,115 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
     }
   }
 
+  async function onNarrate() {
+    if (dictation.transcribing) return;
+    dictation.clearError();
+    setNarrationError(null);
+    try {
+      const engine = getSyncEngine();
+      const result = await dictation.toggle(
+        engine ? (method, payload) => engine.client.callRpc(method, payload) : undefined,
+      );
+      if (!result) return;
+      if (!result.text.trim()) {
+        setNarrationError("No speech was transcribed. Try again.");
+        return;
+      }
+      const today = localCalendarDate(new Date());
+      let patch = parseSpokenTaskUpdate(result.text, today);
+      if (patch.unmatched.length > 0 && (await probeLocalLanguage()).state === "ready") {
+        const extra = await interpretUnmatched(patch.unmatched, today);
+        patch = mergeSpokenTaskPatch(patch, extra);
+      }
+      setSpoken(patch);
+      if (patch.title !== undefined) setTitle(patch.title);
+      if (patch.notes !== undefined) setNotes(patch.notes);
+      if (patch.estimateMinutes !== undefined) {
+        setEstimate(patch.estimateMinutes == null ? "" : String(patch.estimateMinutes));
+      }
+      if (patch.commit && patch.unmatched.length === 0) await saveSpoken(patch);
+    } catch (cause) {
+      setNarrationError(cause instanceof Error ? cause.message : "Could not read that update.");
+    }
+  }
+
+  async function saveSpoken(patch: SpokenTaskPatch) {
+    if (patch.unmatched.length > 0) {
+      setNarrationError("Fix or drop the phrases under Not applied before updating.");
+      return;
+    }
+    const changes = spokenTaskChanges(patch, localCalendarDate(new Date()));
+    if (Object.keys(changes).length === 0) {
+      setNarrationError("No task fields were recognised.");
+      return;
+    }
+    const commands: BatchCommand[] = [
+      { type: "task.update", input: { taskId, ...changes, reason: "Spoken update" } },
+    ];
+    if (changes.scheduledDate !== undefined) {
+      commands.push({ type: "day.ensure", date: player.date, timezone: player.timezone });
+    }
+    try {
+      const result = await store.executeLocalCommands(commands);
+      const batchId = result.events[0]?.batch;
+      setSpoken(null);
+      setSpokenBatch(batchId ? { batchId, events: result.events } : null);
+    } catch (cause) {
+      setNarrationError(cause instanceof Error ? cause.message : "Could not save the spoken update.");
+    }
+  }
+
+  function cancelSpoken() {
+    setSpoken(null);
+    setTitle(currentTask.title);
+    setNotes(currentTask.notes ?? "");
+    setEstimate(currentTask.estimateMinutes == null ? "" : String(currentTask.estimateMinutes));
+    setNarrationError(null);
+    void dictation.cancelRecording();
+  }
+
+  async function suggestReview() {
+    const suggestion = await suggestLocalReview({
+      title: currentTask.title,
+      notes: currentTask.notes ?? "",
+      estimateMinutes: currentTask.estimateMinutes ?? null,
+    });
+    if (!suggestion) {
+      setNarrationError("The on-device language model could not suggest a change.");
+      return;
+    }
+    setReviewSuggestion(suggestion);
+  }
+
+  async function acceptReview() {
+    if (!reviewSuggestion) return;
+    const input = {
+      taskId,
+      reason: "Accepted local review",
+      ...(reviewSuggestion.title ? { title: reviewSuggestion.title } : {}),
+      ...(reviewSuggestion.notes !== undefined ? { notes: reviewSuggestion.notes } : {}),
+      ...(reviewSuggestion.estimateMinutes !== undefined
+        ? { estimateMinutes: reviewSuggestion.estimateMinutes }
+        : {}),
+    };
+    try {
+      await store.updateTask(input);
+      setReviewSuggestion(null);
+    } catch (cause) {
+      setNarrationError(cause instanceof Error ? cause.message : "Could not save the suggestion.");
+    }
+  }
+
+  async function undoSpoken() {
+    if (!spokenBatch) return;
+    try {
+      await store.undoBatch(spokenBatch.batchId, spokenBatch.events, "Undo spoken update");
+      setSpokenBatch(null);
+    } catch (cause) {
+      setNarrationError(cause instanceof Error ? cause.message : "Could not undo the spoken update.");
+    }
+  }
+
   return (
     <Screen edges={["bottom"]}>
       <View style={[styles.header, { borderColor: theme.colors.line }]}>
@@ -334,8 +482,101 @@ export function TaskSheet(props: { readonly closeButton?: ReactNode }) {
             onPress={() => void deleteTask()}
           />
         ) : null}
+        {voiceReady || dictation.recording ? (
+          <IconButton
+            name={dictation.recording ? "stop-circle-outline" : "mic-outline"}
+            accessibilityLabel="Narrate changes to this task"
+            disabled={dictation.transcribing}
+            onPress={() => void onNarrate()}
+          />
+        ) : null}
         {props.closeButton}
       </View>
+      {voiceReady ? (
+        <Text style={{ color: theme.colors.muted, paddingHorizontal: 20, paddingTop: 8 }}>
+          Say the label, then the answer. Say update to save. Task name. Description. Estimate. Priority. Scheduled date. Due date. Status.
+        </Text>
+      ) : null}
+      {dictation.recording ? (
+        <Text style={{ color: theme.colors.pine, paddingHorizontal: 20, paddingTop: 8 }}>
+          {dictation.partial || "Listening"}
+        </Text>
+      ) : null}
+      {spoken ? (
+        <View style={{ paddingHorizontal: 20, paddingTop: 8, gap: 6 }}>
+          {spoken.unmatched.length ? (
+            <Text accessibilityRole="alert" style={{ color: theme.colors.danger }}>
+              Not applied: {spoken.unmatched.join("; ")}
+            </Text>
+          ) : null}
+          <View style={{ flexDirection: "row", gap: 12 }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Update task from speech"
+              disabled={spoken.unmatched.length > 0}
+              onPress={() => void saveSpoken(spoken)}
+            >
+              <Text style={{ color: theme.colors.pine, fontWeight: "600" }}>Update</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Cancel spoken update" onPress={cancelSpoken}>
+              <Text style={{ color: theme.colors.muted }}>Cancel</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
+      {spokenBatch ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Undo spoken update"
+          onPress={() => void undoSpoken()}
+          style={{ paddingHorizontal: 20, paddingTop: 8 }}
+        >
+          <Text style={{ color: theme.colors.pine }}>Undo spoken update</Text>
+        </Pressable>
+      ) : null}
+      {languageReady ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Review this task locally"
+          onPress={() => void suggestReview()}
+          style={{ paddingHorizontal: 20, paddingTop: 8 }}
+        >
+          <Text style={{ color: theme.colors.pine }}>Review locally</Text>
+        </Pressable>
+      ) : null}
+      {reviewSuggestion ? (
+        <View style={{ paddingHorizontal: 20, paddingTop: 8, gap: 6 }}>
+          <Text style={{ color: theme.colors.ink }}>{reviewSuggestion.note}</Text>
+          {reviewSuggestion.title ? (
+            <Text style={{ color: theme.colors.muted }}>Task name: {reviewSuggestion.title}</Text>
+          ) : null}
+          {reviewSuggestion.notes !== undefined ? (
+            <Text style={{ color: theme.colors.muted }}>Description: {reviewSuggestion.notes}</Text>
+          ) : null}
+          {reviewSuggestion.estimateMinutes !== undefined ? (
+            <Text style={{ color: theme.colors.muted }}>
+              Estimate: {reviewSuggestion.estimateMinutes ?? "none"}
+            </Text>
+          ) : null}
+          <View style={{ flexDirection: "row", gap: 12 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Accept local review" onPress={() => void acceptReview()}>
+              <Text style={{ color: theme.colors.pine, fontWeight: "600" }}>Accept</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Discard local review"
+              onPress={() => setReviewSuggestion(null)}
+            >
+              <Text style={{ color: theme.colors.muted }}>Discard</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
+      {narrationError || dictation.error ? (
+        <Text accessibilityRole="alert" style={{ color: theme.colors.danger, paddingHorizontal: 20 }}>
+          {narrationError ?? dictation.error}
+        </Text>
+      ) : null}
       {deleteError ? (
         <Text
           accessibilityRole="alert"

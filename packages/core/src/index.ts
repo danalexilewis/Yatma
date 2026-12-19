@@ -19,6 +19,7 @@ export * from "./selectors.ts";
 export * from "./thread.ts";
 export * from "./projects.ts";
 export * from "./dates.ts";
+export * from "./spokenTask.ts";
 export * from "./matrix.ts";
 export * from "./prioritisation.ts";
 export * from "./taskCover.ts";

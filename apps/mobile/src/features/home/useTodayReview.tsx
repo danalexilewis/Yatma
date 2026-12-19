@@ -19,12 +19,11 @@ import {
   type MorningReviewAction,
 } from "../../application/morningReview";
 import { useMorningReviewClock } from "../../application/morningReviewClock";
-import { useSyncStatus } from "../../state/syncStatusAtom";
 import { getSyncEngine } from "../../sync/engine";
 import { useTheme } from "../../theme/theme";
 import { IconButton } from "../../ui/IconButton";
 import { radius, stroke } from "../../ui/geometry";
-import { useDictation } from "../dictation";
+import { useDictation, useVoiceReady } from "../dictation";
 import { useStackPlayer } from "../player/PlayerProvider";
 import { useTaskNavigation } from "../task/useTaskNavigation";
 import {
@@ -58,7 +57,7 @@ export function useTodayReview() {
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const dictation = useDictation();
-  const connected = useSyncStatus() === "connected" && !!getSyncEngine();
+  const voiceReady = useVoiceReady();
   const pathname = usePathname();
   const cancel = useRef(dictation.cancelRecording);
   cancel.current = dictation.cancelRecording;
@@ -183,17 +182,11 @@ export function useTodayReview() {
   async function onMic() {
     if (inFlight.current || dictation.transcribing) return;
     const engine = getSyncEngine();
-    if (!engine) {
-      setError(
-        "Connect transcription to use the microphone. You can type or review using the task controls.",
-      );
-      return;
-    }
     setError("");
     setPreview(null);
     try {
-      const result = await dictation.toggle((method, payload) =>
-        engine.client.callRpc(method, payload),
+      const result = await dictation.toggle(
+        engine ? (method, payload) => engine.client.callRpc(method, payload) : undefined,
       );
       if (result) {
         if (!result.text.trim())
@@ -404,11 +397,11 @@ export function useTodayReview() {
                 borderRadius: radius.control,
               }}
             />
-            {connected ? (
+            {voiceReady || dictation.recording ? (
               <IconButton
                 name={dictation.recording ? "stop-circle-outline" : "mic-outline"}
                 accessibilityLabel={dictation.recording ? "Stop recording" : "Record review"}
-                tooltip="Record with connected transcription"
+                tooltip="Record"
                 style={{ minWidth: 48, minHeight: 48, backgroundColor: colors.pineSoft }}
                 color={colors.pine}
                 disabled={dictation.transcribing || busy}

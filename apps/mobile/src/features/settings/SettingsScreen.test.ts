@@ -176,7 +176,8 @@ it("keeps local settings free of unavailable account and server actions", async 
   harness.gmailConfigured = false;
   await press("Account");
   expect(container.textContent).toContain("Local workspace");
-  expect(container.textContent).not.toMatch(/Check sync connection|Dictation|Gmail|Cloudflare/);
+  expect(container.textContent).toContain("Dictation");
+  expect(container.textContent).not.toMatch(/Check sync connection|Gmail|Cloudflare/);
   await press("AI chat");
   expect(harness.usageGet).not.toHaveBeenCalled();
   expect(container.textContent).not.toContain("Usage today");

@@ -21,6 +21,13 @@ vi.mock("react-native", () => ({
   Platform: { OS: "ios" },
 }));
 vi.mock("../../application/audioMode", () => ({ configureAudioSession: async () => {} }));
+vi.mock("./localSpeech", () => ({
+  probeLocalSpeech: async () => ({ state: "unavailable", reason: "test" }),
+  listenLocalSpeech: vi.fn(),
+}));
+vi.mock("../settings/voicePreferences", () => ({
+  getConnectedTranscription: async () => true,
+}));
 
 it("requires a transcription client before asking to record", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);

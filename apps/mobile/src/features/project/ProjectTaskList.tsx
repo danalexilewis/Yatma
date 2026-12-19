@@ -12,6 +12,7 @@ import { useAppStore } from "../../state/atoms";
 import { selectProjectTasks } from "../../state/selectors";
 import { useTheme } from "../../theme/theme";
 import { DateEditor, IconButton } from "../../ui";
+import { TitleDictation } from "../dictation/TitleDictation";
 import { radius, stroke } from "../../ui/geometry";
 
 export type ProjectTaskFilter = "all" | "overdue" | "upcoming" | "undated";
@@ -108,6 +109,7 @@ export function ProjectTaskList(props: {
           onSubmitEditing={() => void addTask()}
           style={{ ...textField(theme.colors), flex: 1, fontSize: 15 }}
         />
+        <TitleDictation value={draft} onChangeText={setDraft} disabled={busy} />
         <IconButton
           name="add-circle-outline"
           accessibilityLabel="Add project task"

@@ -10,6 +10,7 @@ dist
 *.local
 ios/Pods
 android/.gradle
+apps/mobile/modules/*/android/build
 .turbo
 coverage
 /test-results/
