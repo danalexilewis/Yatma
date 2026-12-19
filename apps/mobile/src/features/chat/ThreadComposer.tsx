@@ -46,6 +46,7 @@ type ThreadComposerProps = {
   readonly locked?: boolean;
   readonly onLocalReply?: () => void;
   readonly onMic?: () => void;
+  readonly listening?: boolean;
   readonly busy?: boolean;
   readonly onStop?: () => void;
   readonly tabBarPad?: boolean;
@@ -487,6 +488,7 @@ export function ThreadComposer(props: ThreadComposerProps) {
           conversation
           onSend={() => void send()}
           onMic={props.onMic}
+          listening={props.listening}
           busy={disabled}
           onStop={props.busy ? props.onStop : undefined}
           tabBarPad={props.tabBarPad}

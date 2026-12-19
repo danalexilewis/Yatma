@@ -22,6 +22,14 @@ import { AccountActions } from "./AccountActions";
 import { useSyncStatus } from "../../state/syncStatusAtom";
 import { getSyncEngine } from "../../sync/engine";
 import { getAutoSendDictation, setAutoSendDictation } from "./autoSendPreference";
+import {
+  downloadLocalLanguage,
+  downloadLocalSpeech,
+  probeLocalLanguage,
+  probeLocalSpeech,
+  type LocalSpeechStatus,
+} from "../dictation/localSpeech";
+import { getConnectedTranscription, setConnectedTranscription } from "./voicePreferences";
 import { useGmail } from "../gmail/context";
 import { GmailControls } from "../gmail/GmailControls";
 import { useTheme } from "../../theme/theme";
@@ -127,7 +135,7 @@ function SettingsBody(props: {
         ),
         "connected-agents": <ConnectedAgentsSettings />,
         skills: <SkillsSettingsPanel />,
-        dictation: connected ? <DictationSettings /> : null,
+        dictation: <DictationSettings />,
         gmail: gmail?.configured || gmail?.mailbox ? <GmailControls settings /> : null,
         storage: (
           <>
@@ -290,6 +298,10 @@ function DictationSettings() {
   const [autoSend, setAutoSend] = useState(false);
   const [savingAutoSend, setSavingAutoSend] = useState(true);
   const [autoSendError, setAutoSendError] = useState<string | null>(null);
+  const [speech, setSpeech] = useState<LocalSpeechStatus | null>(null);
+  const [language, setLanguage] = useState<LocalSpeechStatus | null>(null);
+  const [connectedTranscription, setConnectedTranscriptionState] = useState(false);
+  const [modelError, setModelError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -302,6 +314,16 @@ function DictationSettings() {
       })
       .finally(() => {
         if (active) setSavingAutoSend(false);
+      });
+    void Promise.all([probeLocalSpeech(), probeLocalLanguage(), getConnectedTranscription()])
+      .then(([speechStatus, languageStatus, connected]) => {
+        if (!active) return;
+        setSpeech(speechStatus);
+        setLanguage(languageStatus);
+        setConnectedTranscriptionState(connected);
+      })
+      .catch(() => {
+        if (active) setModelError("Could not read the local models.");
       });
     return () => {
       active = false;
@@ -340,6 +362,87 @@ function DictationSettings() {
           {autoSendError}
         </Text>
       )}
+      <ModelRow
+        title="On-device speech"
+        status={speech}
+        onDownload={() => {
+          void downloadLocalSpeech()
+            .then(() => probeLocalSpeech())
+            .then(setSpeech)
+            .catch((cause: unknown) => {
+              setModelError(cause instanceof Error ? cause.message : "Could not download speech.");
+            });
+        }}
+      />
+      <ModelRow
+        title="On-device language model"
+        status={language}
+        onDownload={() => {
+          void downloadLocalLanguage()
+            .then(() => probeLocalLanguage())
+            .then(setLanguage)
+            .catch((cause: unknown) => {
+              setModelError(cause instanceof Error ? cause.message : "Could not download the language model.");
+            });
+        }}
+      />
+      <View style={styles.switchRow}>
+        <Text style={{ color: theme.colors.ink, fontSize: theme.type.row, flex: 1 }}>
+          Connected transcription. Audio is sent off this device.
+        </Text>
+        <Switch
+          accessibilityLabel="Connected transcription"
+          value={connectedTranscription}
+          onValueChange={(value) => {
+            void setConnectedTranscription(value)
+              .then(() => setConnectedTranscriptionState(value))
+              .catch(() => setModelError("Could not save connected transcription."));
+          }}
+          trackColor={{ true: theme.colors.pine, false: theme.colors.line }}
+        />
+      </View>
+      <View style={styles.switchRow}>
+        <Text style={{ color: theme.colors.muted, fontSize: theme.type.row, flex: 1 }}>
+          Connected field help. The transcript would be sent off this device. This choice stays off until that service exists.
+        </Text>
+        <Switch
+          accessibilityLabel="Connected field help"
+          disabled
+          value={false}
+          trackColor={{ true: theme.colors.pine, false: theme.colors.line }}
+        />
+      </View>
+      {modelError ? (
+        <Text accessibilityRole="alert" style={{ color: theme.colors.danger }}>
+          {modelError}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+function ModelRow(props: {
+  readonly title: string;
+  readonly status: LocalSpeechStatus | null;
+  readonly onDownload: () => void;
+}) {
+  const theme = useTheme();
+  const sentence = !props.status
+    ? "Checking this phone."
+    : props.status.state === "ready"
+      ? `Ready for ${props.status.locale}.`
+      : props.status.state === "needs_download"
+        ? props.status.reason
+        : props.status.reason;
+  return (
+    <View style={{ marginTop: 16, gap: 6 }}>
+      <Text style={{ color: theme.colors.ink, fontSize: theme.type.row }}>{props.title}</Text>
+      <Text style={{ color: theme.colors.muted, fontSize: theme.type.meta }}>{sentence}</Text>
+      {props.status?.state === "needs_download" ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={`Download ${props.title}`} onPress={props.onDownload}>
+          <Text style={{ color: theme.colors.pine, fontWeight: "600" }}>Download</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }

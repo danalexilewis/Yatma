@@ -14,7 +14,7 @@ import {
 	type ThreadCaptureIdentity
 } from '../../application/threadCapture';
 import { summarizeChangeEvents } from '../chat/changeSummary';
-import { useDictation } from '../dictation';
+import { useDictation, useVoiceReady } from '../dictation';
 import { getAutoSendDictation } from '../settings/autoSendPreference';
 import { useAppStore } from '../../state/atoms';
 import { getSyncMeta, setSyncMeta } from '../../db/database';
@@ -24,7 +24,6 @@ import {
 	sendChatTurn,
 	stopChatTurn
 } from '../../sync/chatClient';
-import { useSyncStatus } from '../../state/syncStatusAtom';
 import { getSyncEngine } from '../../sync/engine';
 import { sendLocalDevChatTurn } from '../../sync/localDevChat';
 import { useTheme } from '../../theme/theme';
@@ -53,7 +52,11 @@ export function CaptureSheet(props: CaptureSheetProps) {
 	const insets = useSafeAreaInsets();
 	const store = useAppStore();
 	const dictation = useDictation();
-	const canDictate = useSyncStatus() === 'connected' && !!getSyncEngine();
+	const canDictate = useVoiceReady();
+	useEffect(() => {
+		if (!dictation.recording || !dictation.partial) return;
+		setDraft(dictation.partial);
+	}, [dictation.partial, dictation.recording]);
 	const [draft, setDraft] = useState('');
 	const [busy, setBusy] = useState(false);
 	const [streaming, setStreaming] = useState('');
@@ -494,6 +497,7 @@ export function CaptureSheet(props: CaptureSheetProps) {
 								placeholder={canDictate ? 'Dictate or type a change…' : 'Type a change…'}
 								onSend={() => void onSubmit()}
 								onMic={canDictate || dictation.recording ? () => void onMic() : undefined}
+								listening={dictation.recording}
 								busy={busy || dictation.transcribing}
 								onStop={busy ? () => void onStop() : undefined}
 								autoFocus

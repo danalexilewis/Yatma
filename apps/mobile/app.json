@@ -13,7 +13,8 @@
       "bundleIdentifier": "com.yatma.app",
       "usesAppleSignIn": true,
       "infoPlist": {
-        "NSMicrophoneUsageDescription": "Yatma uses the microphone for voice capture and dictation.",
+        "NSMicrophoneUsageDescription": "Yatma uses the microphone to turn speech into text and task updates on this device, unless you turn on a connected model.",
+        "NSSpeechRecognitionUsageDescription": "Yatma uses on-device speech recognition to transcribe what you say. Audio stays on this device unless you turn on connected transcription.",
         "ITSAppUsesNonExemptEncryption": false
       }
     },

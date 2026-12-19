@@ -10,13 +10,27 @@ import {
 } from "expo-audio";
 
 import { transcribeWithWhisperRpc } from "./whisper";
+import {
+  listenLocalSpeech,
+  probeLocalSpeech,
+  type LocalSpeechListen,
+} from "./localSpeech";
+
+export {
+  probeLocalSpeech,
+  downloadLocalSpeech,
+  probeLocalLanguage,
+  downloadLocalLanguage,
+  type LocalSpeechStatus,
+} from "./localSpeech";
 import { audioSession } from "../../application/audioSession";
 import { configureAudioSession } from "../../application/audioMode";
 import { createRecordingLifecycle } from "../../application/recordingLifecycle";
+import { getConnectedTranscription } from "../settings/voicePreferences";
 
 export type DictationResult = {
   readonly text: string;
-  readonly source: "whisper_rpc";
+  readonly source: "whisper_rpc" | "on_device";
 };
 
 type Rpc = (method: string, payload: unknown) => Promise<unknown>;
@@ -49,6 +63,10 @@ export function useDictation() {
   const [error, setError] = useState<string | null>(null);
   const [recording, setRecording] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
+  const [partial, setPartial] = useState("");
+  const partialRef = useRef("");
+  const localListen = useRef<LocalSpeechListen | null>(null);
+  const releaseLocal = useRef<(() => void) | null>(null);
   const mounted = useRef(false);
   const generation = useRef(0);
   const preparing = useRef(false);
@@ -76,12 +94,12 @@ export function useDictation() {
     });
     lifecycleRef.current = lifecycle;
     const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active" || (!lifecycle.isRecording() && !preparing.current)) return;
+      if (state === "active" || (!lifecycle.isRecording() && !preparing.current && !localListen.current)) return;
       generation.current += 1;
       preparing.current = false;
       setRecording(false);
       setError("Recording stopped because the app was interrupted.");
-      void lifecycle.stop().then(() => { if (recorder.uri) discardAudio(recorder.uri); }).catch(() => {});
+      void cancelRecording().catch(() => {});
     });
     return () => {
       mounted.current = false;
@@ -104,8 +122,65 @@ export function useDictation() {
     function current() {
       return mounted.current && ownGeneration === generation.current;
     }
-    if (!callRpc) {
+    const speech = await probeLocalSpeech();
+    if (speech.state === "ready") {
+      if (!localListen.current) {
+        setPartial("");
+        partialRef.current = "";
+        const release = audioSession.acquireRecording();
+        releaseLocal.current = release;
+        try {
+          await configureAudioSession();
+          localListen.current = await listenLocalSpeech((event) => {
+            if (event.type === "error") {
+              setError(event.message);
+              return;
+            }
+            partialRef.current = event.text;
+            setPartial(event.text);
+          });
+          if (current()) setRecording(true);
+        } catch (cause) {
+          release();
+          releaseLocal.current = null;
+          localListen.current = null;
+          await configureAudioSession().catch(() => {});
+          if (current()) {
+            setError(cause instanceof Error ? cause.message : "On-device speech failed to start.");
+          }
+        }
+        return null;
+      }
+      setRecording(false);
+      transcribingRef.current = true;
+      setTranscribing(true);
+      try {
+        const text = await localListen.current.stop();
+        localListen.current = null;
+        releaseLocal.current?.();
+        releaseLocal.current = null;
+        await configureAudioSession().catch(() => {});
+        return current() ? { text, source: "on_device" } : null;
+      } catch (cause) {
+        if (!current()) return null;
+        const message = cause instanceof Error ? cause.message : "On-device speech failed.";
+        setError(message);
+        throw new Error(message);
+      } finally {
+        transcribingRef.current = false;
+        if (mounted.current) setTranscribing(false);
+      }
+    }
+    const connected = await getConnectedTranscription().catch(() => false);
+    if (!connected || !callRpc) {
       await cancelRecording();
+      if (current()) {
+        setError(
+          speech.state === "needs_download"
+            ? speech.reason
+            : "On-device speech is unavailable. Turn on connected transcription to send audio, or type instead.",
+        );
+      }
       return null;
     }
     if (!lifecycle.isRecording()) {
@@ -147,10 +222,26 @@ export function useDictation() {
   }
 
   async function cancelRecording() {
-    if (!preparing.current && !transcribingRef.current && !lifecycleRef.current?.isRecording()) return;
+    if (
+      !preparing.current &&
+      !transcribingRef.current &&
+      !lifecycleRef.current?.isRecording() &&
+      !localListen.current
+    )
+      return;
     generation.current += 1;
     preparing.current = false;
     setRecording(false);
+    setPartial("");
+    partialRef.current = "";
+    if (localListen.current) {
+      const listen = localListen.current;
+      localListen.current = null;
+      await listen.cancel().catch(() => {});
+      releaseLocal.current?.();
+      releaseLocal.current = null;
+      await configureAudioSession().catch(() => {});
+    }
     await lifecycleRef.current?.stop();
     if (recorder.uri) discardAudio(recorder.uri);
   }
@@ -164,6 +255,7 @@ export function useDictation() {
     recording: recording || recorderState.isRecording,
     durationMillis: recorderState.durationMillis,
     transcribing,
+    partial,
     toggle,
     cancelRecording,
     clearError,
@@ -171,3 +263,23 @@ export function useDictation() {
 }
 
 export { transcribeWithWhisperRpc };
+
+/** True when the mic can start: local speech is ready or needs a download, or connected transcription is on. */
+export function useVoiceReady() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void Promise.all([probeLocalSpeech(), getConnectedTranscription()])
+      .then(([speech, connected]) => {
+        if (!active) return;
+        setReady(speech.state === "ready" || speech.state === "needs_download" || connected);
+      })
+      .catch(() => {
+        if (active) setReady(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+  return ready;
+}

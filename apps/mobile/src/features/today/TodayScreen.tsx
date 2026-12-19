@@ -28,6 +28,7 @@ import { availableTemplates } from "../routines/availableTemplates";
 import { DueExpectations } from "../contacts/ContactsScreen";
 import { GmailControls } from "../gmail/GmailControls";
 import { Screen, ScreenHeader } from "../../ui";
+import { TitleDictation } from "../dictation/TitleDictation";
 import { formatDuration } from "../player/time";
 import { radius, stroke } from "../../ui/geometry";
 
@@ -306,6 +307,11 @@ export function TodayScreen() {
                     onChangeText={setTaskTitle}
                     returnKeyType="done"
                     onSubmitEditing={() => void addTask()}
+                  />
+                  <TitleDictation
+                    value={taskTitle}
+                    onChangeText={setTaskTitle}
+                    disabled={runtimeState.pending}
                   />
                   <Action
                     label="Add to Today"

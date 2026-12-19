@@ -23,6 +23,7 @@ import { EmptyState, IconButton, Screen, ScreenHeader } from "../../ui";
 import { useStackPlayer } from "../player/PlayerProvider";
 import { useTaskNavigation } from "../task/useTaskNavigation";
 import { TaskCatalogRow, TaskDraftRow } from "./TaskCatalogRow";
+import { TitleDictation } from "../dictation/TitleDictation";
 import { TaskToolbar } from "./TaskToolbar";
 import { radius, stroke } from "../../ui/geometry";
 
@@ -236,6 +237,7 @@ export function TasksScreen(props: {
                   if (event.nativeEvent.key === "Escape") cancelCreate();
                 }}
               />
+              <TitleDictation value={draft} onChangeText={setDraft} disabled={busy} />
               <IconButton
                 name="checkmark-outline"
                 accessibilityLabel="Create task"

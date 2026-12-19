@@ -31,6 +31,8 @@ type ComposerProps = {
   readonly conversation?: boolean;
   readonly onSend: () => void;
   readonly onMic?: () => void;
+  /** True while the microphone is listening. The round button stops the listen. */
+  readonly listening?: boolean;
   readonly busy?: boolean;
   readonly onStop?: () => void;
   /** Extra inset when docked above a tab bar (home indicator already in tab bar). */
@@ -149,7 +151,7 @@ export function Composer(props: ComposerProps) {
           <View style={[styles.actions, props.modeControl ? styles.toolbar : undefined]}>
             {props.modeControl}
             {props.modeControl ? <View style={{ flex: 1 }} /> : null}
-            {props.onMic ? (
+            {props.onMic && canSend && !props.listening ? (
               <IconButton
                 name="mic-outline"
                 accessibilityLabel="Dictate"
@@ -157,7 +159,31 @@ export function Composer(props: ComposerProps) {
                 onPress={props.onMic}
               />
             ) : null}
-            {props.busy && props.onStop ? (
+            {props.listening && props.onMic ? (
+              <Pressable
+                onPress={props.onMic}
+                accessibilityLabel="Stop dictation"
+                accessibilityRole="button"
+                hitSlop={6}
+                style={[styles.send, { backgroundColor: theme.colors.pine }]}
+              >
+                <Text style={{ color: theme.colors.onPine, fontWeight: "700", fontSize: 13 }}>
+                  Stop
+                </Text>
+              </Pressable>
+            ) : props.onMic && !canSend && !(props.busy && props.onStop) ? (
+              <Pressable
+                onPress={props.onMic}
+                accessibilityLabel="Dictate"
+                accessibilityRole="button"
+                hitSlop={6}
+                style={[styles.send, { backgroundColor: theme.colors.pine }]}
+              >
+                <Text style={{ color: theme.colors.onPine, fontWeight: "700", fontSize: 13 }}>
+                  Mic
+                </Text>
+              </Pressable>
+            ) : props.busy && props.onStop ? (
               <Pressable
                 onPress={props.onStop}
                 accessibilityLabel="Stop"
