@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import type { Results } from '../contracts.ts'
 import { clockTime, dayOf, dayLabel, duration, spent } from '../format.ts'
-import { colors, digits, space } from '../theme.ts'
+import { useStyles } from './internal/look.tsx'
+import { digits, space, type Colors } from '../theme.ts'
 import { Button, Field, Note, Problem } from './internal/parts.tsx'
 
 type Stretch = Results['listTime'][number]
@@ -19,6 +20,7 @@ type Props = {
 
 // The time spent on something, one stretch at a time, each of which can be corrected.
 export function TimeList({ stretches, today, onCorrect, took, onTook }: Props) {
+  const styles = useStyles(makeStyles)
   const [editing, setEditing] = useState('')
 
   function save(run: () => string) {
@@ -92,6 +94,7 @@ type MinutesProps = {
 }
 
 function Minutes({ label, start, least, clear, canClear, onSave, onClose }: MinutesProps) {
+  const styles = useStyles(makeStyles)
   const [text, setText] = useState(String(Math.max(least, start)))
   const [problem, setProblem] = useState('')
 
@@ -141,7 +144,7 @@ function tookAction(took?: number | null) {
   return 'Add a time'
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   list: { gap: space.xs },
   item: { gap: space.md, paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: colors.line },
   line: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44 },

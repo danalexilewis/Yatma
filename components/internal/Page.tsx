@@ -2,7 +2,8 @@ import { useEffect, useState, type ReactNode, type Ref } from 'react'
 import { Platform, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { at, attempt, change, saveTrouble, service, useWorkspace } from '../../client.ts'
-import { colors, COLUMN, space } from '../../theme.ts'
+import { useStyles } from './look.tsx'
+import { COLUMN, space, type Colors } from '../../theme.ts'
 import { UndoIcon } from './Icons.tsx'
 import { IconButton, Problem } from './parts.tsx'
 
@@ -19,6 +20,7 @@ type PageProps = {
 
 // The scrolling body of a screen, no wider than one column.
 export function Page({ children, footer, scroller, still = false, onScroll, onLength }: PageProps) {
+  const styles = useStyles(makeStyles)
   useWorkspace()
   return (
     <>
@@ -49,6 +51,7 @@ export function Page({ children, footer, scroller, still = false, onScroll, onLe
 
 // The top of a tab: its name, a line about it, and Undo, which is always in the same place.
 export function TabHeader({ title, note }: { title: string; note: string }) {
+  const styles = useStyles(makeStyles)
   useWorkspace()
   const { top } = useSafeAreaInsets()
   const last = service.readLastChange({})
@@ -98,7 +101,7 @@ export function TabHeader({ title, note }: { title: string; note: string }) {
 // both stops the column from moving sideways when you change tab, and lines it up with the header.
 const steady = Platform.select({ web: { scrollbarGutter: 'stable both-edges' } as object })
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.canvas },
   content: { flexGrow: 1, alignItems: 'center' },
   column: { flexGrow: 1, width: '100%', maxWidth: COLUMN, padding: space.lg, paddingBottom: space.xxl, gap: space.xl },

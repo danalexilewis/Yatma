@@ -1,12 +1,15 @@
 import 'expo-sqlite/localStorage/install'
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { Platform } from 'react-native'
+import { Appearance, AppState, Platform, useColorScheme } from 'react-native'
+import { ambience, type SoundState } from './ambience.ts'
+import { readLook, saveLook, usualLook, type Look } from './look.ts'
 import { pictureInPage } from './cover.ts'
 import { dayOf } from './format.ts'
 import { sampleWorkspace } from './sample.ts'
 import { readSaved } from './saved.ts'
 import type { Workspace } from './schema.ts'
 import { connect } from './services/yatma.service.ts'
+import { speakerFor } from './sound.ts'
 
 // Today in the phone's own time zone, as 2026-12-26.
 export function today() {
@@ -83,6 +86,43 @@ export const service = connect(workspace)
 service.openDay(at())
 save()
 
+// The sound behind Focus. It follows the settings, whichever screen changes them.
+let soundState: SoundState = 'off'
+const soundListeners = new Set<() => void>()
+function subscribeToSound(listener: () => void) {
+  soundListeners.add(listener)
+  return () => {
+    soundListeners.delete(listener)
+  }
+}
+function currentSound() {
+  return soundState
+}
+
+async function loadSound(address: string) {
+  const response = await fetch(address)
+  if (!response.ok) throw Error('The sound didn’t load.')
+  return response.arrayBuffer()
+}
+
+const sound = ambience(speakerFor(loadSound), (state) => {
+  soundState = state
+  soundListeners.forEach((listener) => listener())
+})
+sound.wants(service.readPreferences({}))
+// It rests while Yatma is out of sight, and goes on from there.
+AppState.addEventListener('change', (state) => sound.front(state !== 'background'))
+
+export function useSoundState() {
+  return useSyncExternalStore(subscribeToSound, currentSound, currentSound)
+}
+
+// Lets the chosen sound play from now on. Focus does this as it opens, and so does a press on
+// “Start sound”.
+export function beginSound() {
+  sound.begin()
+}
+
 let revision = 0
 const listeners = new Set<() => void>()
 function subscribe(listener: () => void) {
@@ -104,6 +144,7 @@ export function useWorkspace() {
 export function change<T>(action: () => T): T {
   const result = action()
   save()
+  sound.wants(service.readPreferences({}))
   revision += 1
   listeners.forEach((listener) => listener())
   return result
@@ -143,6 +184,70 @@ export function startAgain() {
     }
     service.openDay(at())
   })
+}
+
+// How Yatma looks. It belongs to this device and not to the workspace, so it is kept apart from
+// it: undo and starting again leave it as it is. public/index.html reads it as well, to have the
+// right colours before the app has loaded.
+const LOOK = 'yatma.appearance'
+
+function openLook() {
+  try {
+    return readLook(localStorage.getItem(LOOK))
+  } catch {
+    return usualLook
+  }
+}
+
+let look = openLook()
+const lookListeners = new Set<() => void>()
+function subscribeToLook(listener: () => void) {
+  lookListeners.add(listener)
+  return () => {
+    lookListeners.delete(listener)
+  }
+}
+function currentLook() {
+  return look
+}
+
+function showLook(next: Look) {
+  look = next
+  // The phone's own parts, such as its keyboard and alerts, follow too. A browser can't do this.
+  if (Platform.OS !== 'web') {
+    let scheme: 'light' | 'dark' | 'unspecified' = 'unspecified'
+    if (look.mode !== 'system') scheme = look.mode
+    Appearance.setColorScheme(scheme)
+  }
+  lookListeners.forEach((listener) => listener())
+}
+if (look.mode !== 'system') showLook(look)
+
+export function setLook(changes: Partial<Look>) {
+  const next = { ...look, ...changes }
+  try {
+    localStorage.setItem(LOOK, saveLook(next))
+  } catch {
+    // With no room to keep it, the choice lasts until Yatma closes.
+  }
+  showLook(next)
+}
+
+// Another tab may change it.
+if (Platform.OS === 'web' && typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key === LOOK || event.key === null) showLook(readLook(event.newValue))
+  })
+}
+
+// What was chosen, and whether that comes to light or dark at the moment.
+export function useLook() {
+  const chosen = useSyncExternalStore(subscribeToLook, currentLook, currentLook)
+  const device = useColorScheme()
+  let mode: 'light' | 'dark' = 'light'
+  if (chosen.mode === 'dark') mode = 'dark'
+  if (chosen.mode === 'system' && device === 'dark') mode = 'dark'
+  return { ...chosen, shown: mode }
 }
 
 const pagePictures = new Map<string, Promise<string | null>>()

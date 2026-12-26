@@ -1,12 +1,13 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import type { Results } from '../contracts.ts'
 import { dayInWords, dayLabel, duration } from '../format.ts'
-import { colors, quadrantStyle, radius, space } from '../theme.ts'
+import { useColors, useStyles } from './internal/look.tsx'
+import { legible, quadrantWords, radius, space, type Colors } from '../theme.ts'
 import { ChoiceBox } from './internal/ChoiceBox.tsx'
 import { Cover } from './internal/Cover.tsx'
 import { DoneCircle } from './internal/DoneCircle.tsx'
 import { SwipeRow, type SwipeAction } from './internal/SwipeRow.tsx'
-import { spacePresses } from './internal/keys.ts'
+import { enterPresses, spacePresses } from './internal/keys.ts'
 
 type Row = Results['listTasks'][number]
 
@@ -29,6 +30,7 @@ type Props = {
 
 // One task in a list. Tick it to finish it, or to open it again. Choose its name for the rest.
 export function TaskRow({ row, today, bare = false, onOpen, onTick, chosen = false, onChoose, right, left, swiped = false, onSwipe }: Props) {
+  const styles = useStyles(makeStyles)
   const { task } = row
   const closed = task.status === 'done' || task.status === 'cancelled'
   if (onChoose) {
@@ -53,7 +55,7 @@ export function TaskRow({ row, today, bare = false, onOpen, onTick, chosen = fal
       <View style={styles.row}>
         {task.deleted === null && <DoneCircle label={tick} done={task.status === 'done'} onPress={onTick} />}
         {task.deleted !== null && <View style={styles.noTick} />}
-        <Pressable onPress={onOpen} accessibilityRole="link" style={({ pressed }) => [styles.about, pressed && styles.pressed]}>
+        <Pressable onPress={onOpen} accessibilityRole="link" {...enterPresses(onOpen)} style={({ pressed }) => [styles.about, pressed && styles.pressed]}>
           <About row={row} today={today} bare={bare} />
         </Pressable>
       </View>
@@ -62,6 +64,8 @@ export function TaskRow({ row, today, bare = false, onOpen, onTick, chosen = fal
 }
 
 function About({ row, today, bare }: { row: Row; today: string; bare: boolean }) {
+  const colors = useColors()
+  const styles = useStyles(makeStyles)
   const { task, project } = row
   const closed = task.status === 'done' || task.status === 'cancelled'
   return (
@@ -70,13 +74,13 @@ function About({ row, today, bare }: { row: Row; today: string; bare: boolean })
       <View style={styles.words}>
         <Text style={[styles.title, closed && styles.closed]}>{task.title}</Text>
         <Text style={styles.meta}>
-          {project && !bare && <Text style={{ color: project.color, fontWeight: '600' }}>{project.title} · </Text>}
+          {project && !bare && <Text style={{ color: legible(project.color, colors), fontWeight: '600' }}>{project.title} · </Text>}
           {details(row, today).join(' · ')}
         </Text>
       </View>
       {task.quadrant && (
-        <Text style={[styles.quadrant, { color: quadrantStyle[task.quadrant].color, backgroundColor: quadrantStyle[task.quadrant].wash }]}>
-          {quadrantStyle[task.quadrant].label}
+        <Text style={[styles.quadrant, { color: colors.quadrants[task.quadrant].color, backgroundColor: colors.quadrants[task.quadrant].wash }]}>
+          {quadrantWords[task.quadrant].label}
         </Text>
       )}
     </View>
@@ -99,7 +103,7 @@ function details({ task, inToday }: Row, today: string) {
   return list
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -110,7 +114,7 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     backgroundColor: colors.surface,
   },
-  chosen: { borderColor: colors.pine, backgroundColor: colors.pineSoft },
+  chosen: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
   noTick: { width: space.md },
   about: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 62 },
   words: { flex: 1, gap: 2, paddingVertical: space.sm },

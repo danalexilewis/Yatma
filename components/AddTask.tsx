@@ -1,17 +1,27 @@
-import { useState } from 'react'
-import { StyleSheet, TextInput, View } from 'react-native'
-import { colors, radius, space } from '../theme.ts'
+import { useEffect, useRef, useState } from 'react'
+import { StyleSheet, TextInput, View, type TextInputInstance } from 'react-native'
+import { useColors, useStyles } from './internal/look.tsx'
+import { radius, space, type Colors } from '../theme.ts'
 import { Button, Problem } from './internal/parts.tsx'
 
 type Props = {
   // Adds the task, and returns why not when it's refused.
   onAdd: (title: string) => string
+  // Puts the cursor in the field, for somebody who asked for a new task elsewhere.
+  wanted?: boolean
 }
 
 // One line for a new task. It stays ready for the next one.
-export function AddTask({ onAdd }: Props) {
+export function AddTask({ onAdd, wanted = false }: Props) {
+  const colors = useColors()
+  const styles = useStyles(makeStyles)
   const [title, setTitle] = useState('')
   const [problem, setProblem] = useState('')
+  const field = useRef<TextInputInstance>(null)
+
+  useEffect(() => {
+    if (wanted) field.current?.focus()
+  }, [wanted])
 
   function add() {
     if (title.trim() === '') {
@@ -27,6 +37,7 @@ export function AddTask({ onAdd }: Props) {
     <View style={styles.form}>
       <View style={styles.line}>
         <TextInput
+          ref={field}
           accessibilityLabel="New task"
           placeholder="What needs doing?"
           placeholderTextColor={colors.muted}
@@ -44,7 +55,7 @@ export function AddTask({ onAdd }: Props) {
   )
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   form: { gap: space.sm },
   line: { flexDirection: 'row', gap: space.sm },
   input: {

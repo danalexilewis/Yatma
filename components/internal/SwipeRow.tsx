@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Animated, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
-import { colors, radius } from '../../theme.ts'
+import { useStyles } from './look.tsx'
+import { radius, type Colors } from '../../theme.ts'
 import { slide, useLessMotion } from './motion.ts'
 
 export type SwipeAction = { label: string; danger?: boolean; onPress: () => void }
@@ -21,6 +22,7 @@ type Side = 'right' | 'left'
 // A row whose quick buttons show when you swipe it. A swipe only shows them: nothing happens
 // until one is chosen. Every one of them is also in the row's options.
 export function SwipeRow({ children, right = [], left = [], open, onOpen }: Props) {
+  const styles = useStyles(makeStyles)
   const less = useLessMotion()
   const [side, setSide] = useState<Side | null>(null)
   const x = useRef(new Animated.Value(0)).current
@@ -122,13 +124,13 @@ export function SwipeRow({ children, right = [], left = [], open, onOpen }: Prop
 // A browser then scrolls up and down by itself, and leaves sideways to us.
 const swipeable = Platform.select({ web: { touchAction: 'pan-y', userSelect: 'none' } as object })
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   row: { borderRadius: radius.md, overflow: 'hidden' },
   actions: { ...StyleSheet.absoluteFill, flexDirection: 'row', backgroundColor: colors.wash, borderRadius: radius.md },
   atEnd: { justifyContent: 'flex-end' },
-  action: { width: BUTTON, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, backgroundColor: colors.pineSoft },
-  danger: { backgroundColor: '#FBEFEF' },
+  action: { width: BUTTON, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, backgroundColor: colors.accentSoft },
+  danger: { backgroundColor: colors.dangerSoft },
   pressed: { opacity: 0.6 },
-  label: { fontSize: 14, lineHeight: 18, fontWeight: '700', textAlign: 'center', color: colors.pine },
+  label: { fontSize: 14, lineHeight: 18, fontWeight: '700', textAlign: 'center', color: colors.accent },
   dangerLabel: { color: colors.danger },
 })

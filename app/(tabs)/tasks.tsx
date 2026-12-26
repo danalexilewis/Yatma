@@ -1,5 +1,5 @@
-import { router } from 'expo-router'
-import { useState } from 'react'
+import { router, useLocalSearchParams } from 'expo-router'
+import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { addDays, weekday } from '../../calendar.ts'
 import { at, attempt, change, service, today, useWorkspace } from '../../client.ts'
@@ -36,9 +36,11 @@ const nothing: Record<Show, string> = {
   deleted: 'Deleted tasks show here, and you can bring them back.',
 }
 
-// Tasks, the second tab: everything there is to do.
+// Tasks, the second tab: everything there is to do. With ?new= in the address, it is ready for a
+// new one.
 export function Tasks() {
   useWorkspace()
+  const { new: wanted } = useLocalSearchParams<{ new?: string }>()
   const [show, setShow] = useState<Show>('open')
   const [filters, setFilters] = useState<Filters>(noFilters)
   const [query, setQuery] = useState('')
@@ -50,6 +52,11 @@ export function Tasks() {
   const open = service.listTasks({ today: today(), show: 'open' }).length
   // Only what you can see is changed, even if a filter has hidden something chosen before.
   const chosen = picked.filter((id) => rows.some((row) => row.task.id === id))
+
+  // Once the cursor is in the field, the address goes back to normal, so it can be asked again.
+  useEffect(() => {
+    if (wanted) router.setParams({ new: undefined })
+  }, [wanted])
 
   // Does something that may be refused, and keeps the reason to show.
   function act(action: () => void) {
@@ -158,7 +165,7 @@ export function Tasks() {
     <>
       <TabHeader title="Tasks" note={plural(open, 'open task', 'open tasks')} />
       <Page footer={footer}>
-        <AddTask onAdd={add} />
+        <AddTask onAdd={add} wanted={wanted !== undefined} />
         <View style={styles.find}>
           <Chips label="Show" bare options={shows} value={show} onChange={showOnly} />
           <Field label="Search" placeholder="A word, or a code such as TSK-001" value={query} onChangeText={setQuery} maxLength={100} />

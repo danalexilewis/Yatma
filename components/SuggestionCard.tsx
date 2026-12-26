@@ -2,7 +2,9 @@ import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import type { Results } from '../contracts.ts'
 import { duration } from '../format.ts'
-import { colors, radius, space } from '../theme.ts'
+import { enterPresses } from './internal/keys.ts'
+import { useStyles } from './internal/look.tsx'
+import { radius, space, type Colors } from '../theme.ts'
 import { Cover } from './internal/Cover.tsx'
 import { DragHandle, DragRow } from './internal/Drag.tsx'
 import { PlusIcon } from './internal/Icons.tsx'
@@ -36,6 +38,7 @@ type Props = {
 
 // A task that might belong in today, and why. Drag it by its handle into today's tasks.
 export function SuggestionCard({ suggestion, onAdd, onOpen, open, onToggle, onStep, right, left, swiped, onSwipe, children }: Props) {
+  const styles = useStyles(makeStyles)
   const { task, project, why } = suggestion
   let reason = reasons[why]
   if (task.estimate) reason += ' · ' + duration(task.estimate)
@@ -45,7 +48,7 @@ export function SuggestionCard({ suggestion, onAdd, onOpen, open, onToggle, onSt
         <SwipeRow right={right} left={left} open={swiped && !open} onOpen={onSwipe}>
           <View style={styles.line}>
             <Cover task={task} project={project} size={36} />
-            <Pressable onPress={onOpen} accessibilityRole="link" style={({ pressed }) => [styles.words, pressed && styles.pressed]}>
+            <Pressable onPress={onOpen} accessibilityRole="link" {...enterPresses(onOpen)} style={({ pressed }) => [styles.words, pressed && styles.pressed]}>
               <Text style={styles.title}>{task.title}</Text>
               <Text style={styles.why}>{reason}</Text>
             </Pressable>
@@ -61,7 +64,7 @@ export function SuggestionCard({ suggestion, onAdd, onOpen, open, onToggle, onSt
   )
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   card: { borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
   line: {
     flexDirection: 'row',

@@ -2,7 +2,8 @@ import type { ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import type { Results } from '../contracts.ts'
 import { duration } from '../format.ts'
-import { colors, radius, space } from '../theme.ts'
+import { useColors, useStyles } from './internal/look.tsx'
+import { radius, space, type Colors } from '../theme.ts'
 import { Cover } from './internal/Cover.tsx'
 import { DragHandle, DragRow } from './internal/Drag.tsx'
 import { MinusIcon } from './internal/Icons.tsx'
@@ -28,6 +29,8 @@ type Props = {
 
 // A task already in today, while you review the day. Drag it by its handle to the suggestions.
 export function PlannedCard({ item, onResize, onRemove, open, onToggle, onStep, right, left, swiped, onSwipe, children }: Props) {
+  const colors = useColors()
+  const styles = useStyles(makeStyles)
   const { entry, task, project, running } = item
   return (
     <DragRow id={entry.id}>
@@ -51,7 +54,7 @@ export function PlannedCard({ item, onResize, onRemove, open, onToggle, onStep, 
   )
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   card: { borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
   inside: { gap: space.xs, padding: space.md, paddingRight: space.xs, borderRadius: radius.md, backgroundColor: colors.surface },
   line: { flexDirection: 'row', alignItems: 'center', gap: space.sm },

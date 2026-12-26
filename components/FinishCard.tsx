@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { duration } from '../format.ts'
-import { colors, radius, space } from '../theme.ts'
+import { useStyles } from './internal/look.tsx'
+import { radius, space, type Colors } from '../theme.ts'
 import { Button, Stepper } from './internal/parts.tsx'
 
 type Props = {
@@ -15,6 +16,7 @@ type Props = {
 
 // Asks how long a task really took. The clock's answer is filled in, and you can leave it out.
 export function FinishCard({ title, counted, onFinish, onCancel }: Props) {
+  const styles = useStyles(makeStyles)
   const [minutes, setMinutes] = useState(Math.max(1, counted))
   return (
     <View style={styles.card}>
@@ -37,8 +39,8 @@ function from(counted: number) {
   return 'The clock says ' + duration(counted)
 }
 
-const styles = StyleSheet.create({
-  card: { gap: space.md, padding: space.lg, borderRadius: radius.md, borderWidth: 1, borderColor: colors.pine, backgroundColor: colors.surface },
+const makeStyles = (colors: Colors) => StyleSheet.create({
+  card: { gap: space.md, padding: space.lg, borderRadius: radius.md, borderWidth: 1, borderColor: colors.accent, backgroundColor: colors.surface },
   title: { fontSize: 17, lineHeight: 23, fontWeight: '700', color: colors.ink },
   note: { fontSize: 14, lineHeight: 20, color: colors.muted },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },

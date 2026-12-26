@@ -2,7 +2,8 @@ import type { ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import type { Results } from '../contracts.ts'
 import { clockTime, countdown, duration } from '../format.ts'
-import { colors, digits, radius, space } from '../theme.ts'
+import { useColors, useStyles } from './internal/look.tsx'
+import { digits, radius, space, type Colors } from '../theme.ts'
 import { Cover } from './internal/Cover.tsx'
 import { DoneCircle } from './internal/DoneCircle.tsx'
 import { DragHandle, DragRow } from './internal/Drag.tsx'
@@ -30,6 +31,8 @@ type Props = {
 // One item in today's stack, with when it starts and ends if you work straight down. Drag it by
 // its handle, or swipe it for quick buttons.
 export function StackRow({ item, open, onToggle, onFinish, onStep, right, left, swiped, onSwipe, children }: Props) {
+  const colors = useColors()
+  const styles = useStyles(makeStyles)
   const { entry, task, project, running } = item
   return (
     <DragRow id={entry.id}>
@@ -61,11 +64,11 @@ function metaOf({ entry, running, worked, left, starts, ends }: Placed) {
   return length + ' · ' + clockTime(starts) + ' to ' + clockTime(ends)
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   row: { borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
-  running: { borderColor: colors.pine, backgroundColor: colors.pineSoft },
+  running: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
   line: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 64, paddingVertical: space.xs, paddingRight: space.xs, borderRadius: radius.md, backgroundColor: colors.surface },
-  runningLine: { backgroundColor: colors.pineSoft },
+  runningLine: { backgroundColor: colors.accentSoft },
   words: { flex: 1, gap: 2 },
   title: { fontSize: 16, lineHeight: 21, fontWeight: '600', color: colors.ink },
   light: { fontWeight: '400', color: colors.muted },

@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { plural } from '../format.ts'
 import type { Priority, Project } from '../schema.ts'
-import { colors, priorities, space } from '../theme.ts'
+import { useStyles } from './internal/look.tsx'
+import { priorities, space, type Colors } from '../theme.ts'
 import { DayPicker } from './internal/DayPicker.tsx'
 import { Button, Chips, Problem } from './internal/parts.tsx'
 
@@ -28,6 +29,7 @@ const NONE = 'none'
 
 // What to do with the tasks somebody has chosen.
 export function BulkBar({ count, all, projects, today, deleted, problem, onAll, onNone, onChange, onDelete, onRestore }: Props) {
+  const styles = useStyles(makeStyles)
   const [panel, setPanel] = useState<Panel>('')
   const nothing = count === 0
 
@@ -84,7 +86,7 @@ export function BulkBar({ count, all, projects, today, deleted, problem, onAll, 
   )
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   bar: { gap: space.sm },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
   count: { flex: 1, fontSize: 16, fontWeight: '700', color: colors.ink },

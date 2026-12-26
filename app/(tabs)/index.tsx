@@ -15,7 +15,8 @@ import { Button, Note, Problem, Section } from '../../components/internal/parts.
 import type { SwipeAction } from '../../components/internal/SwipeRow.tsx'
 import type { Results } from '../../contracts.ts'
 import { clockTime, longDay, spent } from '../../format.ts'
-import { colors, digits, space } from '../../theme.ts'
+import { useColors, useStyles } from '../../components/internal/look.tsx'
+import { digits, space, type Colors } from '../../theme.ts'
 
 type Placed = Results['viewDay']['stack'][number]
 
@@ -28,6 +29,8 @@ const targets = [
 
 // Today, the first tab: one stack to work down.
 export function Today() {
+  const colors = useColors()
+  const styles = useStyles(makeStyles)
   useWorkspace()
   useClock(1000)
   const [openId, setOpenId] = useState('')
@@ -165,7 +168,7 @@ export function Today() {
           <Button
             label={focusLabel(view.running)}
             kind="main"
-            icon={<FocusIcon size={20} color={colors.onPine} />}
+            icon={<FocusIcon size={20} color={colors.onAccent} />}
             onPress={() => router.push('/focus')}
           />
           <Button label={reviewLabel(view.day.reviewed)} onPress={() => router.push('/review')} />
@@ -231,6 +234,7 @@ function openAfter(id: string, isOpen: boolean) {
 }
 
 function Routines({ onLoad }: { onLoad: (routineId: string) => void }) {
+  const styles = useStyles(makeStyles)
   const routines = service.listRoutines({})
   if (routines.length === 0) return null
   return (
@@ -260,7 +264,7 @@ function endNote(stack: Placed[]) {
   return 'Straight through, you’d finish at ' + clockTime(stack[stack.length - 1].ends) + '.'
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   done: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44 },
   pressed: { opacity: 0.6 },

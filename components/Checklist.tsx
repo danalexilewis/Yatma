@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import type { Task } from '../schema.ts'
-import { colors, space } from '../theme.ts'
+import { useColors, useStyles } from './internal/look.tsx'
+import { space, type Colors } from '../theme.ts'
 import { DoneCircle } from './internal/DoneCircle.tsx'
 import { CloseIcon } from './internal/Icons.tsx'
 import { Button, Field, IconButton } from './internal/parts.tsx'
@@ -10,6 +11,8 @@ type Step = Task['todos'][number]
 
 // The small steps inside a task.
 export function Checklist({ steps, onChange }: { steps: Step[]; onChange: (steps: Step[]) => void }) {
+  const colors = useColors()
+  const styles = useStyles(makeStyles)
   const [text, setText] = useState('')
 
   function tick(place: number) {
@@ -46,7 +49,7 @@ export function Checklist({ steps, onChange }: { steps: Step[]; onChange: (steps
   )
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   list: { gap: space.xs },
   step: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
   text: { flex: 1, fontSize: 16, lineHeight: 22, color: colors.ink },

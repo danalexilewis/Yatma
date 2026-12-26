@@ -6,11 +6,13 @@ import { AddTask } from '../../components/AddTask.tsx'
 import { Bookmarks } from '../../components/Bookmarks.tsx'
 import { TaskRow } from '../../components/TaskRow.tsx'
 import { Cover } from '../../components/internal/Cover.tsx'
+import { Gone } from '../../components/internal/Gone.tsx'
 import { Page } from '../../components/internal/Page.tsx'
 import { Button, Chips, Note, Problem, Section } from '../../components/internal/parts.tsx'
 import type { Results } from '../../contracts.ts'
 import { dayInWords } from '../../format.ts'
-import { colors, space } from '../../theme.ts'
+import { useStyles } from '../../components/internal/look.tsx'
+import { space, type Colors } from '../../theme.ts'
 
 type Show = 'open' | 'done'
 const shows: { value: Show; label: string }[] = [
@@ -20,12 +22,13 @@ const shows: { value: Show; label: string }[] = [
 
 // One project and its tasks.
 export function ProjectDetail() {
+  const styles = useStyles(makeStyles)
   useWorkspace()
   const { id } = useLocalSearchParams<{ id: string }>()
   const [show, setShow] = useState<Show>('open')
   const [problem, setProblem] = useState('')
   const view = find(id)
-  if (!view) return <Gone />
+  if (!view) return <Gone what="project" />
   const { project, health, open, done } = view
   const rows = service.listTasks({ today: today(), show, projectId: id })
 
@@ -113,17 +116,7 @@ function progress(done: number, total: number, targetDate: string | null) {
   return text
 }
 
-function Gone() {
-  return (
-    <Page>
-      <Section title="That project isn’t here" note="It may have been undone.">
-        <Button label="Your projects" kind="main" onPress={() => router.replace('/projects')} />
-      </Section>
-    </Page>
-  )
-}
-
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   about: { gap: space.sm },
   health: { fontSize: 22, lineHeight: 28, fontWeight: '700', letterSpacing: -0.3, color: colors.ink },
   body: { fontSize: 16, lineHeight: 23, color: colors.ink },

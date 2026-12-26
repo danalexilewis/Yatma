@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react'
 import { Animated, PanResponder, Platform, Pressable, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native'
 import { columnAt, placeAt, scrollStep, type Area, type Place } from '../../drop.ts'
-import { colors, radius, space } from '../../theme.ts'
+import { useColors, useStyles } from './look.tsx'
+import { radius, space, type Colors } from '../../theme.ts'
 import { CloseIcon, GripIcon } from './Icons.tsx'
 import { Page } from './Page.tsx'
 
@@ -37,6 +38,8 @@ type PageProps = {
 
 // A Page whose rows can be dragged.
 export function DragPage({ children, targets, onDrop, footer }: PageProps) {
+  const colors = useColors()
+  const styles = useStyles(makeStyles)
   const [held, setHeld] = useState<Held | null>(null)
   const [place, setPlace] = useState<Place | null>(null)
   const [target, setTarget] = useState('')
@@ -192,7 +195,7 @@ export function DragPage({ children, targets, onDrop, footer }: PageProps) {
             <Text style={styles.cardLabel} numberOfLines={1}>
               {held.label}
             </Text>
-            <GripIcon color={colors.pine} />
+            <GripIcon color={colors.accent} />
           </Animated.View>
         )}
       </View>
@@ -202,6 +205,7 @@ export function DragPage({ children, targets, onDrop, footer }: PageProps) {
 
 // A list that rows can be dropped in, even when it is empty.
 export function DragList({ id, children }: { id: string; children: ReactNode }) {
+  const styles = useStyles(makeStyles)
   const board = useContext(BoardContext)
   const isHere = board?.place?.list === id && board.place.before === null
   return (
@@ -215,6 +219,7 @@ export function DragList({ id, children }: { id: string; children: ReactNode }) 
 }
 
 export function DragRow({ id, children }: { id: string; children: ReactNode }) {
+  const styles = useStyles(makeStyles)
   const board = useContext(BoardContext)
   const list = useContext(ListContext)
   const isHere = board?.place?.list === list && board.place.before === id
@@ -242,6 +247,8 @@ type HandleProps = {
 
 // Drag it to move its row, or press it for options. Up and down arrows move the row too.
 export function DragHandle({ id, title, open, onToggle, onStep }: HandleProps) {
+  const colors = useColors()
+  const styles = useStyles(makeStyles)
   const board = useContext(BoardContext)
   const wasDragged = useRef(false)
   const latest = useRef({ board, title, onToggle })
@@ -319,11 +326,11 @@ function keys(onStep: HandleProps['onStep']): object {
 
 const grabbable = Platform.select({ web: { touchAction: 'none', userSelect: 'none', cursor: 'grab' } as object })
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   frame: { flex: 1 },
   list: { gap: space.sm, minHeight: 44 },
   lifted: { opacity: 0.35 },
-  line: { position: 'absolute', left: 0, right: 0, height: 4, borderRadius: 2, backgroundColor: colors.pine, pointerEvents: 'none' },
+  line: { position: 'absolute', left: 0, right: 0, height: 4, borderRadius: 2, backgroundColor: colors.accent, pointerEvents: 'none' },
   // In the middle of the gap between two rows.
   before: { top: -6 },
   after: { bottom: -6 },
@@ -342,9 +349,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     borderRadius: radius.md,
     borderWidth: 2,
-    borderColor: colors.pine,
+    borderColor: colors.accent,
     backgroundColor: colors.surface,
-    boxShadow: '0 6px 18px rgba(23, 24, 28, 0.18)',
+    boxShadow: colors.shadow,
   },
   cardLabel: { flex: 1, fontSize: 16, fontWeight: '600', color: colors.ink },
   targets: {
@@ -369,7 +376,7 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
     borderColor: colors.border,
   },
-  over: { borderStyle: 'solid', borderColor: colors.pine, backgroundColor: colors.pine },
+  over: { borderStyle: 'solid', borderColor: colors.accent, backgroundColor: colors.accent },
   targetLabel: { fontSize: 14, fontWeight: '700', textAlign: 'center', color: colors.ink },
-  overLabel: { color: colors.onPine },
+  overLabel: { color: colors.onAccent },
 })

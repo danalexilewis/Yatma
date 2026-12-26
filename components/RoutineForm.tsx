@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { duration } from '../format.ts'
 import type { Routine, RoutineItem } from '../schema.ts'
-import { colors, radius, space } from '../theme.ts'
+import { useStyles } from './internal/look.tsx'
+import { radius, space, type Colors } from '../theme.ts'
 import { Button, Chips, Field, Problem, Stepper } from './internal/parts.tsx'
 
 const blank: RoutineItem = { kind: 'activity', title: '', minutes: 10, preparation: false }
@@ -25,6 +26,7 @@ type Props = {
 
 // Names a routine and lists what is in it.
 export function RoutineForm({ routine, onSave, onCancel }: Props) {
+  const styles = useStyles(makeStyles)
   const [title, setTitle] = useState(routine?.title ?? '')
   const [items, setItems] = useState(routine?.items ?? [blank])
   const [problem, setProblem] = useState('')
@@ -77,8 +79,8 @@ function fieldsFor(sort: Sort): Pick<RoutineItem, 'kind' | 'preparation'> {
   return { kind: 'activity', preparation: sort === 'before' }
 }
 
-const styles = StyleSheet.create({
-  form: { gap: space.lg, padding: space.lg, borderRadius: radius.md, borderWidth: 1, borderColor: colors.pine, backgroundColor: colors.surface },
+const makeStyles = (colors: Colors) => StyleSheet.create({
+  form: { gap: space.lg, padding: space.lg, borderRadius: radius.md, borderWidth: 1, borderColor: colors.accent, backgroundColor: colors.surface },
   item: { gap: space.md, paddingTop: space.lg, borderTopWidth: 1, borderTopColor: colors.line },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 })

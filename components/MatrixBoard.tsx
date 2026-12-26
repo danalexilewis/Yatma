@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import type { Results } from '../contracts.ts'
 import { quadrants } from '../domains/tasks.domain.ts'
 import type { Quadrant } from '../schema.ts'
-import { colors, quadrantStyle, radius, space } from '../theme.ts'
+import { useColors, useStyles } from './internal/look.tsx'
+import { quadrantWords, radius, space, type Colors } from '../theme.ts'
 import { Button } from './internal/parts.tsx'
 
 type Row = Results['listTasks'][number]
@@ -16,6 +17,7 @@ type Props = {
 
 // Four boxes for how important a task is and how soon it's needed. Choose a task, then its box.
 export function MatrixBoard({ rows, onSort, onOpen }: Props) {
+  const styles = useStyles(makeStyles)
   const [chosenId, setChosenId] = useState('')
   const chosen = rows.find((row) => row.task.id === chosenId)
   const unsorted = rows.filter((row) => row.task.quadrant === null)
@@ -77,7 +79,10 @@ function unsortedHint(count: number) {
 type BoxProps = { quadrant: Quadrant; rows: Row[]; chosen?: Row; onPick: (row: Row) => void; onSort: () => void }
 
 function Box({ quadrant, rows, chosen, onPick, onSort }: BoxProps) {
-  const { label, hint, color, wash } = quadrantStyle[quadrant]
+  const styles = useStyles(makeStyles)
+  const { quadrants } = useColors()
+  const { label, hint } = quadrantWords[quadrant]
+  const { color, wash } = quadrants[quadrant]
   const ready = chosen !== undefined && chosen.task.quadrant !== quadrant
   let action = label + ': ' + hint
   if (ready) action = 'Move to ' + label
@@ -96,6 +101,7 @@ function Box({ quadrant, rows, chosen, onPick, onSort }: BoxProps) {
 }
 
 function Item({ row, chosen, onPress }: { row: Row; chosen: boolean; onPress: () => void }) {
+  const styles = useStyles(makeStyles)
   return (
     <Pressable
       onPress={onPress}
@@ -108,7 +114,7 @@ function Item({ row, chosen, onPress }: { row: Row; chosen: boolean; onPress: ()
   )
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   board: { gap: space.md },
   bar: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48 },
   asking: { flex: 1, fontSize: 15, lineHeight: 21, color: colors.ink },
@@ -131,7 +137,7 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     backgroundColor: colors.surface,
   },
-  chosen: { borderColor: colors.pine, backgroundColor: colors.pineSoft },
+  chosen: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
   pressed: { opacity: 0.6 },
   itemTitle: { fontSize: 14, lineHeight: 19, fontWeight: '500', color: colors.ink },
 })

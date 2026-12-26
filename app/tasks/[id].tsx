@@ -9,6 +9,7 @@ import { FinishCard } from '../../components/FinishCard.tsx'
 import { TimeList } from '../../components/TimeList.tsx'
 import { Cover } from '../../components/internal/Cover.tsx'
 import { DayPicker } from '../../components/internal/DayPicker.tsx'
+import { Gone } from '../../components/internal/Gone.tsx'
 import { Page } from '../../components/internal/Page.tsx'
 import { Button, Chips, ConfirmButton, Field, Note, Problem, Section, Stepper } from '../../components/internal/parts.tsx'
 import type { Requests, Results } from '../../contracts.ts'
@@ -16,7 +17,8 @@ import { readAddress } from '../../domains/projects.domain.ts'
 import { quadrants } from '../../domains/tasks.domain.ts'
 import { dayInWords, duration, spent } from '../../format.ts'
 import type { Priority, Quadrant, Task } from '../../schema.ts'
-import { colors, priorities, quadrantStyle, space } from '../../theme.ts'
+import { useStyles } from '../../components/internal/look.tsx'
+import { priorities, quadrantWords, space, type Colors } from '../../theme.ts'
 
 type Shown = Results['viewTask']
 type Fields = Omit<Requests['updateTask'], 'now' | 'today' | 'taskId'>
@@ -28,7 +30,7 @@ export function TaskDetail() {
   useWorkspace()
   const { id } = useLocalSearchParams<{ id: string }>()
   const view = find(id)
-  if (!view) return <Gone />
+  if (!view) return <Gone what="task" />
   return <Open key={id} view={view} />
 }
 
@@ -43,6 +45,7 @@ function find(taskId: string): Shown | undefined {
 }
 
 function Open({ view }: { view: Shown }) {
+  const styles = useStyles(makeStyles)
   const [problem, setProblem] = useState('')
   const [finishing, setFinishing] = useState(false)
   const { task, project, worked, inToday } = view
@@ -172,10 +175,11 @@ function about({ task, worked, running, inToday }: Shown) {
 
 // When to do it, whether somebody else has it, and its box on the matrix. Each saves at once.
 function Planning({ task, act }: { task: Task; act: (action: () => void) => void }) {
+  const styles = useStyles(makeStyles)
   const [choosing, setChoosing] = useState(false)
   const waiting = task.followUpOn !== null
   const taskId = task.id
-  const boxes = quadrants.map((quadrant) => ({ value: quadrant as Quadrant | 'none', label: quadrantStyle[quadrant].label }))
+  const boxes = quadrants.map((quadrant) => ({ value: quadrant as Quadrant | 'none', label: quadrantWords[quadrant].label }))
 
   function sort(value: Quadrant | 'none') {
     let quadrant: Quadrant | null = null
@@ -284,17 +288,7 @@ function orNull(value: string) {
   return value
 }
 
-function Gone() {
-  return (
-    <Page>
-      <Section title="That task isn’t here" note="It may have been undone.">
-        <Button label="Your tasks" kind="main" onPress={() => router.replace('/tasks')} />
-      </Section>
-    </Page>
-  )
-}
-
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   top: { gap: space.md, alignItems: 'flex-start' },
   named: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   words: { flex: 1, gap: space.xs },

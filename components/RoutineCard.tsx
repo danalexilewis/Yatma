@@ -1,7 +1,8 @@
 import { StyleSheet, Text, View } from 'react-native'
 import { duration } from '../format.ts'
 import type { Routine } from '../schema.ts'
-import { colors, digits, radius, space } from '../theme.ts'
+import { useStyles } from './internal/look.tsx'
+import { digits, radius, space, type Colors } from '../theme.ts'
 import { Button, ConfirmButton } from './internal/parts.tsx'
 
 type Props = {
@@ -16,6 +17,7 @@ type Props = {
 
 // A routine and what is in it.
 export function RoutineCard({ routine, opening, onLoad, onEdit, onOpening, onRemove }: Props) {
+  const styles = useStyles(makeStyles)
   let openingLabel = 'Start each day with it'
   if (opening) openingLabel = 'Stop starting days with it'
   return (
@@ -49,7 +51,7 @@ function summary(routine: Routine, opening: boolean) {
   return duration(minutes)
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   card: { gap: space.md, padding: space.lg, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
   title: { fontSize: 17, lineHeight: 23, fontWeight: '700', color: colors.ink },
   note: { fontSize: 14, lineHeight: 20, color: colors.muted },

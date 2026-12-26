@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 import type { Project } from '../schema.ts'
-import { colors, space } from '../theme.ts'
+import { enterPresses } from './internal/keys.ts'
+import { useColors, useStyles } from './internal/look.tsx'
+import { space, type Colors } from '../theme.ts'
 import { CloseIcon } from './internal/Icons.tsx'
 import { Button, Field, IconButton, Note, Problem } from './internal/parts.tsx'
 
@@ -14,6 +16,8 @@ type Props = {
 
 // Links kept with a project. They open in the browser.
 export function Bookmarks({ bookmarks, onSave, onRemove }: Props) {
+  const colors = useColors()
+  const styles = useStyles(makeStyles)
   const [adding, setAdding] = useState(false)
   const [title, setTitle] = useState('')
   const [url, setUrl] = useState('')
@@ -41,6 +45,7 @@ export function Bookmarks({ bookmarks, onSave, onRemove }: Props) {
           <Pressable
             onPress={() => open(bookmark.url)}
             accessibilityRole="link"
+            {...enterPresses(() => open(bookmark.url))}
             style={({ pressed }) => [styles.words, pressed && styles.pressed]}
           >
             <Text style={styles.title}>{bookmark.title}</Text>
@@ -74,12 +79,12 @@ export function Bookmarks({ bookmarks, onSave, onRemove }: Props) {
   )
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   all: { gap: space.sm },
   item: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 52, borderBottomWidth: 1, borderBottomColor: colors.line },
   words: { flex: 1, gap: 2, minHeight: 44, justifyContent: 'center' },
   pressed: { opacity: 0.6 },
-  title: { fontSize: 16, lineHeight: 21, fontWeight: '600', color: colors.pine },
+  title: { fontSize: 16, lineHeight: 21, fontWeight: '600', color: colors.accent },
   address: { fontSize: 13, lineHeight: 18, color: colors.muted },
   form: { gap: space.md },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },

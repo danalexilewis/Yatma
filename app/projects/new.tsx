@@ -5,14 +5,18 @@ import { at, attempt, change, service, today, useWorkspace } from '../../client.
 import { DayPicker } from '../../components/internal/DayPicker.tsx'
 import { CheckIcon } from '../../components/internal/Icons.tsx'
 import { Page } from '../../components/internal/Page.tsx'
+import { Gone } from '../../components/internal/Gone.tsx'
 import { Button, Field, Problem } from '../../components/internal/parts.tsx'
 import { readAddress } from '../../domains/projects.domain.ts'
 import type { Project } from '../../schema.ts'
-import { colors, projectColors, space } from '../../theme.ts'
+import { useColors, useStyles } from '../../components/internal/look.tsx'
+import { legible, projectColors, space, type Colors } from '../../theme.ts'
 import { spacePresses } from '../../components/internal/keys.ts'
 
 // Starts a project. With ?id= in the address, it edits one.
 export function ProjectForm() {
+  const colors = useColors()
+  const styles = useStyles(makeStyles)
   useWorkspace()
   const { id } = useLocalSearchParams<{ id?: string }>()
   const before = find(id)
@@ -48,6 +52,8 @@ export function ProjectForm() {
     else router.replace(`/projects/${projectId}`)
   }
 
+  if (id && !before) return <Gone what="project" />
+
   let heading = 'New project'
   if (before) heading = 'Edit project'
   let action = 'Start project'
@@ -68,7 +74,7 @@ export function ProjectForm() {
               accessibilityLabel={'Colour ' + (i + 1)}
               aria-checked={choice === color}
               {...spacePresses(() => setColor(choice))}
-              style={[styles.color, { backgroundColor: choice }]}
+              style={[styles.color, { backgroundColor: choice, borderColor: legible(choice, colors) }]}
             >
               {choice === color && <CheckIcon color="#FFFFFF" />}
             </Pressable>
@@ -103,9 +109,10 @@ function find(projectId?: string): Project | undefined {
   }
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   colors: { gap: space.sm },
   label: { fontSize: 15, fontWeight: '600', color: colors.ink },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  color: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22 },
+  // The edge shows a dark colour on a dark screen.
+  color: { borderWidth: 2, width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22 },
 })

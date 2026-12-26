@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native'
-import { colors, digits, radius, space } from '../../theme.ts'
+import { useColors, useStyles } from './look.tsx'
+import { digits, radius, space, type Colors } from '../../theme.ts'
 import { spacePresses } from './keys.ts'
 
 // The small controls every screen shares, so a button looks and behaves the same everywhere.
@@ -17,6 +18,7 @@ type ButtonProps = {
 }
 
 export function Button({ label, onPress, kind = 'soft', icon, disabled = false, expanded }: ButtonProps) {
+  const styles = useStyles(makeStyles)
   return (
     <Pressable
       onPress={onPress}
@@ -38,6 +40,7 @@ type IconButtonProps = { label: string; onPress: () => void; children: ReactNode
 
 // A square button with only an icon. `label` is read aloud.
 export function IconButton({ label, onPress, children, disabled = false, filled = false }: IconButtonProps) {
+  const styles = useStyles(makeStyles)
   return (
     <Pressable
       onPress={onPress}
@@ -54,6 +57,7 @@ export function IconButton({ label, onPress, children, disabled = false, filled 
 
 // A button that asks once more before it does something hard to undo.
 export function ConfirmButton({ label, ask, yes, onConfirm }: { label: string; ask: string; yes: string; onConfirm: () => void }) {
+  const styles = useStyles(makeStyles)
   const [asking, setAsking] = useState(false)
   if (!asking) return <Button label={label} kind="danger" onPress={() => setAsking(true)} />
   function confirm() {
@@ -72,6 +76,7 @@ export function ConfirmButton({ label, ask, yes, onConfirm }: { label: string; a
 }
 
 export function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+  const styles = useStyles(makeStyles)
   return (
     <View style={styles.section}>
       <Text accessibilityRole="header" style={styles.heading}>
@@ -84,11 +89,13 @@ export function Section({ title, note, children }: { title: string; note?: strin
 }
 
 export function Note({ children }: { children: ReactNode }) {
+  const styles = useStyles(makeStyles)
   return <Text style={styles.note}>{children}</Text>
 }
 
 // Why something was refused.
 export function Problem({ message }: { message: string }) {
+  const styles = useStyles(makeStyles)
   if (message === '') return null
   return (
     <Text accessibilityLiveRegion="polite" style={styles.problem}>
@@ -100,6 +107,8 @@ export function Problem({ message }: { message: string }) {
 type FieldProps = TextInputProps & { label: string; hint?: string }
 
 export function Field({ label, hint, style, ...input }: FieldProps) {
+  const colors = useColors()
+  const styles = useStyles(makeStyles)
   return (
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>{label}</Text>
@@ -125,6 +134,7 @@ type ChipsProps<T extends string> = {
 
 // A few choices in a row, of which one is chosen.
 export function Chips<T extends string>({ label, options, value, onChange, bare = false }: ChipsProps<T>) {
+  const styles = useStyles(makeStyles)
   return (
     <View style={styles.field}>
       {!bare && <Text style={styles.fieldLabel}>{label}</Text>}
@@ -161,6 +171,7 @@ type StepperProps = {
 
 // A number with a button either side. `text` is how the number reads.
 export function Stepper({ label, value, text, step, min, max, onChange }: StepperProps) {
+  const styles = useStyles(makeStyles)
   // From 32, five fewer is 30 and five more is 35: the steps land on round numbers.
   const less = Math.max(min, Math.ceil(value / step) * step - step)
   const more = Math.min(max, Math.floor(value / step) * step + step)
@@ -178,7 +189,7 @@ export function Stepper({ label, value, text, step, min, max, onChange }: Steppe
   )
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   button: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -188,14 +199,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     borderRadius: radius.sm,
   },
-  main: { backgroundColor: colors.pine },
-  soft: { backgroundColor: colors.pineSoft },
+  main: { backgroundColor: colors.accent },
+  soft: { backgroundColor: colors.accentSoft },
   quiet: { backgroundColor: 'transparent' },
   danger: { backgroundColor: 'transparent' },
   pressed: { opacity: 0.7 },
   disabled: { opacity: 0.4 },
-  label: { fontSize: 15, fontWeight: '600', color: colors.pine },
-  mainLabel: { color: colors.onPine },
+  label: { fontSize: 15, fontWeight: '600', color: colors.accent },
+  mainLabel: { color: colors.onAccent },
   dangerLabel: { color: colors.danger },
   icon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm },
   filled: { backgroundColor: colors.wash },
@@ -229,11 +240,11 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     backgroundColor: colors.surface,
   },
-  chosen: { borderColor: colors.pine, backgroundColor: colors.pineSoft },
+  chosen: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
   chipLabel: { fontSize: 14, fontWeight: '500', color: colors.muted },
-  chosenLabel: { fontWeight: '700', color: colors.pine },
+  chosenLabel: { fontWeight: '700', color: colors.accent },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   grow: { flex: 1 },
-  sign: { fontSize: 20, fontWeight: '600', color: colors.pine },
+  sign: { fontSize: 20, fontWeight: '600', color: colors.accent },
   value: { minWidth: 78, textAlign: 'center', fontSize: 15, fontWeight: '600', color: colors.ink },
 })

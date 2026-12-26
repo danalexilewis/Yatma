@@ -1,35 +1,44 @@
 import type { ColorValue } from 'react-native'
 import Svg, { Circle, Path, Rect } from 'react-native-svg'
-import { colors } from '../../theme.ts'
+import { useColors } from './look.tsx'
 
 // Line icons on a 24 × 24 grid.
 type Props = { size?: number; color?: ColorValue }
 
 const line = { strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' } as const
 
+// Icons take the colour of what you can act on, unless they are given another.
+function useInk(color?: ColorValue) {
+  const { accent } = useColors()
+  return color ?? accent
+}
+
 // One icon made of a single line.
-function Line({ d, size = 24, color = colors.pine }: Props & { d: string }) {
+function Line({ d, size = 24, color }: Props & { d: string }) {
+  const ink = useInk(color)
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Path d={d} stroke={color} {...line} />
+      <Path d={d} stroke={ink} {...line} />
     </Svg>
   )
 }
 
-export function TodayIcon({ size = 24, color = colors.pine }: Props) {
+export function TodayIcon({ size = 24, color }: Props) {
+  const ink = useInk(color)
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Circle cx={12} cy={12} r={9} stroke={color} {...line} />
-      <Path d="M10 8.5 L15.5 12 L10 15.5 Z" fill={color} />
+      <Circle cx={12} cy={12} r={9} stroke={ink} {...line} />
+      <Path d="M10 8.5 L15.5 12 L10 15.5 Z" fill={ink} />
     </Svg>
   )
 }
 
-export function TasksIcon({ size = 24, color = colors.pine }: Props) {
+export function TasksIcon({ size = 24, color }: Props) {
+  const ink = useInk(color)
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Rect x={3.5} y={3.5} width={17} height={17} rx={3} stroke={color} {...line} />
-      <Path d="M8 12 L11 15 L16.5 9" stroke={color} {...line} />
+      <Rect x={3.5} y={3.5} width={17} height={17} rx={3} stroke={ink} {...line} />
+      <Path d="M8 12 L11 15 L16.5 9" stroke={ink} {...line} />
     </Svg>
   )
 }
@@ -90,12 +99,26 @@ export function CloseIcon(props: Props) {
   return <Line {...props} d="M6 6 L18 18 M18 6 L6 18" />
 }
 
+export function JumpIcon(props: Props) {
+  return <Line {...props} d="M4 11 A 6.5 6.5 0 0 0 17 11 A 6.5 6.5 0 0 0 4 11 M15.3 15.8 L20 20.5" />
+}
+
+export function SoundIcon(props: Props) {
+  return <Line {...props} d="M4 9.5 L4 14.5 L7.5 14.5 L12 18.5 L12 5.5 L7.5 9.5 Z M15.5 9 A 4.5 4.5 0 0 1 15.5 15 M18 6 A 8.5 8.5 0 0 1 18 18" />
+}
+
+export function SilentIcon(props: Props) {
+  return <Line {...props} d="M4 9.5 L4 14.5 L7.5 14.5 L12 18.5 L12 5.5 L7.5 9.5 Z M15.5 9.5 L20.5 14.5 M20.5 9.5 L15.5 14.5" />
+}
+
 // Something you can take hold of.
-export function GripIcon({ size = 24, color = colors.muted }: Props) {
+export function GripIcon({ size = 24, color }: Props) {
+  const { muted } = useColors()
+  const ink = color ?? muted
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       {[6, 12, 18].map((y) => (
-        <Path key={y} d={`M9 ${y} L9 ${y} M15 ${y} L15 ${y}`} stroke={color} strokeWidth={3.4} strokeLinecap="round" />
+        <Path key={y} d={`M9 ${y} L9 ${y} M15 ${y} L15 ${y}`} stroke={ink} strokeWidth={3.4} strokeLinecap="round" />
       ))}
     </Svg>
   )
@@ -105,19 +128,21 @@ export function FilterIcon(props: Props) {
   return <Line {...props} d="M4 6 L20 6 M7 12 L17 12 M10 18 L14 18" />
 }
 
-export function PlayIcon({ size = 24, color = colors.pine }: Props) {
+export function PlayIcon({ size = 24, color }: Props) {
+  const ink = useInk(color)
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Path d="M7 4.5 L19.5 12 L7 19.5 Z" fill={color} />
+      <Path d="M7 4.5 L19.5 12 L7 19.5 Z" fill={ink} />
     </Svg>
   )
 }
 
-export function PauseIcon({ size = 24, color = colors.pine }: Props) {
+export function PauseIcon({ size = 24, color }: Props) {
+  const ink = useInk(color)
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Rect x={6} y={5} width={4} height={14} rx={1} fill={color} />
-      <Rect x={14} y={5} width={4} height={14} rx={1} fill={color} />
+      <Rect x={6} y={5} width={4} height={14} rx={1} fill={ink} />
+      <Rect x={14} y={5} width={4} height={14} rx={1} fill={ink} />
     </Svg>
   )
 }

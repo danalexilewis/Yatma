@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import type { Requests } from '../contracts.ts'
 import type { Project } from '../schema.ts'
-import { colors, radius, space } from '../theme.ts'
+import { useStyles } from './internal/look.tsx'
+import { radius, space, type Colors } from '../theme.ts'
 import { FilterIcon } from './internal/Icons.tsx'
 import { Button, Chips } from './internal/parts.tsx'
 
@@ -51,6 +52,7 @@ type Props = {
 
 // Narrows the task list and puts it in order. The choices stay folded away until asked for.
 export function TaskFilters({ filters, projects, onChange, selecting, onSelecting }: Props) {
+  const styles = useStyles(makeStyles)
   const [open, setOpen] = useState(false)
   const inUse = [filters.scheduled, filters.due, filters.project].filter((value) => value !== 'any').length
   const isUsual = inUse === 0 && filters.sort === 'yours'
@@ -83,7 +85,7 @@ export function TaskFilters({ filters, projects, onChange, selecting, onSelectin
   )
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   filters: { gap: space.md },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   panel: { gap: space.lg, padding: space.lg, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
