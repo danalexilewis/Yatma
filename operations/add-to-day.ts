@@ -1,13 +1,13 @@
 import { operation } from '../data-access.ts'
 import type { Requests } from '../contracts.ts'
-import { isOpen } from '../domains/tasks.domain.ts'
+import { isOpen, liveTask } from '../domains/tasks.domain.ts'
 import { runningInterval } from '../domains/focus.domain.ts'
 import { settleDay } from '../settle.ts'
-import { stackOf } from '../domains/today.domain.ts'
+import { placeBefore, stackOf } from '../domains/today.domain.ts'
 export const addToDay = {
   id: 'addToDay',
   title: 'Add to today',
-  purpose: 'Put a task in today\'s stack: at the top, after what you are doing, or at the end.',
+  purpose: 'Put a task in today\'s stack: at the top, after what you are doing, before another item, or at the end.',
   ...operation(
     [
       'updateTask',
@@ -20,16 +20,20 @@ export const addToDay = {
       'updateEntry',
       'deleteEntry',
     ],
-    (db, { taskId, place, now, today }: Requests['addToDay']) => {
+    (db, { taskId, place, before, now, today }: Requests['addToDay']) => {
       if (!db.readDays().some((day) => day.id === today && day.opened)) throw Error('Open today first.')
-      const task = db.readTasks().find((item) => item.id === taskId)
-      if (!task) throw Error('That task is no longer here.')
+      const task = liveTask(db.readTasks(), taskId)
       if (!isOpen(task)) throw Error('Reopen this task before you add it to today.')
-      db.updateTask(taskId, { scheduledDate: today, followUpOn: null })
+      db.updateTask(taskId, { scheduledDate: today, followUpOn: null, updated: now })
       settleDay(db, today, now)
 
       const stack = stackOf(db.readEntries(), today)
       const entry = stack.find((item) => item.taskId === taskId)!
+      if (before && before !== entry.id) {
+        db.updateEntry(entry.id, { position: placeBefore(stack, before) })
+        settleDay(db, today, now)
+        return db.readEntries().find((item) => item.id === entry.id)!
+      }
       if (place === 'end') return entry
       // Half a step puts it between two items. Settling numbers them again.
       const running = stack.findIndex((item) => item.id === runningInterval(db.readIntervals())?.entryId)

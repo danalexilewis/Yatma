@@ -10,4 +10,15 @@ export const projectsTable = z.strictObject({
   targetDate: z.iso.date().nullable(),
   description: z.string().trim().max(2000),
   archived: z.boolean(),
+  // The address of a picture, for the project and for its tasks without one.
+  picture: z.string().max(2048).regex(/^https:\/\/[^\s/]+(\/\S*)?$/).nullable().default(null),
+  bookmarks: z
+    .array(
+      z.strictObject({
+        title: z.string().trim().min(1).max(200),
+        url: z.string().max(2048).regex(/^https?:\/\/[^\s/]+(\/\S*)?$/),
+      }),
+    )
+    .max(30)
+    .default([]),
 })

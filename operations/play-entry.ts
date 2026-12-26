@@ -33,11 +33,11 @@ export const playEntry = {
         db.updateEntry(before, { position: first - 1 })
       }
       db.updateEntry(entryId, { position: first - 2 })
-      db.createInterval({ entryId, started: now, ended: null })
+      db.createInterval({ entryId, started: now, ended: null, corrected: null })
       if (entry.taskId) {
         const tasks = db.readTasks()
         const task = tasks.find((item) => item.id === entry.taskId)!
-        if (task.status === 'todo') db.updateTask(task.id, { status: 'in_progress', position: top(tasks) })
+        if (task.status === 'todo') db.updateTask(task.id, { status: 'in_progress', position: top(tasks), updated: now })
       }
       settleDay(db, today, now)
       return db.readEntries().find((item) => item.id === entryId)!

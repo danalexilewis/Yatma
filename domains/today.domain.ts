@@ -14,6 +14,7 @@ export const todayDomain = {
     'addToDay',
     'addEntry',
     'moveEntry',
+    'placeEntry',
     'resizeEntry',
     'laterEntry',
     'deferEntry',
@@ -27,13 +28,22 @@ const MINUTE = 60 * 1000
 export const USUAL_BUDGET = 480
 
 export function newDay(id: string): Day {
-  return { id, opened: false, budget: USUAL_BUDGET, noBreakAfter: [], reviewed: false, returned: [] }
+  return { id, opened: false, budget: USUAL_BUDGET, noBreakAfter: [], reviewed: false, returned: [], suggested: [] }
 }
 
 export function stackOf(entries: Entry[], dayId: string) {
   return entries
     .filter((entry) => entry.dayId === dayId && entry.status === 'pending')
     .sort((a, b) => a.position - b.position)
+}
+
+// Where to put an item so that it comes just before another, or last without one. Half a step
+// fits between two items, and settling numbers them again.
+export function placeBefore(stack: Entry[], before: string | null) {
+  if (before === null) return stack.length
+  const next = stack.find((entry) => entry.id === before)
+  if (!next) throw Error('The stack has changed. Try again.')
+  return next.position - 0.5
 }
 
 // An automatic break that nobody has started yet. Yatma may move or drop these.

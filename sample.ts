@@ -23,7 +23,7 @@ const windDown: Routine = {
 }
 
 function project(fields: Pick<Project, 'id' | 'title' | 'prefix' | 'color'> & Partial<Project>): Project {
-  return { targetDate: null, description: '', archived: false, ...fields }
+  return { targetDate: null, description: '', archived: false, picture: null, bookmarks: [], ...fields }
 }
 
 function task(fields: Pick<Task, 'id' | 'code' | 'title' | 'position' | 'created'> & Partial<Task>): Task {
@@ -42,6 +42,9 @@ function task(fields: Pick<Task, 'id' | 'code' | 'title' | 'position' | 'created
     todos: [],
     completed: null,
     cancelReason: '',
+    picture: null,
+    updated: fields.created,
+    deleted: null,
     ...fields,
   }
 }

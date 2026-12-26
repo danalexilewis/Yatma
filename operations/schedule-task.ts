@@ -1,6 +1,6 @@
 import { operation } from '../data-access.ts'
 import type { Requests } from '../contracts.ts'
-import { isOpen } from '../domains/tasks.domain.ts'
+import { isOpen, liveTask } from '../domains/tasks.domain.ts'
 import { runningInterval } from '../domains/focus.domain.ts'
 import { settleDay } from '../settle.ts'
 export const scheduleTask = {
@@ -20,8 +20,7 @@ export const scheduleTask = {
       'deleteEntry',
     ],
     (db, { taskId, day, now, today }: Requests['scheduleTask']) => {
-      const task = db.readTasks().find((item) => item.id === taskId)
-      if (!task) throw Error('That task is no longer here.')
+      const task = liveTask(db.readTasks(), taskId)
       if (!isOpen(task)) throw Error('Reopen this task before you give it a day.')
       if (day !== null && day < today) throw Error('Choose today or a later day.')
       if (day !== today) {
@@ -30,7 +29,7 @@ export const scheduleTask = {
         if (timed?.taskId === taskId) throw Error('Pause this task in Today before moving it.')
       }
       // A task with a day of its own is no longer waiting on somebody.
-      const changed = db.updateTask(taskId, { scheduledDate: day, followUpOn: null })
+      const changed = db.updateTask(taskId, { scheduledDate: day, followUpOn: null, updated: now })
       settleDay(db, today, now)
       return changed
     },

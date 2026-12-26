@@ -1,6 +1,6 @@
 import { daysBetween } from '../calendar.ts'
 import type { Day, Task } from '../schema.ts'
-import { isOpen } from './tasks.domain.ts'
+import { isOpen, pressing } from './tasks.domain.ts'
 export const reviewDomain = {
   id: 'review',
   name: 'Review',
@@ -8,7 +8,7 @@ export const reviewDomain = {
   x: 470,
   y: 430,
   brief: 'Fitting the day to the time there is, and what might go in it.',
-  owns: ['listSuggestions', 'setBudget', 'finishReview'],
+  owns: ['listSuggestions', 'suggestTask', 'setBudget', 'finishReview'],
 } as const
 
 export type Why = 'reply' | 'followUp' | 'returned' | 'carryover' | 'priority'
@@ -29,14 +29,8 @@ export function whyToday(task: Task, day: Day, today: string): Why | undefined {
   if (task.priority !== null || task.quadrant === 'do' || task.quadrant === 'schedule') return 'priority'
 }
 
-const urgency = { high: 0, medium: 1, low: 2 }
-function pressing(task: Task) {
-  if (task.priority) return urgency[task.priority]
-  return 3
-}
-
 export function suggest(tasks: Task[], day: Day, today: string) {
-  return tasks
+  const list = tasks
     .flatMap((task) => {
       const why = whyToday(task, day, today)
       if (!why) return []
@@ -48,4 +42,26 @@ export function suggest(tasks: Task[], day: Day, today: string) {
       if (a.why === 'carryover') return (b.task.scheduledDate ?? '').localeCompare(a.task.scheduledDate ?? '')
       return pressing(a.task) - pressing(b.task) || a.task.position - b.task.position
     })
+  return inYourOrder(list, day.suggested)
+}
+
+// The order somebody dragged them into. A task that has turned up since keeps the place it
+// would have had.
+function inYourOrder<T extends { task: Task }>(list: T[], ids: string[]) {
+  const placed = ids.flatMap((id) => list.find((item) => item.task.id === id) ?? [])
+  let next = 0
+  return list.map((item) => {
+    if (!ids.includes(item.task.id)) return item
+    next += 1
+    return placed[next - 1]
+  })
+}
+
+// The order of the suggestions once a task is put before another, or last without one.
+export function orderSuggestions(ids: string[], taskId: string, before: string | null) {
+  const others = ids.filter((id) => id !== taskId)
+  if (before === null || before === taskId) return [...others, taskId]
+  const place = others.indexOf(before)
+  if (place < 0) throw Error('The suggestions have changed. Try again.')
+  return others.toSpliced(place, 0, taskId)
 }

@@ -8,6 +8,6 @@ export const readLastChange = {
   ...operation(['readChanges'], (db, _: Requests['readLastChange']) => {
     const change = latest(db.readChanges())
     if (!change) return null
-    return { id: change.id, label: change.label, at: change.at }
+    return { id: change.id, label: change.label, about: change.about, at: change.at }
   }),
 }

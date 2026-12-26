@@ -28,4 +28,9 @@ export const tasksTable = z.strictObject({
   created: z.int(),
   completed: z.int().nullable(),
   cancelReason: z.string().trim().max(300),
+  // The address of a picture to show with it.
+  picture: z.string().max(2048).regex(/^https:\/\/[^\s/]+(\/\S*)?$/).nullable().default(null),
+  // When it last changed, and when it was deleted. A deleted task can be brought back.
+  updated: z.int().default(0),
+  deleted: z.int().nullable().default(null),
 })

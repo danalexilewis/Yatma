@@ -7,4 +7,6 @@ export const intervalsTable = z.strictObject({
   entryId: id,
   started: z.int(),
   ended: z.int().nullable(),
+  // Milliseconds somebody says it really was, in place of what the clock counted.
+  corrected: z.int().min(0).nullable().default(null),
 })

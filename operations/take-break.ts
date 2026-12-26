@@ -28,7 +28,7 @@ export const takeBreak = {
         ...plainEntry(today, 'break', 'Break', minutes ?? preferences.breakMinutes),
         position: first - 1,
       })
-      db.createInterval({ entryId: entry.id, started: now, ended: null })
+      db.createInterval({ entryId: entry.id, started: now, ended: null, corrected: null })
       settleDay(db, today, now)
       return db.readEntries().find((item) => item.id === entry.id)!
     },

@@ -1,6 +1,6 @@
 import { checkYatma, yatmaContract, type ActionName, type Requests, type Results } from '../contracts.ts'
 import { models, type Journal, type ModelFunctions } from '../data-access.ts'
-import { MOST_CHANGES } from '../domains/history.domain.ts'
+import { aboutResult, MOST_CHANGES, whatChanged } from '../domains/history.domain.ts'
 import type { Workspace } from '../schema.ts'
 import { listTasks } from '../operations/list-tasks.ts'
 import { viewTask } from '../operations/view-task.ts'
@@ -13,15 +13,21 @@ import { replyReceived } from '../operations/reply-received.ts'
 import { completeTask } from '../operations/complete-task.ts'
 import { reopenTask } from '../operations/reopen-task.ts'
 import { cancelTask } from '../operations/cancel-task.ts'
+import { changeTasks } from '../operations/change-tasks.ts'
+import { deleteTasks } from '../operations/delete-tasks.ts'
+import { restoreTasks } from '../operations/restore-tasks.ts'
 import { listProjects } from '../operations/list-projects.ts'
 import { viewProject } from '../operations/view-project.ts'
 import { addProject } from '../operations/add-project.ts'
 import { updateProject } from '../operations/update-project.ts'
+import { saveBookmark } from '../operations/save-bookmark.ts'
+import { removeBookmark } from '../operations/remove-bookmark.ts'
 import { openDay } from '../operations/open-day.ts'
 import { viewDay } from '../operations/view-day.ts'
 import { addToDay } from '../operations/add-to-day.ts'
 import { addEntry } from '../operations/add-entry.ts'
 import { moveEntry } from '../operations/move-entry.ts'
+import { placeEntry } from '../operations/place-entry.ts'
 import { resizeEntry } from '../operations/resize-entry.ts'
 import { laterEntry } from '../operations/later-entry.ts'
 import { deferEntry } from '../operations/defer-entry.ts'
@@ -30,7 +36,11 @@ import { playEntry } from '../operations/play-entry.ts'
 import { pauseEntry } from '../operations/pause-entry.ts'
 import { finishEntry } from '../operations/finish-entry.ts'
 import { takeBreak } from '../operations/take-break.ts'
+import { listTime } from '../operations/list-time.ts'
+import { correctTime } from '../operations/correct-time.ts'
+import { reportTime } from '../operations/report-time.ts'
 import { listSuggestions } from '../operations/list-suggestions.ts'
+import { suggestTask } from '../operations/suggest-task.ts'
 import { setBudget } from '../operations/set-budget.ts'
 import { finishReview } from '../operations/finish-review.ts'
 import { listRoutines } from '../operations/list-routines.ts'
@@ -40,7 +50,8 @@ import { loadRoutine } from '../operations/load-routine.ts'
 import { readPreferences } from '../operations/read-preferences.ts'
 import { updatePreferences } from '../operations/update-preferences.ts'
 import { readLastChange } from '../operations/read-last-change.ts'
-import { undoChange } from '../operations/undo-change.ts'
+import { listChanges } from '../operations/list-changes.ts'
+import { undoChanges } from '../operations/undo-changes.ts'
 
 export const appService = {
   id: 'yatma:service',
@@ -58,15 +69,21 @@ export const appService = {
     completeTask,
     reopenTask,
     cancelTask,
+    changeTasks,
+    deleteTasks,
+    restoreTasks,
     listProjects,
     viewProject,
     addProject,
     updateProject,
+    saveBookmark,
+    removeBookmark,
     openDay,
     viewDay,
     addToDay,
     addEntry,
     moveEntry,
+    placeEntry,
     resizeEntry,
     laterEntry,
     deferEntry,
@@ -75,7 +92,11 @@ export const appService = {
     pauseEntry,
     finishEntry,
     takeBreak,
+    listTime,
+    correctTime,
+    reportTime,
     listSuggestions,
+    suggestTask,
     setBudget,
     finishReview,
     listRoutines,
@@ -85,14 +106,15 @@ export const appService = {
     readPreferences,
     updatePreferences,
     readLastChange,
-    undoChange,
+    listChanges,
+    undoChanges,
   },
 }
 
 export type YatmaService = { [K in ActionName]: (input: Requests[K]) => Results[K] }
 
 // Changes nobody would think to undo.
-const unremembered = ['openDay', 'finishReview', 'undoChange']
+const unremembered = ['openDay', 'finishReview', 'undoChanges']
 
 // Bind each operation to the workspace, granting it only the model functions it asked for.
 // Every record it changes is noted first. If it refuses halfway, they are all put back. If it
@@ -101,8 +123,11 @@ export function connect(data: Workspace): YatmaService {
   const journal: Journal = []
   const db = models(data, journal)
 
-  function remember(label: string, at: number) {
-    db.createChange({ label, at, rows: journal.slice() })
+  function remember(label: string, about: string, at: number) {
+    const rows = whatChanged(journal, data)
+    // Doing something that changed nothing, such as saving a form as it was, isn't a change.
+    if (rows.every((row) => row.before && Object.keys(row.before).every((name) => name === 'updated'))) return
+    db.createChange({ label, about, at, rows, undone: null })
     for (const old of db.readChanges().slice(0, -MOST_CHANGES)) db.deleteChange(old.id)
   }
 
@@ -120,10 +145,13 @@ export function connect(data: Workspace): YatmaService {
       try {
         const result = action.run(granted as never, input as never)
         if (journal.length > 0 && name === 'openDay') forget()
-        if (journal.length > 0 && !unremembered.includes(name)) remember(action.title, input.now ?? 0)
+        if (journal.length > 0 && !unremembered.includes(name)) {
+          remember(action.title, aboutResult(result), input.now ?? 0)
+        }
         return result
       } catch (error) {
-        db.restoreRows(journal)
+        // Putting a record back is noted too, so this works from a copy.
+        db.restoreRows(journal.toReversed().map(({ table, id, before }) => ({ table, id, fields: before })))
         throw error
       }
     }

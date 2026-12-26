@@ -42,6 +42,9 @@ export const addTask = {
         created: now,
         completed: null,
         cancelReason: '',
+        picture: null,
+        updated: now,
+        deleted: null,
       })
       settleDay(db, today, now)
       return task

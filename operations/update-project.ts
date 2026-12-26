@@ -7,11 +7,11 @@ export const updateProject = {
   purpose: 'Change a project, archive it or bring it back. Its tasks stay as they are.',
   ...operation(
     ['readProjects', 'updateProject'],
-    (db, { projectId, title, color, targetDate, description, archived }: Requests['updateProject']) => {
-      if (titleTaken(db.readProjects(), title, projectId)) {
-        throw Error('There is already a project called ' + title + '.')
+    (db, { projectId, now, today, ...fields }: Requests['updateProject']) => {
+      if (titleTaken(db.readProjects(), fields.title, projectId)) {
+        throw Error('There is already a project called ' + fields.title + '.')
       }
-      return db.updateProject(projectId, { title, color, targetDate, description, archived })
+      return db.updateProject(projectId, fields)
     },
   ),
 }

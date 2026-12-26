@@ -3,7 +3,7 @@ import { compileContract, type ContractDef } from '@eddy-works/never-rest/contra
 import { tables } from './schema.ts'
 
 const { projects: project, tasks: task, days: dayRow, entries: entry, routines: routine } = tables
-const { preferences, changes: change } = tables
+const { preferences, changes: change, intervals: interval } = tables
 
 const id = z.string().min(1)
 const day = z.iso.date()
@@ -31,6 +31,7 @@ const projectRow = z.strictObject({
 })
 const placed = z.strictObject({
   entry,
+  task: task.nullable(),
   project: project.nullable(),
   // Milliseconds spent, and left.
   worked: count,
@@ -48,7 +49,11 @@ const dayView = z.strictObject({
   load: z.strictObject({ planned: count, budget: count, left: z.int() }),
 })
 const suggestion = taskRow.extend({ why: z.enum(['reply', 'followUp', 'returned', 'carryover', 'priority']) })
-const lastChange = change.pick({ id: true, label: true, at: true }).nullable()
+const lastChange = change.pick({ id: true, label: true, about: true, at: true }).nullable()
+const pastChange = change.pick({ id: true, label: true, about: true, at: true, undone: true })
+const taskIds = z.array(id).min(1).max(500)
+// Leaving a picture out keeps the one there is.
+const picture = task.shape.picture.unwrap().optional()
 
 const taskFields = z.strictObject({
   title: task.shape.title,
@@ -58,12 +63,14 @@ const taskFields = z.strictObject({
   estimate: task.shape.estimate,
   dueDate: task.shape.dueDate,
   todos: task.shape.todos,
+  picture,
 })
 const projectFields = z.strictObject({
   title: project.shape.title,
   color: project.shape.color,
   targetDate: project.shape.targetDate,
   description: project.shape.description,
+  picture,
 })
 
 function route<I extends z.ZodType, O extends z.ZodType>(name: string, body: I, output: O) {
@@ -77,8 +84,12 @@ export const yatmaContract = {
     'listTasks',
     z.strictObject({
       today: day,
-      show: z.enum(['open', 'waiting', 'done', 'cancelled']),
-      projectId: id.optional(),
+      show: z.enum(['open', 'waiting', 'done', 'cancelled', 'all', 'deleted']),
+      // Null finds the tasks without a project.
+      projectId: id.nullable().optional(),
+      scheduled: z.enum(['today', 'thisWeek', 'nextWeek', 'later']).optional(),
+      due: z.enum(['today', 'upcoming', 'overdue', 'undated']).optional(),
+      sort: z.enum(['yours', 'priority', 'title', 'scheduled', 'due', 'updated']).optional(),
       query: z.string().max(100).optional(),
     }),
     taskRow.array(),
@@ -107,6 +118,20 @@ export const yatmaContract = {
     z.strictObject({ ...when, taskId: id, reason: task.shape.cancelReason.optional() }),
     task,
   ),
+  changeTasks: route(
+    'changeTasks',
+    // Only what is given changes.
+    z.strictObject({
+      ...when,
+      taskIds,
+      projectId: id.nullable().optional(),
+      priority: task.shape.priority.optional(),
+      day: day.nullable().optional(),
+    }),
+    task.array(),
+  ),
+  deleteTasks: route('deleteTasks', z.strictObject({ ...when, taskIds }), task.array()),
+  restoreTasks: route('restoreTasks', z.strictObject({ ...when, taskIds }), task.array()),
 
   listProjects: route(
     'listProjects',
@@ -120,12 +145,19 @@ export const yatmaContract = {
     projectFields.extend({ ...when, projectId: id, archived: z.boolean() }),
     project,
   ),
+  saveBookmark: route(
+    'saveBookmark',
+    // Without a title, it is called after its site.
+    z.strictObject({ ...when, projectId: id, title: z.string().max(200), url: z.string().max(2048) }),
+    project,
+  ),
+  removeBookmark: route('removeBookmark', z.strictObject({ ...when, projectId: id, url: z.string() }), project),
 
   openDay: route('openDay', z.strictObject(when), dayRow),
   viewDay: route('viewDay', z.strictObject(when), dayView),
   addToDay: route(
     'addToDay',
-    z.strictObject({ ...when, taskId: id, place: z.enum(['now', 'next', 'end']) }),
+    z.strictObject({ ...when, taskId: id, place: z.enum(['now', 'next', 'end']), before: id.optional() }),
     entry,
   ),
   addEntry: route(
@@ -134,6 +166,8 @@ export const yatmaContract = {
     entry,
   ),
   moveEntry: route('moveEntry', z.strictObject({ ...when, entryId: id, to: z.enum(['up', 'down', 'top', 'bottom']) }), entry),
+  // Before null, it goes to the end.
+  placeEntry: route('placeEntry', z.strictObject({ ...when, entryId: id, before: id.nullable() }), entry),
   resizeEntry: route('resizeEntry', z.strictObject({ ...when, entryId: id, minutes }), entry),
   laterEntry: route('laterEntry', z.strictObject({ ...when, entryId: id, minutes: minutes.optional() }), entry),
   deferEntry: route('deferEntry', z.strictObject({ ...when, entryId: id, day }), task),
@@ -143,8 +177,21 @@ export const yatmaContract = {
   pauseEntry: route('pauseEntry', z.strictObject(when), entry),
   finishEntry: route('finishEntry', z.strictObject({ ...when, entryId: id, actual: minutes.optional() }), entry),
   takeBreak: route('takeBreak', z.strictObject({ ...when, minutes: minutes.optional() }), entry),
+  listTime: route(
+    'listTime',
+    z.strictObject({ ...when, taskId: id.optional(), entryId: id.optional() }),
+    // `lasted` is milliseconds.
+    z.strictObject({ interval, lasted: count }).array(),
+  ),
+  correctTime: route(
+    'correctTime',
+    z.strictObject({ ...when, intervalId: id, minutes: z.int().min(0).max(1440).nullable() }),
+    interval,
+  ),
+  reportTime: route('reportTime', z.strictObject({ ...when, taskId: id, minutes: minutes.nullable() }), task),
 
   listSuggestions: route('listSuggestions', z.strictObject({ today: day }), suggestion.array()),
+  suggestTask: route('suggestTask', z.strictObject({ ...when, taskId: id, before: id.nullable() }), task),
   setBudget: route('setBudget', z.strictObject({ ...when, minutes: dayRow.shape.budget }), dayRow),
   finishReview: route('finishReview', z.strictObject(when), dayRow),
 
@@ -161,7 +208,13 @@ export const yatmaContract = {
   updatePreferences: route('updatePreferences', preferences.omit({ id: true }).partial().extend(when), preferences),
 
   readLastChange: route('readLastChange', z.strictObject({}), lastChange),
-  undoChange: route('undoChange', z.strictObject({ ...when, changeId: id }), change.pick({ id: true, label: true, at: true })),
+  listChanges: route('listChanges', z.strictObject({ taskId: id.optional() }), pastChange.array()),
+  undoChanges: route(
+    'undoChanges',
+    z.strictObject({ ...when, changeIds: z.array(id).min(1), reason: z.string().trim().max(300).optional() }),
+    // `kept` names what was changed later, and so stays as it is.
+    z.strictObject({ undone: id.array(), kept: z.string().array() }),
+  ),
 } satisfies ContractDef
 
 export type ActionName = keyof typeof yatmaContract

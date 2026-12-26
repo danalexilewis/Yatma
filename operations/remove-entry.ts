@@ -28,7 +28,7 @@ export const removeEntry = {
       // An automatic break stays away from this spot for the rest of the day.
       if (entry.afterId) db.updateDay(today, { noBreakAfter: [...day.noBreakAfter, entry.afterId] })
       if (entry.taskId) {
-        db.updateTask(entry.taskId, { scheduledDate: null })
+        db.updateTask(entry.taskId, { scheduledDate: null, updated: now })
         const others = day.returned.filter((id) => id !== entry.taskId)
         db.updateDay(today, { returned: [...others, entry.taskId] })
       }

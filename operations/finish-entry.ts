@@ -32,6 +32,7 @@ export const finishEntry = {
           actual: actual ?? null,
           followUpOn: null,
           replied: false,
+          updated: now,
         })
       }
       settleDay(db, today, now)

@@ -1,6 +1,6 @@
 import { operation } from '../data-access.ts'
 import type { Requests } from '../contracts.ts'
-import { isOpen } from '../domains/tasks.domain.ts'
+import { isOpen, liveTask } from '../domains/tasks.domain.ts'
 import { runningInterval } from '../domains/focus.domain.ts'
 import { settleDay } from '../settle.ts'
 export const waitForReply = {
@@ -20,14 +20,18 @@ export const waitForReply = {
       'deleteEntry',
     ],
     (db, { taskId, day, now, today }: Requests['waitForReply']) => {
-      const task = db.readTasks().find((item) => item.id === taskId)
-      if (!task) throw Error('That task is no longer here.')
+      const task = liveTask(db.readTasks(), taskId)
       if (!isOpen(task)) throw Error('Reopen this task first.')
       if (day <= today) throw Error('Choose a later day to look again.')
       const running = runningInterval(db.readIntervals())
       const timed = db.readEntries().find((entry) => entry.id === running?.entryId)
       if (timed?.taskId === taskId) throw Error('Pause this task in Today before moving it.')
-      const changed = db.updateTask(taskId, { followUpOn: day, replied: false, scheduledDate: null })
+      const changed = db.updateTask(taskId, {
+        followUpOn: day,
+        replied: false,
+        scheduledDate: null,
+        updated: now,
+      })
       settleDay(db, today, now)
       return changed
     },

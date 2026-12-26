@@ -13,4 +13,6 @@ export const daysTable = z.strictObject({
   reviewed: z.boolean(),
   // Tasks taken off this day, which the review offers back.
   returned: z.array(id),
+  // The tasks the review suggests, in the order somebody dragged them into.
+  suggested: z.array(id).default([]),
 })

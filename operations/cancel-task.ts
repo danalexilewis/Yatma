@@ -1,6 +1,6 @@
 import { operation } from '../data-access.ts'
 import type { Requests } from '../contracts.ts'
-import { isOpen } from '../domains/tasks.domain.ts'
+import { isOpen, liveTask } from '../domains/tasks.domain.ts'
 import { runningInterval } from '../domains/focus.domain.ts'
 import { settleDay } from '../settle.ts'
 export const cancelTask = {
@@ -20,8 +20,7 @@ export const cancelTask = {
       'deleteEntry',
     ],
     (db, { taskId, reason, now, today }: Requests['cancelTask']) => {
-      const task = db.readTasks().find((item) => item.id === taskId)
-      if (!task) throw Error('That task is no longer here.')
+      const task = liveTask(db.readTasks(), taskId)
       if (!isOpen(task)) throw Error('This task is already closed.')
       const running = runningInterval(db.readIntervals())
       const timed = db.readEntries().find((entry) => entry.id === running?.entryId)
@@ -32,6 +31,7 @@ export const cancelTask = {
         scheduledDate: null,
         followUpOn: null,
         replied: false,
+        updated: now,
       })
       settleDay(db, today, now)
       return changed

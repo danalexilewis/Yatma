@@ -1,4 +1,4 @@
-import { changesModel } from './data-access/changes.data.ts'
+import { changesModel, type Restore } from './data-access/changes.data.ts'
 import { daysModel } from './data-access/days.data.ts'
 import { entriesModel } from './data-access/entries.data.ts'
 import { intervalsModel } from './data-access/intervals.data.ts'
@@ -9,7 +9,7 @@ import { tasksModel } from './data-access/tasks.data.ts'
 import type { Change, Day, Entry, Interval, Preferences, Project, Routine, Task, Workspace } from './schema.ts'
 
 // Collects how each record was before a change, so the change can be undone.
-export type Journal = Change['rows']
+export type Journal = { table: Restore['table']; id: string; before: Record<string, unknown> | null }[]
 
 // Every model function, flat, so an operation can be granted exactly the ones it uses.
 export function models(data: Workspace, journal: Journal = []) {
@@ -20,10 +20,10 @@ export function models(data: Workspace, journal: Journal = []) {
   const tasks = tasksModel(data, noteFor('tasks'))
   const days = daysModel(data, noteFor('days'))
   const entries = entriesModel(data, noteFor('entries'))
-  const intervals = intervalsModel(data)
+  const intervals = intervalsModel(data, noteFor('intervals'))
   const routines = routinesModel(data, noteFor('routines'))
   const preferences = preferencesModel(data, noteFor('preferences'))
-  const changes = changesModel(data)
+  const changes = changesModel(data, noteFor)
   return {
     readProjects: () => projects.readProjects(),
     createProject: (fields: Omit<Project, 'id'>) => projects.createProject(fields),
@@ -41,6 +41,7 @@ export function models(data: Workspace, journal: Journal = []) {
     readIntervals: () => intervals.readIntervals(),
     createInterval: (fields: Omit<Interval, 'id'>) => intervals.createInterval(fields),
     updateInterval: (id: string, changes: Partial<Omit<Interval, 'id'>>) => intervals.updateInterval(id, changes),
+    correctInterval: (id: string, corrected: number | null) => intervals.correctInterval(id, corrected),
     deleteInterval: (id: string) => intervals.deleteInterval(id),
     readRoutines: () => routines.readRoutines(),
     createRoutine: (fields: Omit<Routine, 'id'>) => routines.createRoutine(fields),
@@ -50,7 +51,8 @@ export function models(data: Workspace, journal: Journal = []) {
     updatePreferences: (id: string, changes: Partial<Omit<Preferences, 'id'>>) => preferences.updatePreferences(id, changes),
     readChanges: () => changes.readChanges(),
     createChange: (fields: Omit<Change, 'id'>) => changes.createChange(fields),
-    restoreRows: (changed: Change['rows']) => changes.restoreRows(changed),
+    updateChange: (id: string, fields: Partial<Omit<Change, 'id'>>) => changes.updateChange(id, fields),
+    restoreRows: (restores: Restore[]) => changes.restoreRows(restores),
     deleteChange: (id: string) => changes.deleteChange(id),
   }
 }

@@ -28,7 +28,7 @@ export const deferEntry = {
       if (runningInterval(intervals)?.entryId === entryId) throw Error('Pause this task before moving it.')
       if (!entry.taskId) throw Error('Only a task can move to another day.')
       if (day <= today) throw Error('Choose a later day.')
-      const task = db.updateTask(entry.taskId, { scheduledDate: day, followUpOn: null })
+      const task = db.updateTask(entry.taskId, { scheduledDate: day, followUpOn: null, updated: now })
       db.updateEntry(entryId, { status: 'deferred' })
 
       if (day === addDays(today, 1)) {

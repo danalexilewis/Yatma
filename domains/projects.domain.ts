@@ -8,14 +8,14 @@ export const projectsDomain = {
   x: 90,
   y: 430,
   brief: 'Work that takes several tasks, and how each piece is getting on.',
-  owns: ['listProjects', 'viewProject', 'addProject', 'updateProject'],
+  owns: ['listProjects', 'viewProject', 'addProject', 'updateProject', 'saveBookmark', 'removeBookmark'],
 } as const
 
 export type Health = 'No tasks yet' | 'Complete' | 'Needs attention' | 'Due soon' | 'Needs dates' | 'On track'
 
 // How a project is getting on, from its dates and the tasks still open.
 export function healthOf(project: Project, tasks: Task[], today: string): Health {
-  const kept = tasks.filter((task) => task.status !== 'cancelled')
+  const kept = tasks.filter((task) => task.status !== 'cancelled' && task.deleted === null)
   if (kept.length === 0) return 'No tasks yet'
   const open = kept.filter(isOpen)
   if (open.length === 0) return 'Complete'
@@ -45,11 +45,25 @@ export function prefixFor(title: string, projects: Project[]) {
 }
 
 export function describeProject(project: Project, tasks: Task[], today: string) {
-  const mine = tasks.filter((task) => task.projectId === project.id)
+  const mine = tasks.filter((task) => task.projectId === project.id && task.deleted === null)
   return {
     project,
     health: healthOf(project, mine, today),
     open: mine.filter(isOpen).length,
     done: mine.filter((task) => task.status === 'done').length,
   }
+}
+
+export const MOST_BOOKMARKS = 30
+
+// Reads an address somebody typed. One without https:// gets it. Undefined when it isn't one.
+export function readAddress(text: string) {
+  let typed = text.trim()
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(typed)) typed = 'https://' + typed
+  if (!URL.canParse(typed)) return
+  const url = new URL(typed)
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return
+  if (!url.hostname.includes('.') || url.username !== '' || url.password !== '') return
+  if (url.href.length > 2048) return
+  return url.href
 }
