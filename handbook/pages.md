@@ -9,6 +9,10 @@
  More ─────▶ Matrix, Review, Focus, Routines, Recent changes, Settings
 ```
 
+In a wide window a menu at the side takes the place of the tabs, and nothing on it moves from screen to screen. **Jump to…** opens from anywhere with **⌘K** or **Ctrl K**, from the menu, or from **More**.
+
+A link can open any screen first. Its header then names the way out. A link to something that isn’t here says so.
+
 Each tab has **Undo** at the top right. It takes back the last change, wherever you made it, and says above the title what it did.
 
 ## Today {#ui:Today}
@@ -25,11 +29,11 @@ Each tab has **Undo** at the top right. It takes back the last change, wherever 
 
 ## More {#ui:More}
 
-**The last tab.** The way to every other screen.
+**The last tab.** **Jump to…**, and the way to every other screen.
 
 ## Focus {#ui:Focus}
 
-**One thing at a time.** Shows what is running, or else the top of the stack. When you finish an item the next one is ready, with its clock stopped.
+**One thing at a time.** Shows what is running, or else the top of the stack. When you finish an item the next one is ready, with its clock stopped. **View and sound** changes what is behind it and what you hear. In a wide window that is always in the corner.
 
 ## Review {#ui:Review}
 
@@ -61,4 +65,11 @@ What was done today. Choose one or several, say why, and undo them together.
 
 ## Settings {#ui:Settings}
 
-Breaks, the usual length of a task, and the view behind Focus.
+Four parts, each with its own address:
+
+| Part | Address |
+| --- | --- |
+| Appearance | `/settings?section=appearance` |
+| Focus and sound | `/settings?section=sound` |
+| Your day | `/settings?section=day` |
+| This device | `/settings?section=device` |

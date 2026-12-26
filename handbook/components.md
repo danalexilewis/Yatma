@@ -1,6 +1,6 @@
 # Components
 
-**Twenty-two parts.** They take what they show as props and report taps through callbacks. None imports another. Shared drawings and controls live in `components/internal/`.
+**Twenty-seven parts.** They take what they show as props and report taps through callbacks. None imports another. Shared drawings and controls live in `components/internal/`.
 
 ## StackRow {#ui:StackRow}
 
@@ -68,7 +68,7 @@ Four boxes, and a tray for tasks nobody has sorted. Each box lights up when a ch
 
 ## FocusPlayer {#ui:FocusPlayer}
 
-The clock and its buttons: five minutes less, play or pause, five minutes more, and finish. Its parts keep one height, so the buttons stay put from item to item.
+The clock and its buttons: five minutes less, play or pause, five minutes more, and finish. In a wide window it lists everything that comes next. Its parts keep one height, so the buttons stay put from item to item.
 
 ## FinishCard {#ui:FinishCard}
 
@@ -77,6 +77,26 @@ Asks how long a task really took. The clock’s answer is filled in. You can fin
 ## SceneChooser {#ui:SceneChooser}
 
 Four views for behind Focus, all drawn in code.
+
+## SoundControls {#ui:SoundControls}
+
+Turns the sound behind Focus off and on, and sets how loud it is. It says so when a browser is waiting for a press, or when the sound can’t play.
+
+## LookChooser {#ui:LookChooser}
+
+Light, dark or the same as the device, and eight colours.
+
+## SettingsMenu {#ui:SettingsMenu}
+
+The parts of the settings: a list at the side, or a row of choices on a phone.
+
+## SideMenu {#ui:SideMenu}
+
+The way around in a wide window, instead of the tabs. On a tablet it has icons with a small word beneath.
+
+## Jump {#ui:Jump}
+
+Goes straight to a task, a project or a part of Yatma. Type some of its name, then choose with the arrow keys or a tap. **⌘K** or **Ctrl K** opens it.
 
 ## Checklist {#ui:Checklist}
 
@@ -96,6 +116,8 @@ Names a routine and lists its items.
 | --- | --- |
 | `Drag.tsx` | `DragPage` is a page whose rows drag. `DragList` and `DragRow` mark what moves, and `DragHandle` is what you hold. Escape lets go |
 | `SwipeRow.tsx` | Shows a row’s quick buttons. A swipe does nothing until you choose one |
+| `look.tsx` | `useColors` and `useStyles` give a part its colours. `LookOf` draws what is inside it in one look |
+| `Gone.tsx` | What a link to something missing shows, with a way on |
 | `Cover.tsx` | A task’s or project’s picture. The order is in `cover.ts` |
 
 Everything a drag or a swipe can do is also a button.

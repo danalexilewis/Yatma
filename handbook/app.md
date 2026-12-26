@@ -32,7 +32,9 @@ There is no server and there are no accounts. Everything stays on the phone.
 | What Undo puts back | [History domain](domains.md#domain:history) |
 | Dragging and swiping | `Drag.tsx` and `SwipeRow.tsx` in `components/internal/` |
 | What is stored | [Models](models.md) |
-| Colours and the Focus scenes | `theme.ts` |
+| Colours, light, dark and the Focus scenes | `theme.ts` |
+| When a sound plays | `ambience.ts`. How it plays is in `sound.ts` |
+| The menu, and what **Jump to…** finds | `places.ts` |
 
 ### Rules that always hold
 
@@ -41,6 +43,21 @@ There is no server and there are no accounts. Everything stays on the phone.
 3. A break follows each stretch of work, and never ends the day.
 4. Undo keeps what was changed later, and the time already spent on an item for as long as the item is there.
 5. The rules never read a clock. The caller passes `now` and `today`.
+6. Colours come from `theme.ts` through `useStyles`, so every part follows the look. A test checks that each pair can be read.
+
+### Light and dark
+
+```text
+ look.ts ──▶ client.ts ──▶ useColors ──▶ each component’s styles
+ what was      keeps it       theme.ts
+ chosen        on the device  works the colours out
+```
+
+The look isn’t in the workspace. It belongs to the device, and Undo leaves it alone. In a browser, `public/index.html` reads it before the app has loaded, so the first thing you see has the right colours.
+
+### Wide windows
+
+From 769 points wide, a menu at the side takes the place of the tabs. From 1,000 it has whole names and your projects.
 
 ### Run it
 

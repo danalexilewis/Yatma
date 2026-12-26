@@ -2,6 +2,21 @@
 
 Newest first. See “Releases” in `AGENTS.md`.
 
+## 1.2.0 — 26 December 2026
+
+- Light, dark, or the same as the device, with eight colours. It starts the same as the device, so Yatma is now dark on a device that is. **Settings → Appearance** changes it.
+- Forest, rain and sea sounds in Focus, with their own volume. They stay off until you choose one.
+- A menu at the side in wide windows, and Focus with its controls at the side.
+- **Jump to…** goes straight to a task, a project or a part of Yatma. **⌘K** or **Ctrl K** opens it.
+- Settings in four parts, each with its own link.
+- A link to something that isn’t here says so, and a screen opened from a link has a way out.
+- Enter opens the link the keyboard is on.
+- iPads get the wide layout, instead of a phone’s.
+
+Work saved by 1.1.0 opens as it was.
+
+Bundles: None built.
+
 ## 1.1.0 — 26 December 2026
 
 - Undo keeps what you changed later. **More → Recent changes** undoes several changes together, with a reason.

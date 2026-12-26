@@ -46,6 +46,8 @@ A break of your own starts the count again. One you removed doesn’t come back 
 
 **Counting time.** What somebody corrected counts instead of the clock. Each stretch of work is an interval with a start and an end, so the clock keeps time while the app is closed. One left running overnight stops when the item’s time was up.
 
+Choosing a view with a sound turns the sound on, and Quiet turns it off. The sound belongs to the view and not to the clock, so it goes on while the clock is paused.
+
 ## Review {#domain:review}
 
 **What might go in today.** In this order: a reply came, it is time to follow up, you took it off today, it is left over from the last week, or it is important with no day yet.

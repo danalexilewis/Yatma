@@ -10,9 +10,9 @@ The list follows the original’s own [feature index](https://github.com/danalex
 
 ## Where it stands
 
-The Strata version has the planning half: tasks, projects, today’s stack, Focus, the review and routines. It has no assistant, contacts, mail, notifications, files or accounts. The README called these “left out”. They are now on the list to build.
+The Strata version has the planning half: tasks, projects, today’s stack, Focus, the review and routines, with its look and its sounds. It has no assistant, contacts, mail, notifications, files or accounts. The README called these “left out”. They are now on the list to build.
 
-Of the 50 outcomes, 14 are built, 7 are partly built and 29 are to build. Step 1 is done.
+Of the 50 outcomes, 17 are built, 5 are partly built and 28 are to build. Steps 1 and 2 are done.
 
 ## Every feature
 
@@ -41,7 +41,7 @@ Of the 50 outcomes, 14 are built, 7 are partly built and 29 are to build. Step 1
 | TODAY-003 | Correct the time you recorded | Built | – |
 | PLAYER-001 | Time your work, and change how long it gets | Built | – |
 | PLAYER-002 | Routines you can use again | Built | – |
-| PLAYER-003 | Forest, rain and sea sounds, with their own volume | Partly. Pictures, no sound | 2 |
+| PLAYER-003 | Forest, rain and sea sounds, with their own volume | Built | – |
 | PLAYER-004 | A reminder when the time is up | To build | 3 |
 | PLAYER-005 | Say so when reminders aren’t available | To build | 3 |
 
@@ -85,7 +85,7 @@ Of the 50 outcomes, 14 are built, 7 are partly built and 29 are to build. Step 1
 | SETTINGS-001 | Keep an assistant key with your account | To build | 8 |
 | SETTINGS-002 | Keep an assistant key on this device | To build | 6 |
 | SETTINGS-003 | Teach the assistant a skill, and remove it | To build | 6 |
-| SETTINGS-004 | Light, dark and accent colours | To build | 2 |
+| SETTINGS-004 | Light, dark and accent colours | Built | – |
 | SETTINGS-005 | Export your history | To build | 4 |
 | SETTINGS-006 | See how much of the assistant you have used | To build | 8 |
 | SETTINGS-007 | Check the connection to the server | To build | 8 |
@@ -101,7 +101,7 @@ Of the 50 outcomes, 14 are built, 7 are partly built and 29 are to build. Step 1
 | SYNC-001 | The same tasks on every device, even after no signal | To build | 8 |
 | SYNC-002 | Refuse a version too old to read the data safely | To build | 8 |
 | WORKER-001 | A health check on the server | To build | 8 |
-| NAV-001 | Move between the parts, and jump straight to one | Partly. Tabs, no jump or wide layout | 2 |
+| NAV-001 | Move between the parts, and jump straight to one | Built | – |
 
 ### Also in the original
 
@@ -117,7 +117,7 @@ The index doesn’t give these their own ID.
 | Dictation that stays on the phone | `modules/local-speech` | To build | 7 |
 | Open Grok Bot | `src/sync/grokBotLink.ts` | To build | 6 |
 | Set up your own storage at Cloudflare | `src/features/auth/CloudSetupGuide.tsx` | To build | 8 |
-| Settings in sections, with a link to each | `src/features/settings/SettingsLayout.tsx` | One short page | 2 |
+| Settings in sections, with a link to each | `src/features/settings/SettingsLayout.tsx` | Built, for what works so far | – |
 
 File names are from `apps/mobile/` in the original.
 
@@ -131,7 +131,7 @@ File names are from `apps/mobile/` in the original.
 Each step ends with something you can try. Every step also updates the handbook, the previews, the tests and the README. Steps 1 to 4 need no account and no signal.
 
 1. **Finish the everyday work.** Done, 26 December 2026. Filters, sorting, choosing several, deleting, dragging, swiping, covers, bookmarks, correcting time, and undo that keeps later edits. What still needs a phone is under “How it is checked”.
-2. **The look and the way around.** Dark mode and accents, sounds in Focus, a wide layout for tablets and desktops, jumping straight to a task, and settings in sections.
+2. **The look and the way around.** Done, 26 December 2026. Dark mode and accents, sounds in Focus, a wide layout for tablets and desktops, jumping straight to a task, and settings in sections. What still needs a phone is under “How it is checked”.
 3. **People and reminders.** Contacts, what they owe you, and the three phone notifications.
 4. **Your files.** Tasks and projects as Markdown files, and the export of your history. The history that export needs comes first.
 5. **The conversation, without the assistant.** One long thread, with quick notes, live task lists, mentions, search and the four ways to prioritise.
@@ -160,6 +160,12 @@ Each step ends with something you can try. Every step also updates the handbook,
   - swiping a row, and scrolling when the thumb starts on one
   - VoiceOver and TalkBack: “Move up” and “Move down” on a handle, and choosing several tasks
   - a cover from a link in the notes. A browser isn’t allowed to read other sites, so it only shows the site’s icon
+- Step 2 was also used in a browser only. The sounds were measured there: each plays, follows the volume, stops, and starts over without a gap. On an iPhone and an Android phone, somebody still needs to try:
+  - the sounds: whether they loop without a gap, play with the silent switch on, and stop for a call and when you leave Yatma
+  - the first moment of opening, in light and in dark. The screen before the app has loaded follows the device, and not a choice made in Yatma
+  - that the keyboard, the messages and the bar at the top follow the look
+  - an iPad, turned both ways and beside another app
+  - Safari, which also asks for a press before it plays a sound
 - The assistant is tested with a pretend model. A real one needs your key, and costs money.
 
 ## What step 1 does differently
@@ -170,6 +176,15 @@ Each step ends with something you can try. Every step also updates the handbook,
 - **A deleted task comes back as it was**, even if it was finished. The original opens it again.
 - **Pictures are web addresses.** Photos from the phone wait for TASK-007 in step 8, because the text the workspace is saved as has little room.
 - **A site’s icon comes from the site itself.** The original asks Google for it.
+
+## What step 2 does differently
+
+- **One choice of colour, not two.** The original also has a choice of surfaces. Here the background follows the colour you choose.
+- **A sound starts when Focus opens**, or when you change it. It then goes on while you look at other screens, as in the original, and stops when you leave Yatma.
+- **The sounds are the original’s**, made by the same program. They are packed as AAC, because Strata opens files of up to 500 KB. They hold no recordings, so they come under this repository’s licence.
+- **The menu is always there in a wide window.** The original can fold it away, and has a drawer on a phone. Here a phone keeps its tabs.
+- **Jump to… is on phones too**, and also finds the parts of the settings.
+- **Settings has four parts.** The others arrive with the steps that need them.
 
 ## Decisions for you
 

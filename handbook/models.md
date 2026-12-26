@@ -28,7 +28,7 @@ A name and up to 20 items.
 
 ## Preferences {#model:preferences}
 
-There is one, called `default`.
+There is one, called `default`. `volume` goes from 0 to 1. `muted` starts on, so nothing plays until you choose a sound. Light, dark and the colour aren’t here, because they belong to the device.
 
 ## Changes {#model:changes}
 
@@ -36,4 +36,4 @@ What one change did to each record, before and after, and why it was undone.
 
 ### Work saved earlier
 
-A new field has a default, so older work still opens. `saved.ts` fills in what 1.0.0 didn’t keep about changes, and a test opens a workspace that 1.0.0 saved.
+A new field has a default, so older work still opens. `saved.ts` fills in what 1.0.0 didn’t keep about changes, and tests open workspaces that 1.0.0 and 1.1.0 saved.

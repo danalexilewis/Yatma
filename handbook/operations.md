@@ -200,7 +200,11 @@ How Yatma plans your day.
 
 ## Change preferences {#updatePreferences}
 
-Send only what changes.
+Send only what changes. Choosing a view with a sound turns it on.
+
+## Set the sound {#setSound}
+
+How loud it is, and whether it is off. Undo leaves this out, as you can hear what it does.
 
 ### History
 
