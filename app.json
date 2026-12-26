@@ -1,9 +1,24 @@
 {
   "expo": {
-    "extra": {
-      "eas": {
-        "projectId": "6e4f3e01-a7fe-4b07-9e4d-a37f0798600f"
-      }
+    "name": "Yatma",
+    "slug": "yatma",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "yatma",
+    "userInterfaceStyle": "light",
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/icon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-asset"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": false
     }
   }
 }

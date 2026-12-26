@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "runtime": "expo",
+  "appId": "yatma",
+  "port": 8083
+}
