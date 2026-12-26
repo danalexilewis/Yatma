@@ -1,18 +1,51 @@
-node_modules
-.pnpm-store
-dist
-.expo
-.env
-.env.dev
-.env.*.local
+# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+
+# typescript
+*.tsbuildinfo
+
+
+# generated native folders
+/ios
+/android
+
+# Expo writes this again for each computer
+expo-env.d.ts
+# Strata's own notes
+.strata/
+# Keys and settings that must stay private
+.env*
+google-services.json
+GoogleService-Info.plist
+*.local
 .certs/
 .alchemy
-*.local
-ios/Pods
-android/.gradle
-apps/mobile/modules/*/android/build
-.turbo
-coverage
-/test-results/
-
-/artifacts/storyboards/

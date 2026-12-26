@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <meta name="theme-color" content="#FAFBFA" />
+    <title>%WEB_TITLE%</title>
+    <style>
+      /* The page fills the window, and only its parts scroll. */
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        overflow: hidden;
+        background-color: var(--canvas);
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+
+      /* Until the app has loaded. test/colors.test.ts checks these against theme.ts. */
+      :root {
+        --canvas: #FAFBFA;
+        --ring: #0B6D3C;
+        color-scheme: light;
+        background-color: var(--canvas);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --canvas: #131719;
+          --ring: #53E6A5;
+          color-scheme: dark;
+        }
+      }
+
+      /* What the keyboard is on. The menus are dark in both looks. */
+      :focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+      }
+      nav :focus-visible,
+      [role='tablist'] :focus-visible {
+        outline-color: #FFFFFF;
+        outline-offset: -3px;
+      }
+    </style>
+    <script>
+      // Uses the colours somebody chose before anything is drawn, so the wrong ones never show.
+      // client.ts keeps the choice.
+      try {
+        var saved = JSON.parse(localStorage.getItem('yatma.appearance')) || {}
+        var mode = 'light'
+        if (matchMedia('(prefers-color-scheme: dark)').matches) mode = 'dark'
+        if (saved.mode === 'light' || saved.mode === 'dark') mode = saved.mode
+        var canvas = '#FAFBFA'
+        if (mode === 'dark') canvas = '#131719'
+        if (/^#[0-9A-F]{6}$/.test(saved[mode])) canvas = saved[mode]
+        document.documentElement.style.setProperty('--canvas', canvas)
+        document.documentElement.style.colorScheme = mode
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', canvas)
+      } catch (error) {
+        // Without storage, it looks the same as the device.
+      }
+    </script>
+  </head>
+
+  <body>
+    <noscript>Turn on JavaScript to use Yatma.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

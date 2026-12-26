@@ -1,0 +1,39 @@
+import { operation } from '../data-access.ts'
+import type { Requests } from '../contracts.ts'
+import { isOpen, liveTask } from '../domains/tasks.domain.ts'
+import { runningInterval } from '../domains/focus.domain.ts'
+import { settleDay } from '../settle.ts'
+export const waitForReply = {
+  id: 'waitForReply',
+  title: 'Wait for reply',
+  purpose: 'Put a task aside until somebody answers, and choose when to look again.',
+  ...operation(
+    [
+      'updateTask',
+      'readDays',
+      'readEntries',
+      'readTasks',
+      'readIntervals',
+      'readPreferences',
+      'createEntry',
+      'updateEntry',
+      'deleteEntry',
+    ],
+    (db, { taskId, day, now, today }: Requests['waitForReply']) => {
+      const task = liveTask(db.readTasks(), taskId)
+      if (!isOpen(task)) throw Error('Reopen this task first.')
+      if (day <= today) throw Error('Choose a later day to look again.')
+      const running = runningInterval(db.readIntervals())
+      const timed = db.readEntries().find((entry) => entry.id === running?.entryId)
+      if (timed?.taskId === taskId) throw Error('Pause this task in Today before moving it.')
+      const changed = db.updateTask(taskId, {
+        followUpOn: day,
+        replied: false,
+        scheduledDate: null,
+        updated: now,
+      })
+      settleDay(db, today, now)
+      return changed
+    },
+  ),
+}

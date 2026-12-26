@@ -1,0 +1,1254 @@
+{
+ "projects": [
+  {
+   "targetDate": "2027-02-01",
+   "description": "Turn the shed into somewhere warm enough to work all year.",
+   "archived": false,
+   "id": "studio",
+   "title": "Garden studio",
+   "prefix": "GAR",
+   "color": "#0B6D3C"
+  },
+  {
+   "targetDate": "2026-12-29",
+   "description": "One stall, twelve kinds of seedling and a cash box.",
+   "archived": false,
+   "id": "market",
+   "title": "Spring market",
+   "prefix": "SPR",
+   "color": "#A0522D"
+  }
+ ],
+ "tasks": [
+  {
+   "projectId": null,
+   "notes": "The clock counts down what each item was given. Pause it whenever you like.",
+   "status": "todo",
+   "quadrant": null,
+   "priority": null,
+   "estimate": 5,
+   "actual": null,
+   "scheduledDate": "2026-12-23",
+   "dueDate": null,
+   "followUpOn": null,
+   "replied": false,
+   "todos": [],
+   "completed": null,
+   "cancelReason": "",
+   "id": "welcome",
+   "code": "TSK-001",
+   "title": "Open Focus and press play",
+   "position": 1,
+   "created": 1797656400000
+  },
+  {
+   "id": "insulation",
+   "code": "GAR-001",
+   "projectId": "studio",
+   "title": "Compare three quotes for insulation",
+   "notes": "",
+   "status": "in_progress",
+   "quadrant": "do",
+   "priority": "high",
+   "position": -1,
+   "estimate": 90,
+   "actual": null,
+   "scheduledDate": "2026-12-23",
+   "dueDate": "2026-12-25",
+   "followUpOn": null,
+   "replied": false,
+   "todos": [
+    {
+     "text": "Wool",
+     "done": true
+    },
+    {
+     "text": "Cork",
+     "done": false
+    },
+    {
+     "text": "Foam board",
+     "done": false
+    }
+   ],
+   "created": 1797656400000,
+   "completed": null,
+   "cancelReason": ""
+  },
+  {
+   "id": "labels",
+   "code": "SPR-001",
+   "projectId": "market",
+   "title": "Write labels for the tomato seedlings",
+   "notes": "",
+   "status": "todo",
+   "quadrant": "do",
+   "priority": null,
+   "position": 3,
+   "estimate": 45,
+   "actual": null,
+   "scheduledDate": "2026-12-24",
+   "dueDate": null,
+   "followUpOn": null,
+   "replied": false,
+   "todos": [],
+   "created": 1797656400000,
+   "completed": null,
+   "cancelReason": ""
+  },
+  {
+   "id": "stall",
+   "code": "SPR-002",
+   "projectId": "market",
+   "title": "Pay for the stall",
+   "notes": "",
+   "status": "in_progress",
+   "quadrant": "do",
+   "priority": "high",
+   "position": -2,
+   "estimate": 10,
+   "actual": null,
+   "scheduledDate": "2026-12-23",
+   "dueDate": "2026-12-24",
+   "followUpOn": null,
+   "replied": false,
+   "todos": [],
+   "created": 1797656400000,
+   "completed": null,
+   "cancelReason": ""
+  },
+  {
+   "id": "electrician",
+   "code": "GAR-002",
+   "projectId": "studio",
+   "title": "Hear back from the electrician",
+   "notes": "Asked about a second socket by the window.",
+   "status": "todo",
+   "quadrant": "delegate",
+   "priority": null,
+   "position": 5,
+   "estimate": null,
+   "actual": null,
+   "scheduledDate": null,
+   "dueDate": null,
+   "followUpOn": null,
+   "replied": true,
+   "todos": [],
+   "created": 1797656400000,
+   "completed": null,
+   "cancelReason": ""
+  },
+  {
+   "id": "heater",
+   "code": "GAR-003",
+   "projectId": "studio",
+   "title": "Choose a heater",
+   "notes": "",
+   "status": "todo",
+   "quadrant": "schedule",
+   "priority": "medium",
+   "position": 6,
+   "estimate": 30,
+   "actual": null,
+   "scheduledDate": null,
+   "dueDate": null,
+   "followUpOn": "2026-12-30",
+   "replied": false,
+   "todos": [],
+   "created": 1797656400000,
+   "completed": null,
+   "cancelReason": ""
+  },
+  {
+   "id": "dentist",
+   "code": "TSK-002",
+   "projectId": null,
+   "title": "Book the dentist and hygienist",
+   "notes": "Ask for a morning",
+   "status": "todo",
+   "quadrant": null,
+   "priority": "low",
+   "position": 7,
+   "estimate": 10,
+   "actual": null,
+   "scheduledDate": null,
+   "dueDate": null,
+   "followUpOn": null,
+   "replied": false,
+   "todos": [
+    {
+     "text": "Find the number",
+     "done": true
+    }
+   ],
+   "created": 1797656400000,
+   "completed": null,
+   "cancelReason": ""
+  },
+  {
+   "id": "chairs",
+   "code": "GAR-004",
+   "projectId": "studio",
+   "title": "Look for a second-hand chair",
+   "notes": "",
+   "status": "cancelled",
+   "quadrant": null,
+   "priority": null,
+   "position": 8,
+   "estimate": null,
+   "actual": null,
+   "scheduledDate": null,
+   "dueDate": null,
+   "followUpOn": null,
+   "replied": false,
+   "todos": [],
+   "created": 1797656400000,
+   "completed": null,
+   "cancelReason": "Found one"
+  },
+  {
+   "projectId": "studio",
+   "notes": "",
+   "status": "done",
+   "quadrant": null,
+   "priority": null,
+   "estimate": 120,
+   "actual": 175,
+   "scheduledDate": null,
+   "dueDate": null,
+   "followUpOn": null,
+   "replied": false,
+   "todos": [],
+   "completed": 1797908400000,
+   "cancelReason": "",
+   "id": "shed",
+   "code": "GAR-005",
+   "title": "Empty the shed",
+   "position": 9,
+   "created": 1797656400000
+  }
+ ],
+ "days": [
+  {
+   "id": "2026-12-23",
+   "opened": true,
+   "budget": 300,
+   "noBreakAfter": [],
+   "reviewed": false,
+   "returned": []
+  },
+  {
+   "id": "2026-12-24",
+   "opened": false,
+   "budget": 480,
+   "noBreakAfter": [],
+   "reviewed": false,
+   "returned": []
+  }
+ ],
+ "entries": [
+  {
+   "id": "my3o7xgtnqhs3x",
+   "dayId": "2026-12-23",
+   "kind": "activity",
+   "taskId": null,
+   "title": "Mindfulness",
+   "minutes": 10,
+   "position": 0,
+   "status": "done",
+   "afterId": null,
+   "preparation": true,
+   "carried": false
+  },
+  {
+   "id": "my3o7xgu38skst",
+   "dayId": "2026-12-23",
+   "kind": "activity",
+   "taskId": null,
+   "title": "Reprioritise",
+   "minutes": 5,
+   "position": 2,
+   "status": "pending",
+   "afterId": null,
+   "preparation": true,
+   "carried": false
+  },
+  {
+   "id": "my3o7xgupa9u86",
+   "dayId": "2026-12-23",
+   "kind": "activity",
+   "taskId": null,
+   "title": "Clear email",
+   "minutes": 30,
+   "position": 3,
+   "status": "pending",
+   "afterId": null,
+   "preparation": false,
+   "carried": false
+  },
+  {
+   "id": "my3o7xgu4rcyl0",
+   "dayId": "2026-12-23",
+   "kind": "task",
+   "taskId": "welcome",
+   "title": "Open Focus and press play",
+   "minutes": 5,
+   "position": 5,
+   "status": "pending",
+   "afterId": null,
+   "preparation": false,
+   "carried": false
+  },
+  {
+   "id": "my3o7xgu1xxi8p",
+   "dayId": "2026-12-23",
+   "kind": "task",
+   "taskId": "insulation",
+   "title": "Compare three quotes for insulation",
+   "minutes": 90,
+   "position": 1,
+   "status": "pending",
+   "afterId": null,
+   "preparation": false,
+   "carried": false
+  },
+  {
+   "id": "my3o7xgu889krs",
+   "dayId": "2026-12-23",
+   "kind": "task",
+   "taskId": "labels",
+   "title": "Write labels for the tomato seedlings",
+   "minutes": 45,
+   "position": 6,
+   "status": "deferred",
+   "afterId": null,
+   "preparation": false,
+   "carried": false
+  },
+  {
+   "id": "my3o7xh0l1644u",
+   "dayId": "2026-12-23",
+   "kind": "task",
+   "taskId": "stall",
+   "title": "Pay for the stall",
+   "minutes": 10,
+   "position": 0,
+   "status": "pending",
+   "afterId": null,
+   "preparation": false,
+   "carried": false
+  },
+  {
+   "id": "my3o7xh0dcg82p",
+   "dayId": "2026-12-23",
+   "kind": "break",
+   "taskId": null,
+   "title": "Break",
+   "minutes": 5,
+   "position": 4,
+   "status": "pending",
+   "afterId": "my3o7xgupa9u86",
+   "preparation": false,
+   "carried": false
+  },
+  {
+   "id": "my3o7xh0uq2z02",
+   "dayId": "2026-12-24",
+   "kind": "task",
+   "taskId": "labels",
+   "title": "Write labels for the tomato seedlings",
+   "minutes": 45,
+   "position": 0,
+   "status": "pending",
+   "afterId": null,
+   "preparation": false,
+   "carried": true
+  }
+ ],
+ "intervals": [
+  {
+   "id": "my3o7xgy5zxvm3",
+   "entryId": "my3o7xgu1xxi8p",
+   "started": 1798016580000,
+   "ended": 1798017360000
+  },
+  {
+   "id": "my3o7xh22ufa3n",
+   "entryId": "my3o7xh0l1644u",
+   "started": 1798017900000,
+   "ended": null
+  }
+ ],
+ "routines": [
+  {
+   "id": "admin",
+   "title": "Admin",
+   "items": [
+    {
+     "kind": "activity",
+     "title": "Mindfulness",
+     "minutes": 10,
+     "preparation": true
+    },
+    {
+     "kind": "activity",
+     "title": "Reprioritise",
+     "minutes": 5,
+     "preparation": true
+    },
+    {
+     "kind": "activity",
+     "title": "Clear email",
+     "minutes": 30,
+     "preparation": false
+    }
+   ]
+  },
+  {
+   "id": "wind-down",
+   "title": "Wind down",
+   "items": [
+    {
+     "kind": "activity",
+     "title": "Tidy the desk",
+     "minutes": 10,
+     "preparation": false
+    },
+    {
+     "kind": "activity",
+     "title": "Write tomorrow’s first task",
+     "minutes": 5,
+     "preparation": false
+    }
+   ]
+  },
+  {
+   "id": "my3o7xh1av6hig",
+   "title": "Lunch",
+   "items": [
+    {
+     "kind": "break",
+     "title": "Eat",
+     "minutes": 30,
+     "preparation": false
+    }
+   ]
+  }
+ ],
+ "preferences": [
+  {
+   "id": "default",
+   "automaticBreaks": true,
+   "workMinutes": 120,
+   "breakMinutes": 5,
+   "defaultMinutes": 30,
+   "openingRoutineId": "admin",
+   "scene": "quiet"
+  }
+ ],
+ "changes": [
+  {
+   "id": "my3o7xgwancuwe",
+   "label": "Finish item",
+   "at": 1798016520000,
+   "rows": [
+    {
+     "table": "entries",
+     "id": "my3o7xgtnqhs3x",
+     "before": {
+      "id": "my3o7xgtnqhs3x",
+      "dayId": "2026-12-23",
+      "kind": "activity",
+      "taskId": null,
+      "title": "Mindfulness",
+      "minutes": 10,
+      "position": 0,
+      "status": "pending",
+      "afterId": null,
+      "preparation": true,
+      "carried": false
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3o7xgu38skst",
+     "before": {
+      "id": "my3o7xgu38skst",
+      "dayId": "2026-12-23",
+      "kind": "activity",
+      "taskId": null,
+      "title": "Reprioritise",
+      "minutes": 5,
+      "position": 1,
+      "status": "pending",
+      "afterId": null,
+      "preparation": true,
+      "carried": false
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3o7xgupa9u86",
+     "before": {
+      "id": "my3o7xgupa9u86",
+      "dayId": "2026-12-23",
+      "kind": "activity",
+      "taskId": null,
+      "title": "Clear email",
+      "minutes": 30,
+      "position": 2,
+      "status": "pending",
+      "afterId": null,
+      "preparation": false,
+      "carried": false
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3o7xgu4rcyl0",
+     "before": {
+      "id": "my3o7xgu4rcyl0",
+      "dayId": "2026-12-23",
+      "kind": "task",
+      "taskId": "welcome",
+      "title": "Open Focus and press play",
+      "minutes": 5,
+      "position": 3,
+      "status": "pending",
+      "afterId": null,
+      "preparation": false,
+      "carried": false
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3o7xgu1xxi8p",
+     "before": {
+      "id": "my3o7xgu1xxi8p",
+      "dayId": "2026-12-23",
+      "kind": "task",
+      "taskId": "insulation",
+      "title": "Compare three quotes for insulation",
+      "minutes": 90,
+      "position": 4,
+      "status": "pending",
+      "afterId": null,
+      "preparation": false,
+      "carried": false
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3o7xgutsr6cs",
+     "before": {
+      "id": "my3o7xgutsr6cs",
+      "dayId": "2026-12-23",
+      "kind": "break",
+      "taskId": null,
+      "title": "Break",
+      "minutes": 5,
+      "position": 5,
+      "status": "pending",
+      "afterId": "my3o7xgu1xxi8p",
+      "preparation": false,
+      "carried": false
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3o7xgu889krs",
+     "before": {
+      "id": "my3o7xgu889krs",
+      "dayId": "2026-12-23",
+      "kind": "task",
+      "taskId": "labels",
+      "title": "Write labels for the tomato seedlings",
+      "minutes": 45,
+      "position": 6,
+      "status": "pending",
+      "afterId": null,
+      "preparation": false,
+      "carried": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "my3o7xgzjovoq5",
+   "label": "Start item",
+   "at": 1798016580000,
+   "rows": [
+    {
+     "table": "entries",
+     "id": "my3o7xgu1xxi8p",
+     "before": {
+      "id": "my3o7xgu1xxi8p",
+      "dayId": "2026-12-23",
+      "kind": "task",
+      "taskId": "insulation",
+      "title": "Compare three quotes for insulation",
+      "minutes": 90,
+      "position": 3,
+      "status": "pending",
+      "afterId": null,
+      "preparation": false,
+      "carried": false
+     }
+    },
+    {
+     "table": "tasks",
+     "id": "insulation",
+     "before": {
+      "projectId": "studio",
+      "notes": "",
+      "status": "todo",
+      "quadrant": "do",
+      "priority": "high",
+      "estimate": 90,
+      "actual": null,
+      "scheduledDate": "2026-12-23",
+      "dueDate": "2026-12-25",
+      "followUpOn": null,
+      "replied": false,
+      "todos": [
+       {
+        "text": "Wool",
+        "done": true
+       },
+       {
+        "text": "Cork",
+        "done": false
+       },
+       {
+        "text": "Foam board",
+        "done": false
+       }
+      ],
+      "completed": null,
+      "cancelReason": "",
+      "id": "insulation",
+      "code": "GAR-001",
+      "title": "Compare three quotes for insulation",
+      "position": 2,
+      "created": 1797656400000
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3o7xgutsr6cs",
+     "before": {
+      "id": "my3o7xgutsr6cs",
+      "dayId": "2026-12-23",
+      "kind": "break",
+      "taskId": null,
+      "title": "Break",
+      "minutes": 5,
+      "position": 4,
+      "status": "pending",
+      "afterId": "my3o7xgu1xxi8p",
+      "preparation": false,
+      "carried": false
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3o7xgu1xxi8p",
+     "before": {
+      "id": "my3o7xgu1xxi8p",
+      "dayId": "2026-12-23",
+      "kind": "task",
+      "taskId": "insulation",
+      "title": "Compare three quotes for insulation",
+      "minutes": 90,
+      "position": -2,
+      "status": "pending",
+      "afterId": null,
+      "preparation": false,
+      "carried": false
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3o7xgu38skst",
+     "before": {
+      "id": "my3o7xgu38skst",
+      "dayId": "2026-12-23",
+      "kind": "activity",
+      "taskId": null,
+      "title": "Reprioritise",
+      "minutes": 5,
+      "position": 0,
+      "status": "pending",
+      "afterId": null,
+      "preparation": true,
+      "carried": false
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3o7xgupa9u86",
+     "before": {
+      "id": "my3o7xgupa9u86",
+      "dayId": "2026-12-23",
+      "kind": "activity",
+      "taskId": null,
+      "title": "Clear email",
+      "minutes": 30,
+      "position": 1,
+      "status": "pending",
+      "afterId": null,
+      "preparation": false,
+      "carried": false
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3o7xgu4rcyl0",
+     "before": {
+      "id": "my3o7xgu4rcyl0",
+      "dayId": "2026-12-23",
+      "kind": "task",
+      "taskId": "welcome",
+      "title": "Open Focus and press play",
+      "minutes": 5,
+      "position": 2,
+      "status": "pending",
+      "afterId": null,
+      "preparation": false,
+      "carried": false
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3o7xgzabizyi",
+     "before": null
+    }
+   ]
+  },
+  {
+   "id": "my3o7xgz5obnhy",
+   "label": "Pause",
+   "at": 1798017360000,
+   "rows": [
+    {
+     "table": "entries",
+     "id": "my3o7xgzabizyi",
+     "before": {
+      "id": "my3o7xgzabizyi",
+      "dayId": "2026-12-23",
+      "kind": "break",
+      "taskId": null,
+      "title": "Break",
+      "minutes": 5,
+      "position": 3,
+      "status": "pending",
+      "afterId": "my3o7xgupa9u86",
+      "preparation": false,
+      "carried": false
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3o7xgu4rcyl0",
+     "before": {
+      "id": "my3o7xgu4rcyl0",
+      "dayId": "2026-12-23",
+      "kind": "task",
+      "taskId": "welcome",
+      "title": "Open Focus and press play",
+      "minutes": 5,
+      "position": 4,
+      "status": "pending",
+      "afterId": null,
+      "preparation": false,
+      "carried": false
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3o7xgu889krs",
+     "before": {
+      "id": "my3o7xgu889krs",
+      "dayId": "2026-12-23",
+      "kind": "task",
+      "taskId": "labels",
+      "title": "Write labels for the tomato seedlings",
+      "minutes": 45,
+      "position": 5,
+      "status": "pending",
+      "afterId": null,
+      "preparation": false,
+      "carried": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "my3o7xgzqgpcmb",
+   "label": "Reply received",
+   "at": 1798017420000,
+   "rows": [
+    {
+     "table": "tasks",
+     "id": "electrician",
+     "before": {
+      "projectId": "studio",
+      "notes": "Asked about a second socket by the window.",
+      "status": "todo",
+      "quadrant": "delegate",
+      "priority": null,
+      "estimate": null,
+      "actual": null,
+      "scheduledDate": null,
+      "dueDate": null,
+      "followUpOn": "2026-12-23",
+      "replied": false,
+      "todos": [],
+      "completed": null,
+      "cancelReason": "",
+      "id": "electrician",
+      "code": "GAR-002",
+      "title": "Hear back from the electrician",
+      "position": 5,
+      "created": 1797656400000
+     }
+    }
+   ]
+  },
+  {
+   "id": "my3o7xh0txyk4t",
+   "label": "Wait for reply",
+   "at": 1798017480000,
+   "rows": [
+    {
+     "table": "tasks",
+     "id": "heater",
+     "before": {
+      "projectId": "studio",
+      "notes": "",
+      "status": "todo",
+      "quadrant": "schedule",
+      "priority": "medium",
+      "estimate": 30,
+      "actual": null,
+      "scheduledDate": null,
+      "dueDate": null,
+      "followUpOn": null,
+      "replied": false,
+      "todos": [],
+      "completed": null,
+      "cancelReason": "",
+      "id": "heater",
+      "code": "GAR-003",
+      "title": "Choose a heater",
+      "position": 6,
+      "created": 1797656400000
+     }
+    }
+   ]
+  },
+  {
+   "id": "my3o7xh0ackutm",
+   "label": "Cancel task",
+   "at": 1798017540000,
+   "rows": [
+    {
+     "table": "tasks",
+     "id": "chairs",
+     "before": {
+      "projectId": "studio",
+      "notes": "",
+      "status": "todo",
+      "quadrant": null,
+      "priority": null,
+      "estimate": null,
+      "actual": null,
+      "scheduledDate": null,
+      "dueDate": null,
+      "followUpOn": null,
+      "replied": false,
+      "todos": [],
+      "completed": null,
+      "cancelReason": "",
+      "id": "chairs",
+      "code": "GAR-004",
+      "title": "Look for a second-hand chair",
+      "position": 8,
+      "created": 1797656400000
+     }
+    }
+   ]
+  },
+  {
+   "id": "my3o7xh01d17mg",
+   "label": "Add to today",
+   "at": 1798017600000,
+   "rows": [
+    {
+     "table": "tasks",
+     "id": "stall",
+     "before": {
+      "projectId": "market",
+      "notes": "",
+      "status": "todo",
+      "quadrant": "do",
+      "priority": "high",
+      "estimate": 10,
+      "actual": null,
+      "scheduledDate": "2026-12-22",
+      "dueDate": "2026-12-24",
+      "followUpOn": null,
+      "replied": false,
+      "todos": [],
+      "completed": null,
+      "cancelReason": "",
+      "id": "stall",
+      "code": "SPR-002",
+      "title": "Pay for the stall",
+      "position": 4,
+      "created": 1797656400000
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3o7xh05dvlxq",
+     "before": null
+    },
+    {
+     "table": "entries",
+     "id": "my3o7xh0l1644u",
+     "before": null
+    },
+    {
+     "table": "entries",
+     "id": "my3o7xh0l1644u",
+     "before": {
+      "id": "my3o7xh0l1644u",
+      "dayId": "2026-12-23",
+      "kind": "task",
+      "taskId": "stall",
+      "title": "Pay for the stall",
+      "minutes": 10,
+      "position": 6,
+      "status": "pending",
+      "afterId": null,
+      "preparation": false,
+      "carried": false
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3o7xh05dvlxq",
+     "before": {
+      "id": "my3o7xh05dvlxq",
+      "dayId": "2026-12-23",
+      "kind": "break",
+      "taskId": null,
+      "title": "Break",
+      "minutes": 5,
+      "position": 5,
+      "status": "pending",
+      "afterId": "my3o7xgu889krs",
+      "preparation": false,
+      "carried": false
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3o7xh0l1644u",
+     "before": {
+      "id": "my3o7xh0l1644u",
+      "dayId": "2026-12-23",
+      "kind": "task",
+      "taskId": "stall",
+      "title": "Pay for the stall",
+      "minutes": 10,
+      "position": 0.5,
+      "status": "pending",
+      "afterId": null,
+      "preparation": false,
+      "carried": false
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3o7xgu38skst",
+     "before": {
+      "id": "my3o7xgu38skst",
+      "dayId": "2026-12-23",
+      "kind": "activity",
+      "taskId": null,
+      "title": "Reprioritise",
+      "minutes": 5,
+      "position": 1,
+      "status": "pending",
+      "afterId": null,
+      "preparation": true,
+      "carried": false
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3o7xgupa9u86",
+     "before": {
+      "id": "my3o7xgupa9u86",
+      "dayId": "2026-12-23",
+      "kind": "activity",
+      "taskId": null,
+      "title": "Clear email",
+      "minutes": 30,
+      "position": 2,
+      "status": "pending",
+      "afterId": null,
+      "preparation": false,
+      "carried": false
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3o7xgu4rcyl0",
+     "before": {
+      "id": "my3o7xgu4rcyl0",
+      "dayId": "2026-12-23",
+      "kind": "task",
+      "taskId": "welcome",
+      "title": "Open Focus and press play",
+      "minutes": 5,
+      "position": 3,
+      "status": "pending",
+      "afterId": null,
+      "preparation": false,
+      "carried": false
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3o7xgu889krs",
+     "before": {
+      "id": "my3o7xgu889krs",
+      "dayId": "2026-12-23",
+      "kind": "task",
+      "taskId": "labels",
+      "title": "Write labels for the tomato seedlings",
+      "minutes": 45,
+      "position": 4,
+      "status": "pending",
+      "afterId": null,
+      "preparation": false,
+      "carried": false
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3o7xh0dcg82p",
+     "before": null
+    }
+   ]
+  },
+  {
+   "id": "my3o7xh0i3puyk",
+   "label": "Move to another day",
+   "at": 1798017660000,
+   "rows": [
+    {
+     "table": "tasks",
+     "id": "labels",
+     "before": {
+      "projectId": "market",
+      "notes": "",
+      "status": "todo",
+      "quadrant": "do",
+      "priority": null,
+      "estimate": 45,
+      "actual": null,
+      "scheduledDate": "2026-12-23",
+      "dueDate": null,
+      "followUpOn": null,
+      "replied": false,
+      "todos": [],
+      "completed": null,
+      "cancelReason": "",
+      "id": "labels",
+      "code": "SPR-001",
+      "title": "Write labels for the tomato seedlings",
+      "position": 3,
+      "created": 1797656400000
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3o7xgu889krs",
+     "before": {
+      "id": "my3o7xgu889krs",
+      "dayId": "2026-12-23",
+      "kind": "task",
+      "taskId": "labels",
+      "title": "Write labels for the tomato seedlings",
+      "minutes": 45,
+      "position": 6,
+      "status": "pending",
+      "afterId": null,
+      "preparation": false,
+      "carried": false
+     }
+    },
+    {
+     "table": "days",
+     "id": "2026-12-24",
+     "before": null
+    },
+    {
+     "table": "entries",
+     "id": "my3o7xh0uq2z02",
+     "before": null
+    }
+   ]
+  },
+  {
+   "id": "my3o7xh1mjjjnn",
+   "label": "Edit task",
+   "at": 1798017720000,
+   "rows": [
+    {
+     "table": "tasks",
+     "id": "dentist",
+     "before": {
+      "projectId": null,
+      "notes": "",
+      "status": "todo",
+      "quadrant": null,
+      "priority": "low",
+      "estimate": 10,
+      "actual": null,
+      "scheduledDate": null,
+      "dueDate": null,
+      "followUpOn": null,
+      "replied": false,
+      "todos": [],
+      "completed": null,
+      "cancelReason": "",
+      "id": "dentist",
+      "code": "TSK-002",
+      "title": "Book the dentist",
+      "position": 7,
+      "created": 1797656400000
+     }
+    }
+   ]
+  },
+  {
+   "id": "my3o7xh17iamzq",
+   "label": "Save routine",
+   "at": 1798017780000,
+   "rows": [
+    {
+     "table": "routines",
+     "id": "my3o7xh1av6hig",
+     "before": null
+    }
+   ]
+  },
+  {
+   "id": "my3o7xh28most5",
+   "label": "Set time available",
+   "at": 1798017840000,
+   "rows": [
+    {
+     "table": "days",
+     "id": "2026-12-23",
+     "before": {
+      "id": "2026-12-23",
+      "opened": true,
+      "budget": 480,
+      "noBreakAfter": [],
+      "reviewed": false,
+      "returned": []
+     }
+    }
+   ]
+  },
+  {
+   "id": "my3o7xh2p0vbst",
+   "label": "Start item",
+   "at": 1798017900000,
+   "rows": [
+    {
+     "table": "entries",
+     "id": "my3o7xh0l1644u",
+     "before": {
+      "id": "my3o7xh0l1644u",
+      "dayId": "2026-12-23",
+      "kind": "task",
+      "taskId": "stall",
+      "title": "Pay for the stall",
+      "minutes": 10,
+      "position": 1,
+      "status": "pending",
+      "afterId": null,
+      "preparation": false,
+      "carried": false
+     }
+    },
+    {
+     "table": "tasks",
+     "id": "stall",
+     "before": {
+      "id": "stall",
+      "code": "SPR-002",
+      "projectId": "market",
+      "title": "Pay for the stall",
+      "notes": "",
+      "status": "todo",
+      "quadrant": "do",
+      "priority": "high",
+      "position": 4,
+      "estimate": 10,
+      "actual": null,
+      "scheduledDate": "2026-12-23",
+      "dueDate": "2026-12-24",
+      "followUpOn": null,
+      "replied": false,
+      "todos": [],
+      "created": 1797656400000,
+      "completed": null,
+      "cancelReason": ""
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3o7xh0l1644u",
+     "before": {
+      "id": "my3o7xh0l1644u",
+      "dayId": "2026-12-23",
+      "kind": "task",
+      "taskId": "stall",
+      "title": "Pay for the stall",
+      "minutes": 10,
+      "position": -2,
+      "status": "pending",
+      "afterId": null,
+      "preparation": false,
+      "carried": false
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3o7xgu1xxi8p",
+     "before": {
+      "id": "my3o7xgu1xxi8p",
+      "dayId": "2026-12-23",
+      "kind": "task",
+      "taskId": "insulation",
+      "title": "Compare three quotes for insulation",
+      "minutes": 90,
+      "position": 0,
+      "status": "pending",
+      "afterId": null,
+      "preparation": false,
+      "carried": false
+     }
+    }
+   ]
+  }
+ ]
+}

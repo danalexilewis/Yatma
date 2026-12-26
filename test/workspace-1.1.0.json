@@ -1,0 +1,1162 @@
+{
+ "projects": [
+  {
+   "id": "my3y7nwqft7gin",
+   "title": "Allotment",
+   "prefix": "ALL",
+   "color": "#0B6D3C",
+   "targetDate": "2027-03-01",
+   "description": "Ready for spring",
+   "archived": false,
+   "picture": "https://example.com/shed.jpg",
+   "bookmarks": [
+    {
+     "title": "Seed list",
+     "url": "https://example.com/seeds"
+    }
+   ]
+  },
+  {
+   "id": "my3y7nwrafqcg2",
+   "title": "Market stall",
+   "prefix": "MAR",
+   "color": "#A0522D",
+   "targetDate": "2027-01-15",
+   "description": "Saturdays",
+   "archived": false,
+   "picture": null,
+   "bookmarks": [
+    {
+     "title": "example.com",
+     "url": "https://example.com/pitch"
+    }
+   ]
+  }
+ ],
+ "tasks": [
+  {
+   "id": "my3y7nwsfjb0o2",
+   "code": "ALL-001",
+   "projectId": "my3y7nwqft7gin",
+   "title": "Order seeds",
+   "notes": "",
+   "status": "done",
+   "quadrant": null,
+   "priority": null,
+   "position": -1,
+   "estimate": 20,
+   "actual": 20,
+   "scheduledDate": "2026-12-23",
+   "dueDate": null,
+   "followUpOn": null,
+   "replied": false,
+   "todos": [],
+   "created": 1798005606000,
+   "completed": 1798006701000,
+   "cancelReason": "",
+   "picture": null,
+   "updated": 1798006701000,
+   "deleted": null
+  },
+  {
+   "id": "my3y7nwt3v78us",
+   "code": "ALL-002",
+   "projectId": "my3y7nwqft7gin",
+   "title": "Paint the shed",
+   "notes": "Green, two coats. https://example.com/paint",
+   "status": "in_progress",
+   "quadrant": null,
+   "priority": "high",
+   "position": -2,
+   "estimate": 45,
+   "actual": null,
+   "scheduledDate": "2026-12-23",
+   "dueDate": "2026-12-30",
+   "followUpOn": null,
+   "replied": false,
+   "todos": [
+    {
+     "text": "Sand the door",
+     "done": true
+    },
+    {
+     "text": "Buy a brush",
+     "done": false
+    }
+   ],
+   "created": 1798005607000,
+   "completed": null,
+   "cancelReason": "",
+   "picture": "https://example.com/door.jpg",
+   "updated": 1798006703000,
+   "deleted": null
+  },
+  {
+   "id": "my3y7nwukg26z0",
+   "code": "MAR-001",
+   "projectId": "my3y7nwrafqcg2",
+   "title": "Book the pitch",
+   "notes": "",
+   "status": "in_progress",
+   "quadrant": null,
+   "priority": null,
+   "position": -3,
+   "estimate": 30,
+   "actual": null,
+   "scheduledDate": "2026-12-23",
+   "dueDate": null,
+   "followUpOn": null,
+   "replied": false,
+   "todos": [],
+   "created": 1798005608000,
+   "completed": null,
+   "cancelReason": "",
+   "picture": null,
+   "updated": 1798008213000,
+   "deleted": null
+  },
+  {
+   "id": "my3y7nwui2crhm",
+   "code": "MAR-002",
+   "projectId": "my3y7nwrafqcg2",
+   "title": "Hire a van",
+   "notes": "",
+   "status": "todo",
+   "quadrant": null,
+   "priority": "medium",
+   "position": 4,
+   "estimate": 30,
+   "actual": null,
+   "scheduledDate": "2026-12-24",
+   "dueDate": null,
+   "followUpOn": null,
+   "replied": false,
+   "todos": [],
+   "created": 1798005609000,
+   "completed": null,
+   "cancelReason": "",
+   "picture": null,
+   "updated": 1798005614000,
+   "deleted": null
+  },
+  {
+   "id": "my3y7nwuot6b84",
+   "code": "TSK-001",
+   "projectId": null,
+   "title": "Old idea",
+   "notes": "",
+   "status": "todo",
+   "quadrant": null,
+   "priority": null,
+   "position": 5,
+   "estimate": 30,
+   "actual": null,
+   "scheduledDate": null,
+   "dueDate": null,
+   "followUpOn": null,
+   "replied": false,
+   "todos": [],
+   "created": 1798005610000,
+   "completed": null,
+   "cancelReason": "",
+   "picture": null,
+   "updated": 1798008208000,
+   "deleted": 1798008208000
+  },
+  {
+   "id": "my3y7nwuuexn35",
+   "code": "MAR-003",
+   "projectId": "my3y7nwrafqcg2",
+   "title": "Hear from the council",
+   "notes": "",
+   "status": "todo",
+   "quadrant": null,
+   "priority": null,
+   "position": 6,
+   "estimate": 30,
+   "actual": null,
+   "scheduledDate": null,
+   "dueDate": null,
+   "followUpOn": "2026-12-24",
+   "replied": false,
+   "todos": [],
+   "created": 1798005611000,
+   "completed": null,
+   "cancelReason": "",
+   "picture": null,
+   "updated": 1798005618000,
+   "deleted": null
+  },
+  {
+   "id": "my3y7nwu5dkeqh",
+   "code": "MAR-004",
+   "projectId": "my3y7nwrafqcg2",
+   "title": "Letter the signs",
+   "notes": "",
+   "status": "todo",
+   "quadrant": "schedule",
+   "priority": "medium",
+   "position": 0,
+   "estimate": 60,
+   "actual": null,
+   "scheduledDate": null,
+   "dueDate": null,
+   "followUpOn": null,
+   "replied": false,
+   "todos": [],
+   "created": 1798005612000,
+   "completed": null,
+   "cancelReason": "",
+   "picture": null,
+   "updated": 1798005615000,
+   "deleted": null
+  }
+ ],
+ "days": [
+  {
+   "id": "2026-12-23",
+   "opened": true,
+   "budget": 480,
+   "noBreakAfter": [],
+   "reviewed": false,
+   "returned": [],
+   "suggested": []
+  }
+ ],
+ "entries": [
+  {
+   "id": "my3y7nwt7s95kg",
+   "dayId": "2026-12-23",
+   "kind": "task",
+   "taskId": "my3y7nwsfjb0o2",
+   "title": "Order seeds",
+   "minutes": 20,
+   "position": 0,
+   "status": "done",
+   "afterId": null,
+   "preparation": false,
+   "carried": false
+  },
+  {
+   "id": "my3y7nwu139hie",
+   "dayId": "2026-12-23",
+   "kind": "task",
+   "taskId": "my3y7nwt3v78us",
+   "title": "Paint the shed",
+   "minutes": 45,
+   "position": 1,
+   "status": "pending",
+   "afterId": null,
+   "preparation": false,
+   "carried": false
+  },
+  {
+   "id": "my3y7nwu8x92kw",
+   "dayId": "2026-12-23",
+   "kind": "task",
+   "taskId": "my3y7nwukg26z0",
+   "title": "Book the pitch",
+   "minutes": 30,
+   "position": 0,
+   "status": "pending",
+   "afterId": null,
+   "preparation": false,
+   "carried": false
+  },
+  {
+   "id": "my3y7nwu3bdxgg",
+   "dayId": "2026-12-23",
+   "kind": "task",
+   "taskId": "my3y7nwuuexn35",
+   "title": "Hear from the council",
+   "minutes": 30,
+   "position": 4,
+   "status": "removed",
+   "afterId": null,
+   "preparation": false,
+   "carried": false
+  },
+  {
+   "id": "my3y7nww6a9yo8",
+   "dayId": "2026-12-23",
+   "kind": "activity",
+   "taskId": null,
+   "title": "Water the pots",
+   "minutes": 10,
+   "position": 2,
+   "status": "pending",
+   "afterId": null,
+   "preparation": true,
+   "carried": false
+  },
+  {
+   "id": "my3y7nwwo44ow9",
+   "dayId": "2026-12-23",
+   "kind": "break",
+   "taskId": null,
+   "title": "Tea",
+   "minutes": 5,
+   "position": 3,
+   "status": "pending",
+   "afterId": null,
+   "preparation": false,
+   "carried": false
+  }
+ ],
+ "intervals": [
+  {
+   "id": "my3y7nwx1m786l",
+   "entryId": "my3y7nwt7s95kg",
+   "started": 1798005619000,
+   "ended": 1798006701000,
+   "corrected": null
+  },
+  {
+   "id": "my3y7nwysjrf37",
+   "entryId": "my3y7nwu139hie",
+   "started": 1798006703000,
+   "ended": 1798008205000,
+   "corrected": 900000
+  },
+  {
+   "id": "my3y7nx186a423",
+   "entryId": "my3y7nwu8x92kw",
+   "started": 1798008213000,
+   "ended": null,
+   "corrected": null
+  }
+ ],
+ "routines": [
+  {
+   "id": "my3y7nwwm2zytg",
+   "title": "Morning",
+   "items": [
+    {
+     "kind": "activity",
+     "title": "Water the pots",
+     "minutes": 10,
+     "preparation": true
+    },
+    {
+     "kind": "break",
+     "title": "Tea",
+     "minutes": 5,
+     "preparation": false
+    }
+   ]
+  }
+ ],
+ "preferences": [
+  {
+   "id": "default",
+   "automaticBreaks": true,
+   "workMinutes": 90,
+   "breakMinutes": 5,
+   "defaultMinutes": 30,
+   "openingRoutineId": "my3y7nwwm2zytg",
+   "scene": "rain"
+  }
+ ],
+ "changes": [
+  {
+   "id": "my3y7nwuzc2cnc",
+   "label": "Add task",
+   "about": "Book the pitch",
+   "at": 1798005608000,
+   "rows": [
+    {
+     "table": "tasks",
+     "id": "my3y7nwukg26z0",
+     "before": null,
+     "after": {
+      "id": "my3y7nwukg26z0",
+      "code": "MAR-001",
+      "projectId": "my3y7nwrafqcg2",
+      "title": "Book the pitch",
+      "notes": "",
+      "status": "todo",
+      "quadrant": null,
+      "priority": null,
+      "position": 3,
+      "estimate": 30,
+      "actual": null,
+      "scheduledDate": "2026-12-23",
+      "dueDate": null,
+      "followUpOn": null,
+      "replied": false,
+      "todos": [],
+      "created": 1798005608000,
+      "completed": null,
+      "cancelReason": "",
+      "picture": null,
+      "updated": 1798005608000,
+      "deleted": null
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3y7nwu8x92kw",
+     "before": null,
+     "after": {
+      "id": "my3y7nwu8x92kw",
+      "dayId": "2026-12-23",
+      "kind": "task",
+      "taskId": "my3y7nwukg26z0",
+      "title": "Book the pitch",
+      "minutes": 30,
+      "position": 2,
+      "status": "pending",
+      "afterId": null,
+      "preparation": false,
+      "carried": false
+     }
+    }
+   ],
+   "undone": null
+  },
+  {
+   "id": "my3y7nwugn5cel",
+   "label": "Add task",
+   "about": "Hire a van",
+   "at": 1798005609000,
+   "rows": [
+    {
+     "table": "tasks",
+     "id": "my3y7nwui2crhm",
+     "before": null,
+     "after": {
+      "id": "my3y7nwui2crhm",
+      "code": "MAR-002",
+      "projectId": "my3y7nwrafqcg2",
+      "title": "Hire a van",
+      "notes": "",
+      "status": "todo",
+      "quadrant": null,
+      "priority": null,
+      "position": 4,
+      "estimate": 30,
+      "actual": null,
+      "scheduledDate": "2026-12-24",
+      "dueDate": null,
+      "followUpOn": null,
+      "replied": false,
+      "todos": [],
+      "created": 1798005609000,
+      "completed": null,
+      "cancelReason": "",
+      "picture": null,
+      "updated": 1798005609000,
+      "deleted": null
+     }
+    }
+   ],
+   "undone": null
+  },
+  {
+   "id": "my3y7nwuip3s51",
+   "label": "Add task",
+   "about": "Old idea",
+   "at": 1798005610000,
+   "rows": [
+    {
+     "table": "tasks",
+     "id": "my3y7nwuot6b84",
+     "before": null,
+     "after": {
+      "id": "my3y7nwuot6b84",
+      "code": "TSK-001",
+      "projectId": null,
+      "title": "Old idea",
+      "notes": "",
+      "status": "todo",
+      "quadrant": null,
+      "priority": null,
+      "position": 5,
+      "estimate": 30,
+      "actual": null,
+      "scheduledDate": null,
+      "dueDate": null,
+      "followUpOn": null,
+      "replied": false,
+      "todos": [],
+      "created": 1798005610000,
+      "completed": null,
+      "cancelReason": "",
+      "picture": null,
+      "updated": 1798005610000,
+      "deleted": null
+     }
+    }
+   ],
+   "undone": null
+  },
+  {
+   "id": "my3y7nwu5bg5a1",
+   "label": "Add task",
+   "about": "Hear from the council",
+   "at": 1798005611000,
+   "rows": [
+    {
+     "table": "tasks",
+     "id": "my3y7nwuuexn35",
+     "before": null,
+     "after": {
+      "id": "my3y7nwuuexn35",
+      "code": "MAR-003",
+      "projectId": "my3y7nwrafqcg2",
+      "title": "Hear from the council",
+      "notes": "",
+      "status": "todo",
+      "quadrant": null,
+      "priority": null,
+      "position": 6,
+      "estimate": 30,
+      "actual": null,
+      "scheduledDate": "2026-12-23",
+      "dueDate": null,
+      "followUpOn": null,
+      "replied": false,
+      "todos": [],
+      "created": 1798005611000,
+      "completed": null,
+      "cancelReason": "",
+      "picture": null,
+      "updated": 1798005611000,
+      "deleted": null
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3y7nwu3bdxgg",
+     "before": null,
+     "after": {
+      "id": "my3y7nwu3bdxgg",
+      "dayId": "2026-12-23",
+      "kind": "task",
+      "taskId": "my3y7nwuuexn35",
+      "title": "Hear from the council",
+      "minutes": 30,
+      "position": 3,
+      "status": "pending",
+      "afterId": null,
+      "preparation": false,
+      "carried": false
+     }
+    }
+   ],
+   "undone": null
+  },
+  {
+   "id": "my3y7nwuib9vkp",
+   "label": "Add task",
+   "about": "Letter the signs",
+   "at": 1798005612000,
+   "rows": [
+    {
+     "table": "tasks",
+     "id": "my3y7nwu5dkeqh",
+     "before": null,
+     "after": {
+      "id": "my3y7nwu5dkeqh",
+      "code": "MAR-004",
+      "projectId": "my3y7nwrafqcg2",
+      "title": "Letter the signs",
+      "notes": "",
+      "status": "todo",
+      "quadrant": null,
+      "priority": null,
+      "position": 7,
+      "estimate": 60,
+      "actual": null,
+      "scheduledDate": null,
+      "dueDate": null,
+      "followUpOn": null,
+      "replied": false,
+      "todos": [],
+      "created": 1798005612000,
+      "completed": null,
+      "cancelReason": "",
+      "picture": null,
+      "updated": 1798005612000,
+      "deleted": null
+     }
+    }
+   ],
+   "undone": null
+  },
+  {
+   "id": "my3y7nwvujl7ll",
+   "label": "Edit task",
+   "about": "Paint the shed",
+   "at": 1798005613000,
+   "rows": [
+    {
+     "table": "tasks",
+     "id": "my3y7nwt3v78us",
+     "before": {
+      "notes": "",
+      "priority": null,
+      "dueDate": null,
+      "todos": [],
+      "picture": null,
+      "updated": 1798005607000
+     },
+     "after": {
+      "notes": "Green, two coats. https://example.com/paint",
+      "priority": "high",
+      "dueDate": "2026-12-30",
+      "todos": [
+       {
+        "text": "Sand the door",
+        "done": true
+       },
+       {
+        "text": "Buy a brush",
+        "done": false
+       }
+      ],
+      "picture": "https://example.com/door.jpg",
+      "updated": 1798005613000
+     }
+    }
+   ],
+   "undone": null
+  },
+  {
+   "id": "my3y7nwviv5kr2",
+   "label": "Change several tasks",
+   "about": "2 items",
+   "at": 1798005614000,
+   "rows": [
+    {
+     "table": "tasks",
+     "id": "my3y7nwui2crhm",
+     "before": {
+      "priority": null,
+      "updated": 1798005609000
+     },
+     "after": {
+      "priority": "medium",
+      "updated": 1798005614000
+     }
+    },
+    {
+     "table": "tasks",
+     "id": "my3y7nwu5dkeqh",
+     "before": {
+      "priority": null,
+      "updated": 1798005612000
+     },
+     "after": {
+      "priority": "medium",
+      "updated": 1798005614000
+     }
+    }
+   ],
+   "undone": null
+  },
+  {
+   "id": "my3y7nwvcnb3z2",
+   "label": "Sort task",
+   "about": "Letter the signs",
+   "at": 1798005615000,
+   "rows": [
+    {
+     "table": "tasks",
+     "id": "my3y7nwu5dkeqh",
+     "before": {
+      "quadrant": null,
+      "position": 7,
+      "updated": 1798005614000
+     },
+     "after": {
+      "quadrant": "schedule",
+      "position": 0,
+      "updated": 1798005615000
+     }
+    }
+   ],
+   "undone": null
+  },
+  {
+   "id": "my3y7nww4w4aba",
+   "label": "Save routine",
+   "about": "Morning",
+   "at": 1798005616000,
+   "rows": [
+    {
+     "table": "routines",
+     "id": "my3y7nwwm2zytg",
+     "before": null,
+     "after": {
+      "id": "my3y7nwwm2zytg",
+      "title": "Morning",
+      "items": [
+       {
+        "kind": "activity",
+        "title": "Water the pots",
+        "minutes": 10,
+        "preparation": true
+       },
+       {
+        "kind": "break",
+        "title": "Tea",
+        "minutes": 5,
+        "preparation": false
+       }
+      ]
+     }
+    }
+   ],
+   "undone": null
+  },
+  {
+   "id": "my3y7nwww8wcwc",
+   "label": "Add routine to today",
+   "about": "2 items",
+   "at": 1798005617000,
+   "rows": [
+    {
+     "table": "entries",
+     "id": "my3y7nww6a9yo8",
+     "before": null,
+     "after": {
+      "id": "my3y7nww6a9yo8",
+      "dayId": "2026-12-23",
+      "kind": "activity",
+      "taskId": null,
+      "title": "Water the pots",
+      "minutes": 10,
+      "position": 0,
+      "status": "pending",
+      "afterId": null,
+      "preparation": true,
+      "carried": false
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3y7nwwo44ow9",
+     "before": null,
+     "after": {
+      "id": "my3y7nwwo44ow9",
+      "dayId": "2026-12-23",
+      "kind": "break",
+      "taskId": null,
+      "title": "Tea",
+      "minutes": 5,
+      "position": 5,
+      "status": "pending",
+      "afterId": null,
+      "preparation": false,
+      "carried": false
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3y7nwt7s95kg",
+     "before": {
+      "position": 0
+     },
+     "after": {
+      "position": 1
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3y7nwu139hie",
+     "before": {
+      "position": 1
+     },
+     "after": {
+      "position": 2
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3y7nwu8x92kw",
+     "before": {
+      "position": 2
+     },
+     "after": {
+      "position": 3
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3y7nwu3bdxgg",
+     "before": {
+      "position": 3
+     },
+     "after": {
+      "position": 4
+     }
+    }
+   ],
+   "undone": null
+  },
+  {
+   "id": "my3y7nwwhoc06y",
+   "label": "Wait for reply",
+   "about": "Hear from the council",
+   "at": 1798005618000,
+   "rows": [
+    {
+     "table": "tasks",
+     "id": "my3y7nwuuexn35",
+     "before": {
+      "scheduledDate": "2026-12-23",
+      "followUpOn": null,
+      "updated": 1798005611000
+     },
+     "after": {
+      "scheduledDate": null,
+      "followUpOn": "2026-12-24",
+      "updated": 1798005618000
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3y7nwu3bdxgg",
+     "before": {
+      "status": "pending"
+     },
+     "after": {
+      "status": "removed"
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3y7nwwo44ow9",
+     "before": {
+      "position": 5
+     },
+     "after": {
+      "position": 4
+     }
+    }
+   ],
+   "undone": null
+  },
+  {
+   "id": "my3y7nwy3u1fw3",
+   "label": "Start item",
+   "about": "Order seeds",
+   "at": 1798005619000,
+   "rows": [
+    {
+     "table": "entries",
+     "id": "my3y7nwt7s95kg",
+     "before": {
+      "position": 1
+     },
+     "after": {
+      "position": 0
+     }
+    },
+    {
+     "table": "tasks",
+     "id": "my3y7nwsfjb0o2",
+     "before": {
+      "status": "todo",
+      "position": 1,
+      "updated": 1798005606000
+     },
+     "after": {
+      "status": "in_progress",
+      "position": -1,
+      "updated": 1798005619000
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3y7nww6a9yo8",
+     "before": {
+      "position": 0
+     },
+     "after": {
+      "position": 1
+     }
+    }
+   ],
+   "undone": null
+  },
+  {
+   "id": "my3y7nwyb3lmcy",
+   "label": "Finish item",
+   "about": "Order seeds",
+   "at": 1798006701000,
+   "rows": [
+    {
+     "table": "entries",
+     "id": "my3y7nwt7s95kg",
+     "before": {
+      "status": "pending"
+     },
+     "after": {
+      "status": "done"
+     }
+    },
+    {
+     "table": "tasks",
+     "id": "my3y7nwsfjb0o2",
+     "before": {
+      "status": "in_progress",
+      "actual": null,
+      "completed": null,
+      "updated": 1798005619000
+     },
+     "after": {
+      "status": "done",
+      "actual": 20,
+      "completed": 1798006701000,
+      "updated": 1798006701000
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3y7nww6a9yo8",
+     "before": {
+      "position": 1
+     },
+     "after": {
+      "position": 0
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3y7nwu139hie",
+     "before": {
+      "position": 2
+     },
+     "after": {
+      "position": 1
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3y7nwu8x92kw",
+     "before": {
+      "position": 3
+     },
+     "after": {
+      "position": 2
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3y7nwwo44ow9",
+     "before": {
+      "position": 4
+     },
+     "after": {
+      "position": 3
+     }
+    }
+   ],
+   "undone": null
+  },
+  {
+   "id": "my3y7nwyrigquw",
+   "label": "Start item",
+   "about": "Paint the shed",
+   "at": 1798006703000,
+   "rows": [
+    {
+     "table": "entries",
+     "id": "my3y7nwu139hie",
+     "before": {
+      "position": 1
+     },
+     "after": {
+      "position": 0
+     }
+    },
+    {
+     "table": "tasks",
+     "id": "my3y7nwt3v78us",
+     "before": {
+      "status": "todo",
+      "position": 2,
+      "updated": 1798005613000
+     },
+     "after": {
+      "status": "in_progress",
+      "position": -2,
+      "updated": 1798006703000
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3y7nww6a9yo8",
+     "before": {
+      "position": 0
+     },
+     "after": {
+      "position": 1
+     }
+    }
+   ],
+   "undone": null
+  },
+  {
+   "id": "my3y7nwzov79fo",
+   "label": "Correct time spent",
+   "about": "",
+   "at": 1798008207000,
+   "rows": [
+    {
+     "table": "intervals",
+     "id": "my3y7nwysjrf37",
+     "before": {
+      "corrected": null
+     },
+     "after": {
+      "corrected": 900000
+     }
+    }
+   ],
+   "undone": null
+  },
+  {
+   "id": "my3y7nwzkuhxgt",
+   "label": "Delete",
+   "about": "Old idea",
+   "at": 1798008208000,
+   "rows": [
+    {
+     "table": "tasks",
+     "id": "my3y7nwuot6b84",
+     "before": {
+      "updated": 1798005610000,
+      "deleted": null
+     },
+     "after": {
+      "updated": 1798008208000,
+      "deleted": 1798008208000
+     }
+    }
+   ],
+   "undone": null
+  },
+  {
+   "id": "my3y7nx0vcgspi",
+   "label": "Change preferences",
+   "about": "",
+   "at": 1798008209000,
+   "rows": [
+    {
+     "table": "preferences",
+     "id": "default",
+     "before": {
+      "workMinutes": 120,
+      "openingRoutineId": null,
+      "scene": "quiet"
+     },
+     "after": {
+      "workMinutes": 90,
+      "openingRoutineId": "my3y7nwwm2zytg",
+      "scene": "rain"
+     }
+    }
+   ],
+   "undone": null
+  },
+  {
+   "id": "my3y7nx0ld7cb4",
+   "label": "Change minutes",
+   "about": "Book the pitch",
+   "at": 1798008210000,
+   "rows": [
+    {
+     "table": "entries",
+     "id": "my3y7nwu8x92kw",
+     "before": {
+      "minutes": 30
+     },
+     "after": {
+      "minutes": 40
+     }
+    }
+   ],
+   "undone": {
+    "at": 1798008212000,
+    "reason": "Thirty is enough"
+   }
+  },
+  {
+   "id": "my3y7nx1wcr27k",
+   "label": "Start item",
+   "about": "Book the pitch",
+   "at": 1798008213000,
+   "rows": [
+    {
+     "table": "entries",
+     "id": "my3y7nwu8x92kw",
+     "before": {
+      "position": 2
+     },
+     "after": {
+      "position": 0
+     }
+    },
+    {
+     "table": "tasks",
+     "id": "my3y7nwukg26z0",
+     "before": {
+      "status": "todo",
+      "position": 3,
+      "updated": 1798005608000
+     },
+     "after": {
+      "status": "in_progress",
+      "position": -3,
+      "updated": 1798008213000
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3y7nwu139hie",
+     "before": {
+      "position": 0
+     },
+     "after": {
+      "position": 1
+     }
+    },
+    {
+     "table": "entries",
+     "id": "my3y7nww6a9yo8",
+     "before": {
+      "position": 1
+     },
+     "after": {
+      "position": 2
+     }
+    }
+   ],
+   "undone": null
+  },
+  {
+   "id": "my3y7nx1v9vf6m",
+   "label": "Edit project",
+   "about": "Market stall",
+   "at": 1798008515000,
+   "rows": [
+    {
+     "table": "projects",
+     "id": "my3y7nwrafqcg2",
+     "before": {
+      "targetDate": null,
+      "description": ""
+     },
+     "after": {
+      "targetDate": "2027-01-15",
+      "description": "Saturdays"
+     }
+    }
+   ],
+   "undone": null
+  }
+ ]
+}

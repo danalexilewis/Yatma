@@ -1,32 +1,41 @@
 {
   "name": "yatma",
+  "version": "1.2.0",
+  "main": "expo-router/entry",
   "private": true,
-  "type": "module",
-  "scripts": {
-    "dev": "node scripts/dev.mjs",
-    "dev:web": "node scripts/dev.mjs --web",
-    "test": "vp test run",
-    "check:features": "node scripts/check-feature-index.mjs && node scripts/check-feature-index.test.mjs",
-    "test:web": "playwright test",
-    "check:web": "tsc --noEmit --strictNullChecks --allowImportingTsExtensions --skipLibCheck --module preserve --moduleResolution bundler --target es2023 --types node playwright.config.ts e2e/web/*.ts",
-    "storyboard": "node scripts/storyboard.mjs",
-    "typecheck": "pnpm -r run typecheck",
-    "check:boundaries": "node scripts/check-boundaries.mjs",
-    "check:specs": "gurki lint docs/specs/thread-task-widgets.spec.md docs/specs/daily-stack-player.spec.md docs/specs/conversation-prioritisation.spec.md docs/specs/chat-deliverables.spec.md docs/specs/chat-prioritisation.spec.md",
-    "profile:next-build": "node --experimental-strip-types scripts/profile-next-build.ts",
-    "fmt": "vp fmt"
+  "dependencies": {
+    "@eddy-works/never-rest": "0.7.0",
+    "expo": "~58.1.4",
+    "expo-asset": "~58.0.21",
+    "expo-audio": "~58.0.12",
+    "expo-constants": "~58.0.16",
+    "expo-font": "~58.0.12",
+    "expo-linking": "~58.0.17",
+    "expo-router": "~58.1.1",
+    "expo-splash-screen": "~58.0.15",
+    "expo-sqlite": "~58.0.20",
+    "expo-status-bar": "~58.0.6",
+    "expo-system-ui": "~58.0.7",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0",
+    "react-native-svg": "15.16.0",
+    "react-native-web": "~0.21.4",
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "@effect/vitest": "catalog:",
-    "@playwright/test": "1.66.0",
-    "@types/node": "catalog:",
-    "gurki": "catalog:",
-    "happy-dom": "^21.0.1",
-    "typescript": "catalog:",
-    "vite-plus": "catalog:"
+    "@types/node": "22.19.19",
+    "@types/react": "~19.3.0",
+    "typescript": "~6.0.3"
   },
-  "engines": {
-    "node": "^24"
-  },
-  "packageManager": "pnpm@11.10.0"
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON test/*.test.ts"
+  }
 }

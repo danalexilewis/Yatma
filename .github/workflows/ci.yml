@@ -3,51 +3,26 @@ name: CI
 on:
   pull_request:
   push:
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
-  verify:
+  check:
+    name: Types, tests and bundles
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      EXPO_NO_TELEMETRY: 1
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 11.10.0
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm test
-      - run: pnpm -r typecheck
-      - run: pnpm check:boundaries
-      - run: pnpm check:specs
-      - run: pnpm check:features
-
-  web:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 11.10.0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps --only-shell chromium
-      - run: pnpm test:web
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: local-web-failures
-          path: test-results/**/test-failed-*.png
-          retention-days: 7
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: conversation-screenshots
-          path: test-results/conversation-*/*.png
-          retention-days: 7
+          cache: npm
+      - run: npm ci
+      # Makes the app for all three, and the type files that the next step reads.
+      - run: npx expo export --platform web --platform ios --platform android
+      - run: npm run typecheck
+      - run: npm test
