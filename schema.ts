@@ -70,6 +70,8 @@ export const usualPreferences: Preferences = {
   defaultMinutes: 30,
   openingRoutineId: null,
   scene: 'quiet',
+  volume: 0.5,
+  muted: true,
 }
 
 export function emptyWorkspace(): Workspace {

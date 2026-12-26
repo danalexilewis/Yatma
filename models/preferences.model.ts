@@ -12,5 +12,9 @@ export const preferencesTable = z.strictObject({
   defaultMinutes: z.int().min(1).max(480),
   // Goes into each new day by itself.
   openingRoutineId: id.nullable(),
+  // What is behind Focus, and what it sounds like. Quiet has no sound.
   scene: z.enum(['quiet', 'forest', 'rain', 'ocean']),
+  // From 0, which is silent, to 1. Added in version 1.2.0, and so is `muted`.
+  volume: z.number().min(0).max(1).default(0.5),
+  muted: z.boolean().default(true),
 })

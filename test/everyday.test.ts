@@ -265,3 +265,32 @@ test('every change a 1.0.0 workspace remembers can still be undone', () => {
   }
   assert.equal(service.readLastChange({}), null)
 })
+
+// A workspace that version 1.1.0 saved: twenty changes, one of them undone, with a clock running.
+const saved11 = readFileSync(new URL('./workspace-1.1.0.json', import.meta.url), 'utf8')
+
+test('a workspace saved by 1.1.0 opens with nothing lost, and the sound off', () => {
+  const old = JSON.parse(saved11)
+  const data = readSaved(saved11)
+  const [{ volume, muted, ...preferences }] = data.preferences
+  assert.deepEqual({ ...data, preferences: [preferences] }, old)
+  // Rain was only a view then, so it must not start to make a sound by itself.
+  assert.deepEqual([preferences.scene, volume, muted], ['rain', 0.5, true])
+  assert.deepEqual(readSaved(JSON.stringify(data)), data)
+})
+
+test('what a 1.1.0 workspace remembers can still be undone', () => {
+  const data = readSaved(saved11)
+  const service = connect(data)
+  const when = { now: now + HOUR, today }
+  const waiting = service.listChanges({}).filter((change) => change.undone === null)
+  assert.equal(waiting.length, 19)
+  // The oldest added a task that has been worked on since, so it stays. That was so in 1.1.0 too.
+  const oldest = waiting.pop()!
+  for (const { id } of waiting) {
+    service.undoChanges({ ...when, changeIds: [id] })
+    readSaved(JSON.stringify(data))
+  }
+  assert.throws(() => service.undoChanges({ ...when, changeIds: [oldest.id] }), /Changed since: Book the pitch/)
+  assert.equal(service.readPreferences({}).scene, 'quiet')
+})

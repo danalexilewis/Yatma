@@ -90,8 +90,9 @@ const together: Partial<Record<Table, string[][]>> = {
 // Lists of ids that gain and lose members, so two changes to one list never clash.
 const idLists: Partial<Record<Table, string[]>> = { days: ['noBreakAfter', 'returned'] }
 
-// Yatma sets these itself. They don't show that somebody has worked on a record.
-const automatic = ['position', 'updated']
+// Yatma sets these itself. They don't show that somebody has worked on a record. Choosing what is
+// behind Focus sets `muted`, and turning the sound off later is no reason to keep that view.
+const automatic = ['position', 'updated', 'muted']
 
 // Fields that name another record, which has to be there.
 const pointers: { table: Table; field: string; to: Table }[] = [

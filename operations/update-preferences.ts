@@ -1,5 +1,7 @@
 import { operation } from '../data-access.ts'
 import type { Requests } from '../contracts.ts'
+import type { Preferences } from '../schema.ts'
+import { mutedFor } from '../domains/focus.domain.ts'
 import { settleDay } from '../settle.ts'
 export const updatePreferences = {
   id: 'updatePreferences',
@@ -24,7 +26,9 @@ export const updatePreferences = {
         throw Error('That routine is no longer here.')
       }
       const [before] = db.readPreferences()
-      const preferences = db.updatePreferences(before.id, changes)
+      const fields: Partial<Preferences> = { ...changes }
+      if (changes.scene) fields.muted = mutedFor(changes.scene)
+      const preferences = db.updatePreferences(before.id, fields)
       settleDay(db, today, now)
       return preferences
     },

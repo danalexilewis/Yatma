@@ -1,4 +1,4 @@
-import type { Entry, Interval } from '../schema.ts'
+import type { Entry, Interval, Scene } from '../schema.ts'
 export const focusDomain = {
   id: 'focus',
   name: 'Focus',
@@ -6,7 +6,7 @@ export const focusDomain = {
   x: 850,
   y: 90,
   brief: 'Working on one thing at a time, against its own clock.',
-  owns: ['playEntry', 'pauseEntry', 'finishEntry', 'takeBreak', 'listTime', 'correctTime', 'reportTime'],
+  owns: ['playEntry', 'pauseEntry', 'finishEntry', 'takeBreak', 'listTime', 'correctTime', 'reportTime', 'setSound'],
 } as const
 
 const MINUTE = 60 * 1000
@@ -47,6 +47,11 @@ export function forgottenEnd(entry: Entry, intervals: Interval[], now: number) {
   if (!open) return now
   const earlier = intervals.filter((interval) => interval !== open)
   return Math.min(now, open.started + leftOn(entry, earlier, open.started))
+}
+
+// Choosing a view turns its sound on, so that you hear what you chose. The quiet one has none.
+export function mutedFor(scene: Scene) {
+  return scene === 'quiet'
 }
 
 // The id of the task being timed, if a task is.

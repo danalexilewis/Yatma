@@ -49,6 +49,7 @@ import { removeRoutine } from '../operations/remove-routine.ts'
 import { loadRoutine } from '../operations/load-routine.ts'
 import { readPreferences } from '../operations/read-preferences.ts'
 import { updatePreferences } from '../operations/update-preferences.ts'
+import { setSound } from '../operations/set-sound.ts'
 import { readLastChange } from '../operations/read-last-change.ts'
 import { listChanges } from '../operations/list-changes.ts'
 import { undoChanges } from '../operations/undo-changes.ts'
@@ -105,6 +106,7 @@ export const appService = {
     loadRoutine,
     readPreferences,
     updatePreferences,
+    setSound,
     readLastChange,
     listChanges,
     undoChanges,
@@ -114,7 +116,7 @@ export const appService = {
 export type YatmaService = { [K in ActionName]: (input: Requests[K]) => Results[K] }
 
 // Changes nobody would think to undo.
-const unremembered = ['openDay', 'finishReview', 'undoChanges']
+const unremembered = ['openDay', 'finishReview', 'setSound', 'undoChanges']
 
 // Bind each operation to the workspace, granting it only the model functions it asked for.
 // Every record it changes is noted first. If it refuses halfway, they are all put back. If it

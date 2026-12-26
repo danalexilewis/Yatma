@@ -205,7 +205,20 @@ export const yatmaContract = {
   removeRoutine: route('removeRoutine', z.strictObject({ ...when, routineId: id }), routine),
   loadRoutine: route('loadRoutine', z.strictObject({ ...when, routineId: id }), entry.array()),
   readPreferences: route('readPreferences', z.strictObject({}), preferences),
-  updatePreferences: route('updatePreferences', preferences.omit({ id: true }).partial().extend(when), preferences),
+  updatePreferences: route(
+    'updatePreferences',
+    preferences.omit({ id: true, volume: true, muted: true }).partial().extend(when),
+    preferences,
+  ),
+  setSound: route(
+    'setSound',
+    z.strictObject({
+      ...when,
+      volume: preferences.shape.volume.unwrap().optional(),
+      muted: preferences.shape.muted.unwrap().optional(),
+    }),
+    preferences,
+  ),
 
   readLastChange: route('readLastChange', z.strictObject({}), lastChange),
   listChanges: route('listChanges', z.strictObject({ taskId: id.optional() }), pastChange.array()),
