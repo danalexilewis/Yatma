@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native'
 import { colors, digits, radius, space } from '../../theme.ts'
+import { spacePresses } from './keys.ts'
 
 // The small controls every screen shares, so a button looks and behaves the same everywhere.
 
@@ -11,15 +12,18 @@ type ButtonProps = {
   kind?: 'main' | 'soft' | 'quiet' | 'danger'
   icon?: ReactNode
   disabled?: boolean
+  // For a button that shows and hides something: whether it is showing.
+  expanded?: boolean
 }
 
-export function Button({ label, onPress, kind = 'soft', icon, disabled = false }: ButtonProps) {
+export function Button({ label, onPress, kind = 'soft', icon, disabled = false, expanded }: ButtonProps) {
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityState={{ disabled }}
+      aria-disabled={disabled}
+      aria-expanded={expanded}
       style={({ pressed }) => [styles.button, styles[kind], pressed && styles.pressed, disabled && styles.disabled]}
     >
       {icon}
@@ -40,7 +44,7 @@ export function IconButton({ label, onPress, children, disabled = false, filled 
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled }}
+      aria-disabled={disabled}
       style={({ pressed }) => [styles.icon, filled && styles.filled, pressed && styles.pressed, disabled && styles.disabled]}
     >
       {children}
@@ -132,7 +136,8 @@ export function Chips<T extends string>({ label, options, value, onChange, bare 
               key={option.value}
               onPress={() => onChange(option.value)}
               accessibilityRole="radio"
-              accessibilityState={{ checked: chosen }}
+              aria-checked={chosen}
+              {...spacePresses(() => onChange(option.value))}
               style={[styles.chip, chosen && styles.chosen]}
             >
               <Text style={[styles.chipLabel, chosen && styles.chosenLabel]}>{option.label}</Text>

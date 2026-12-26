@@ -2,8 +2,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import type { Results } from '../contracts.ts'
 import { dayLabel } from '../format.ts'
 import { colors, radius, space } from '../theme.ts'
+import { Cover } from './internal/Cover.tsx'
 import { ArrowIcon } from './internal/Icons.tsx'
-import { ProjectTag } from './internal/ProjectTag.tsx'
 
 type Row = Results['listProjects'][number]
 
@@ -15,7 +15,7 @@ export function ProjectCard({ row, today, onOpen }: { row: Row; today: string; o
   if (total > 0) share = done / total
   return (
     <Pressable onPress={onOpen} accessibilityRole="link" style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
-      <ProjectTag project={project} />
+      <Cover project={project} size={48} />
       <View style={styles.words}>
         <Text style={styles.title}>{project.title}</Text>
         <Text style={styles.meta}>

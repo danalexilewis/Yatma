@@ -22,6 +22,7 @@ export function RootLayout() {
         <Stack.Screen name="review" options={{ title: 'Review the day' }} />
         <Stack.Screen name="matrix" options={{ title: 'Matrix' }} />
         <Stack.Screen name="routines" options={{ title: 'Routines' }} />
+        <Stack.Screen name="changes" options={{ title: 'Recent changes' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
         <Stack.Screen name="tasks/[id]" options={{ title: 'Task' }} />
         <Stack.Screen name="projects/[id]" options={{ title: 'Project' }} />

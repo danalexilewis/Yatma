@@ -100,7 +100,7 @@ function Item({ row, chosen, onPress }: { row: Row; chosen: boolean; onPress: ()
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityState={{ selected: chosen }}
+      aria-selected={chosen}
       style={({ pressed }) => [styles.item, chosen && styles.chosen, pressed && styles.pressed]}
     >
       <Text style={styles.itemTitle}>{row.task.title}</Text>

@@ -21,7 +21,7 @@ type Props = {
   onPause: () => void
   onMove: (to: Way) => void
   onResize: (minutes: number) => void
-  onLater: (minutes?: number) => void
+  onLater: () => void
   onDefer: (day: string) => void
   onRemove: () => void
   // Opens the task behind the item.
@@ -33,12 +33,6 @@ export function StackMenu({ item, today, first, last, problem, ...on }: Props) {
   const [deferring, setDeferring] = useState(false)
   const { entry, running, left } = item
 
-  function later() {
-    // One that has run out needs more time before it can wait at the bottom.
-    if (left === 0) on.onLater(10)
-    else on.onLater()
-  }
-
   return (
     <View style={styles.menu}>
       <View style={styles.row}>
@@ -47,7 +41,7 @@ export function StackMenu({ item, today, first, last, problem, ...on }: Props) {
         <Button label="Up" disabled={first} onPress={() => on.onMove('up')} />
         <Button label="Down" disabled={last} onPress={() => on.onMove('down')} />
         <Button label="To the top" disabled={first} onPress={() => on.onMove('top')} />
-        <Button label={laterLabel(left)} disabled={last && left > 0 && !running} onPress={later} />
+        <Button label={laterLabel(left)} disabled={last && left > 0 && !running} onPress={on.onLater} />
       </View>
       <Stepper label="Time for it" value={entry.minutes} text={duration(entry.minutes)} step={5} min={5} max={480} onChange={on.onResize} />
       <View style={styles.row}>

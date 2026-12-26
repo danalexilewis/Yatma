@@ -8,7 +8,8 @@ import { Button, Chips, Field, Problem } from './parts.tsx'
 type Props = {
   label: string
   today: string
-  value: string | null
+  // Undefined when there is no one answer yet, such as for several tasks.
+  value: string | null | undefined
   onChange: (day: string | null) => void
   // Offers a way to have no day at all, in these words.
   none?: string
@@ -29,7 +30,7 @@ export function DayPicker({ label, today, value, onChange, none, later = false }
   if (none) options.unshift({ value: NONE, label: none })
 
   // A day of its own, chosen earlier, is shown as a choice too.
-  const known = value === null || near.some((item) => item.day === value)
+  const known = value === null || value === undefined || near.some((item) => item.day === value)
   if (!known) options.push({ value, label: dayLabel(value, today) })
   options.push({ value: OTHER, label: 'Another day…' })
 
@@ -54,7 +55,7 @@ export function DayPicker({ label, today, value, onChange, none, later = false }
 
   let chosen = ''
   if (value === null && none) chosen = NONE
-  if (value !== null) chosen = value
+  if (value) chosen = value
   if (typing) chosen = OTHER
 
   return (

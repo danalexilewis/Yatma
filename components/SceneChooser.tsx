@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import type { Scene as SceneName } from '../schema.ts'
 import { colors, radius, scenes, space } from '../theme.ts'
 import { Scene } from './internal/Scene.tsx'
+import { spacePresses } from './internal/keys.ts'
 
 // The four views Focus can have behind it.
 export function SceneChooser({ value, onChange }: { value: SceneName; onChange: (scene: SceneName) => void }) {
@@ -14,7 +15,8 @@ export function SceneChooser({ value, onChange }: { value: SceneName; onChange: 
             key={scene}
             onPress={() => onChange(scene)}
             accessibilityRole="radio"
-            accessibilityState={{ checked: chosen }}
+            aria-checked={chosen}
+            {...spacePresses(() => onChange(scene))}
             style={[styles.choice, chosen && styles.chosen]}
           >
             <View style={styles.view}>

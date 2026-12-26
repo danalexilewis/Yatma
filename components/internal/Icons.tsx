@@ -90,14 +90,19 @@ export function CloseIcon(props: Props) {
   return <Line {...props} d="M6 6 L18 18 M18 6 L6 18" />
 }
 
-export function DotsIcon({ size = 24, color = colors.muted }: Props) {
+// Something you can take hold of.
+export function GripIcon({ size = 24, color = colors.muted }: Props) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Circle cx={6} cy={12} r={1.8} fill={color} />
-      <Circle cx={12} cy={12} r={1.8} fill={color} />
-      <Circle cx={18} cy={12} r={1.8} fill={color} />
+      {[6, 12, 18].map((y) => (
+        <Path key={y} d={`M9 ${y} L9 ${y} M15 ${y} L15 ${y}`} stroke={color} strokeWidth={3.4} strokeLinecap="round" />
+      ))}
     </Svg>
   )
+}
+
+export function FilterIcon(props: Props) {
+  return <Line {...props} d="M4 6 L20 6 M7 12 L17 12 M10 18 L14 18" />
 }
 
 export function PlayIcon({ size = 24, color = colors.pine }: Props) {

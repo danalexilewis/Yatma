@@ -106,7 +106,7 @@ function Round({ label, onPress, children, main = false, disabled = false }: Rou
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled }}
+      aria-disabled={disabled}
       style={({ pressed }) => [styles.round, main && styles.main, disabled && styles.disabled, pressed && styles.pressed]}
     >
       {children}

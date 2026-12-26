@@ -56,5 +56,8 @@ export const scenes: { scene: Scene; label: string; far: string; near: string }[
 // Colours a project can have.
 export const projectColors = ['#0B6D3C', '#2255A7', '#A0522D', '#80450D', '#A42F33', '#5B4AA0', '#1F7A8C', '#4A5260']
 
+// Behind a task that has no project. Each is dark enough for white letters.
+export const coverColors = ['#2F4F45', '#3D4A6B', '#5A4638', '#4A3D55', '#35524A', '#5A3D3D', '#3D4F5A', '#4F4A32']
+
 // Digits that keep one width, so a clock doesn't wobble as it counts.
 export const digits = { fontVariant: ['tabular-nums' as const] }

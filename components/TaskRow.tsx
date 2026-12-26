@@ -2,28 +2,78 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import type { Results } from '../contracts.ts'
 import { dayInWords, dayLabel, duration } from '../format.ts'
 import { colors, quadrantStyle, radius, space } from '../theme.ts'
+import { ChoiceBox } from './internal/ChoiceBox.tsx'
+import { Cover } from './internal/Cover.tsx'
 import { DoneCircle } from './internal/DoneCircle.tsx'
+import { SwipeRow, type SwipeAction } from './internal/SwipeRow.tsx'
+import { spacePresses } from './internal/keys.ts'
 
 type Row = Results['listTasks'][number]
 
-type Props = { row: Row; today: string; onOpen: () => void; onTick: () => void }
+type Props = {
+  row: Row
+  today: string
+  // Leaves out the project's name, on a screen that is all about that project.
+  bare?: boolean
+  onOpen: () => void
+  onTick: () => void
+  // While choosing several tasks: whether this is one of them. The whole row then chooses it.
+  chosen?: boolean
+  onChoose?: () => void
+  // Quick buttons for a swipe to the right and to the left.
+  right?: SwipeAction[]
+  left?: SwipeAction[]
+  swiped?: boolean
+  onSwipe?: (swiped: boolean) => void
+}
 
 // One task in a list. Tick it to finish it, or to open it again. Choose its name for the rest.
-export function TaskRow({ row, today, onOpen, onTick }: Props) {
-  const { task, project } = row
+export function TaskRow({ row, today, bare = false, onOpen, onTick, chosen = false, onChoose, right, left, swiped = false, onSwipe }: Props) {
+  const { task } = row
   const closed = task.status === 'done' || task.status === 'cancelled'
+  if (onChoose) {
+    return (
+      <Pressable
+        onPress={onChoose}
+        accessibilityRole="checkbox"
+        accessibilityLabel={task.title}
+        aria-checked={chosen}
+        {...spacePresses(onChoose)}
+        style={({ pressed }) => [styles.row, chosen && styles.chosen, pressed && styles.pressed]}
+      >
+        <ChoiceBox chosen={chosen} />
+        <About row={row} today={today} bare={bare} />
+      </Pressable>
+    )
+  }
   let tick = 'Finish ' + task.title
   if (closed) tick = 'Open ' + task.title + ' again'
   return (
-    <View style={styles.row}>
-      <DoneCircle label={tick} done={task.status === 'done'} onPress={onTick} />
-      <Pressable onPress={onOpen} accessibilityRole="link" style={({ pressed }) => [styles.words, pressed && styles.pressed]}>
+    <SwipeRow right={right} left={left} open={swiped} onOpen={(open) => onSwipe?.(open)}>
+      <View style={styles.row}>
+        {task.deleted === null && <DoneCircle label={tick} done={task.status === 'done'} onPress={onTick} />}
+        {task.deleted !== null && <View style={styles.noTick} />}
+        <Pressable onPress={onOpen} accessibilityRole="link" style={({ pressed }) => [styles.about, pressed && styles.pressed]}>
+          <About row={row} today={today} bare={bare} />
+        </Pressable>
+      </View>
+    </SwipeRow>
+  )
+}
+
+function About({ row, today, bare }: { row: Row; today: string; bare: boolean }) {
+  const { task, project } = row
+  const closed = task.status === 'done' || task.status === 'cancelled'
+  return (
+    <View style={styles.about}>
+      <Cover task={task} project={project} size={36} />
+      <View style={styles.words}>
         <Text style={[styles.title, closed && styles.closed]}>{task.title}</Text>
         <Text style={styles.meta}>
-          {project && <Text style={{ color: project.color, fontWeight: '600' }}>{project.title} · </Text>}
+          {project && !bare && <Text style={{ color: project.color, fontWeight: '600' }}>{project.title} · </Text>}
           {details(row, today).join(' · ')}
         </Text>
-      </Pressable>
+      </View>
       {task.quadrant && (
         <Text style={[styles.quadrant, { color: quadrantStyle[task.quadrant].color, backgroundColor: quadrantStyle[task.quadrant].wash }]}>
           {quadrantStyle[task.quadrant].label}
@@ -35,6 +85,7 @@ export function TaskRow({ row, today, onOpen, onTick }: Props) {
 
 function details({ task, inToday }: Row, today: string) {
   const list = [task.code]
+  if (task.deleted !== null) return [...list, 'Deleted']
   if (task.status === 'done' && task.actual) list.push('Took ' + duration(task.actual))
   if (task.status === 'cancelled' && task.cancelReason !== '') list.push(task.cancelReason)
   if (task.status === 'done' || task.status === 'cancelled') return list
@@ -59,7 +110,10 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     backgroundColor: colors.surface,
   },
-  words: { flex: 1, gap: 2, justifyContent: 'center', minHeight: 62, paddingVertical: space.sm, paddingHorizontal: space.xs },
+  chosen: { borderColor: colors.pine, backgroundColor: colors.pineSoft },
+  noTick: { width: space.md },
+  about: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 62 },
+  words: { flex: 1, gap: 2, paddingVertical: space.sm },
   pressed: { opacity: 0.6 },
   title: { fontSize: 16, lineHeight: 21, fontWeight: '600', color: colors.ink },
   closed: { fontWeight: '400', textDecorationLine: 'line-through', color: colors.muted },

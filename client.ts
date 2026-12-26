@@ -1,15 +1,16 @@
 import 'expo-sqlite/localStorage/install'
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import { Platform } from 'react-native'
+import { pictureInPage } from './cover.ts'
+import { dayOf } from './format.ts'
 import { sampleWorkspace } from './sample.ts'
-import { workspace as workspaceSchema, type Workspace } from './schema.ts'
+import { readSaved } from './saved.ts'
+import type { Workspace } from './schema.ts'
 import { connect } from './services/yatma.service.ts'
 
 // Today in the phone's own time zone, as 2026-12-26.
 export function today() {
-  const date = new Date()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return date.getFullYear() + '-' + month + '-' + day
+  return dayOf(Date.now())
 }
 
 // The time and the day, which nearly every request needs.
@@ -20,25 +21,48 @@ export function at() {
 // The workspace is saved as text on the phone, or in the browser, after every change. The
 // line at the top of this file gives a phone the same localStorage a browser has.
 const WORKSPACE = 'yatma.workspace'
+// Where a saved workspace goes when Yatma can't read it, so that it is never written over.
+const UNREADABLE = 'yatma.workspace.unreadable'
 
-function openWorkspace(): Workspace {
-  const fresh = () => sampleWorkspace(today(), Date.now())
+// What to tell somebody about their saved work, or '' when all is well.
+let trouble = ''
+let hasSaved = false
+
+function readStorage() {
   try {
-    const saved = localStorage.getItem(WORKSPACE)
-    if (!saved) return fresh()
-    return workspaceSchema.parse(JSON.parse(saved))
+    return localStorage.getItem(WORKSPACE)
   } catch {
     // Some places have no storage, such as Strata's canvas. Yatma then starts afresh.
-    return fresh()
+    return null
+  }
+}
+
+function openWorkspace(): Workspace {
+  const saved = readStorage()
+  if (!saved) return sampleWorkspace(today(), Date.now())
+  try {
+    return readSaved(saved)
+  } catch {
+    trouble = 'Yatma couldn’t read your saved work, so it started afresh. The old copy is kept on this device.'
+    localStorage.setItem(UNREADABLE, saved)
+    return sampleWorkspace(today(), Date.now())
   }
 }
 
 function save() {
   try {
     localStorage.setItem(WORKSPACE, JSON.stringify(workspace))
+    if (trouble === NO_ROOM) trouble = ''
+    hasSaved = true
   } catch {
-    // Without storage, the workspace lasts until the app closes.
+    // Where nothing was ever saved there is no storage, and nothing to warn about.
+    if (hasSaved) trouble = NO_ROOM
   }
+}
+const NO_ROOM = 'This device has no room left, so your last changes aren’t saved. Free some space, then change anything.'
+
+export function saveTrouble() {
+  return trouble
 }
 
 const workspace = openWorkspace()
@@ -106,4 +130,32 @@ export function startAgain() {
     }
     service.openDay(at())
   })
+}
+
+const pagePictures = new Map<string, Promise<string | null>>()
+
+// Finds the picture of a web page a task mentions. A browser isn't allowed to read other
+// sites, so there it finds none.
+export function findPagePicture(address: string) {
+  if (Platform.OS === 'web') return Promise.resolve(null)
+  const known = pagePictures.get(address)
+  if (known) return known
+  const looking = readPage(address)
+  pagePictures.set(address, looking)
+  return looking
+}
+
+async function readPage(address: string) {
+  const stop = new AbortController()
+  const timer = setTimeout(() => stop.abort(), 8000)
+  try {
+    const response = await fetch(address, { signal: stop.signal })
+    if (!response.ok) return null
+    return pictureInPage(await response.text(), address)
+  } catch {
+    // Without a network, or a page that takes too long, there is no picture.
+    return null
+  } finally {
+    clearTimeout(timer)
+  }
 }

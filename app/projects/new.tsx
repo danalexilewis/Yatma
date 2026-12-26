@@ -6,8 +6,10 @@ import { DayPicker } from '../../components/internal/DayPicker.tsx'
 import { CheckIcon } from '../../components/internal/Icons.tsx'
 import { Page } from '../../components/internal/Page.tsx'
 import { Button, Field, Problem } from '../../components/internal/parts.tsx'
+import { readAddress } from '../../domains/projects.domain.ts'
 import type { Project } from '../../schema.ts'
 import { colors, projectColors, space } from '../../theme.ts'
+import { spacePresses } from '../../components/internal/keys.ts'
 
 // Starts a project. With ?id= in the address, it edits one.
 export function ProjectForm() {
@@ -18,6 +20,7 @@ export function ProjectForm() {
   const [description, setDescription] = useState(before?.description ?? '')
   const [color, setColor] = useState(before?.color ?? projectColors[0])
   const [targetDate, setTargetDate] = useState(before?.targetDate ?? null)
+  const [picture, setPicture] = useState(before?.picture ?? '')
   const [problem, setProblem] = useState('')
 
   function save() {
@@ -25,7 +28,12 @@ export function ProjectForm() {
       setProblem('Give the project a name.')
       return
     }
-    const fields = { ...at(), title, description, color, targetDate }
+    const address = readAddress(picture)
+    if (picture.trim() !== '' && !address?.startsWith('https:')) {
+      setProblem('Type the address of a picture, such as https://example.com/shed.jpg.')
+      return
+    }
+    const fields = { ...at(), title, description, color, targetDate, picture: address ?? null }
     let projectId = id ?? ''
     const why = attempt(() => {
       change(() => {
@@ -35,7 +43,8 @@ export function ProjectForm() {
     })
     setProblem(why)
     if (why !== '') return
-    if (before) router.back()
+    // After a reload there is nothing to go back to.
+    if (before && router.canGoBack()) router.back()
     else router.replace(`/projects/${projectId}`)
   }
 
@@ -57,7 +66,8 @@ export function ProjectForm() {
               onPress={() => setColor(choice)}
               accessibilityRole="radio"
               accessibilityLabel={'Colour ' + (i + 1)}
-              accessibilityState={{ checked: choice === color }}
+              aria-checked={choice === color}
+              {...spacePresses(() => setColor(choice))}
               style={[styles.color, { backgroundColor: choice }]}
             >
               {choice === color && <CheckIcon color="#FFFFFF" />}
@@ -66,6 +76,16 @@ export function ProjectForm() {
         </View>
       </View>
       <DayPicker label="Finish by" none="No date" today={today()} value={targetDate} onChange={setTargetDate} />
+      <Field
+        label="Picture"
+        hint="The web address of a picture, starting with https. Its tasks show it too, unless they have their own."
+        value={picture}
+        onChangeText={setPicture}
+        maxLength={2048}
+        autoCapitalize="none"
+        autoCorrect={false}
+        inputMode="url"
+      />
       <Problem message={problem} />
       <Button label={action} kind="main" onPress={save} />
     </Page>

@@ -1,7 +1,7 @@
 import { router, type Href } from 'expo-router'
 import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { ArrowIcon, FocusIcon, MatrixIcon, ReviewIcon, RoutineIcon, SettingsIcon } from '../../components/internal/Icons.tsx'
+import { ArrowIcon, FocusIcon, MatrixIcon, ReviewIcon, RoutineIcon, SettingsIcon, UndoIcon } from '../../components/internal/Icons.tsx'
 import { Page, TabHeader } from '../../components/internal/Page.tsx'
 import { colors, radius, space } from '../../theme.ts'
 
@@ -10,6 +10,7 @@ const places: { href: Href; title: string; about: string; icon: ReactNode }[] = 
   { href: '/review', title: 'Review the day', about: 'Fit today to the time you have', icon: <ReviewIcon /> },
   { href: '/focus', title: 'Focus', about: 'One thing at a time, against its clock', icon: <FocusIcon /> },
   { href: '/routines', title: 'Routines', about: 'Things you do together, added in one go', icon: <RoutineIcon /> },
+  { href: '/changes', title: 'Recent changes', about: 'See what you did today, and undo any of it', icon: <UndoIcon /> },
   { href: '/settings', title: 'Settings', about: 'Breaks, times and the view behind Focus', icon: <SettingsIcon /> },
 ]
 

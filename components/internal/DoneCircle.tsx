@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native'
 import { colors } from '../../theme.ts'
 import { CheckIcon } from './Icons.tsx'
+import { spacePresses } from './keys.ts'
 
 // The round box you tick to finish something. Its touch area is larger than the circle.
 export function DoneCircle({ label, done, onPress }: { label: string; done: boolean; onPress: () => void }) {
@@ -9,7 +10,8 @@ export function DoneCircle({ label, done, onPress }: { label: string; done: bool
       onPress={onPress}
       accessibilityRole="checkbox"
       accessibilityLabel={label}
-      accessibilityState={{ checked: done }}
+      aria-checked={done}
+      {...spacePresses(onPress)}
       style={({ pressed }) => [styles.touch, pressed && styles.pressed]}
     >
       <View style={[styles.circle, done && styles.done]}>{done && <CheckIcon size={16} color={colors.onPine} />}</View>

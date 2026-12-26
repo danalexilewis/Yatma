@@ -27,6 +27,13 @@ export function spent(ms: number) {
   return duration(Math.round(ms / MINUTE))
 }
 
+// The day a moment falls on where you are, as 2026-12-26.
+export function dayOf(at: number) {
+  const date = new Date(at)
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  return date.getFullYear() + '-' + month + '-' + String(date.getDate()).padStart(2, '0')
+}
+
 export function clockTime(at: number) {
   return new Date(at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
 }

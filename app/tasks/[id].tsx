@@ -1,13 +1,18 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
+import { addDays } from '../../calendar.ts'
 import { at, attempt, change, service, today, useWorkspace } from '../../client.ts'
+import { ChangeList } from '../../components/ChangeList.tsx'
 import { Checklist } from '../../components/Checklist.tsx'
 import { FinishCard } from '../../components/FinishCard.tsx'
+import { TimeList } from '../../components/TimeList.tsx'
+import { Cover } from '../../components/internal/Cover.tsx'
 import { DayPicker } from '../../components/internal/DayPicker.tsx'
 import { Page } from '../../components/internal/Page.tsx'
 import { Button, Chips, ConfirmButton, Field, Note, Problem, Section, Stepper } from '../../components/internal/parts.tsx'
 import type { Requests, Results } from '../../contracts.ts'
+import { readAddress } from '../../domains/projects.domain.ts'
 import { quadrants } from '../../domains/tasks.domain.ts'
 import { dayInWords, duration, spent } from '../../format.ts'
 import type { Priority, Quadrant, Task } from '../../schema.ts'
@@ -42,7 +47,8 @@ function Open({ view }: { view: Shown }) {
   const [finishing, setFinishing] = useState(false)
   const { task, project, worked, inToday } = view
   const taskId = task.id
-  const closed = task.status === 'done' || task.status === 'cancelled'
+  const deleted = task.deleted !== null
+  const closed = deleted || task.status === 'done' || task.status === 'cancelled'
 
   function act(action: () => void) {
     setProblem(attempt(() => change(action)))
@@ -62,17 +68,27 @@ function Open({ view }: { view: Shown }) {
     <Page>
       <Stack.Screen options={{ title: task.code }} />
       <View style={styles.top}>
-        <Text accessibilityRole="header" style={styles.title}>
-          {task.title}
-        </Text>
-        <Note>{about(view)}</Note>
+        <View style={styles.named}>
+          <Cover task={task} project={project} size={64} />
+          <View style={styles.words}>
+            <Text accessibilityRole="header" style={styles.title}>
+              {task.title}
+            </Text>
+            <Note>{about(view)}</Note>
+          </View>
+        </View>
         {project && <Button label={'Open ' + project.title} onPress={() => router.push(`/projects/${project.id}`)} />}
       </View>
       <Problem message={problem} />
       {finishing && (
         <FinishCard title={task.title} counted={Math.round(worked / 60000)} onFinish={finish} onCancel={() => setFinishing(false)} />
       )}
-      {!finishing && (
+      {deleted && (
+        <View style={styles.row}>
+          <Button label="Bring it back" kind="main" onPress={() => act(() => service.restoreTasks({ ...at(), taskIds: [taskId] }))} />
+        </View>
+      )}
+      {!finishing && !deleted && (
         <View style={styles.row}>
           {!closed && <Button label="Finish" kind="main" onPress={() => setFinishing(true)} />}
           {!closed && !inToday && <Button label="Do it next" onPress={() => act(() => service.addToDay({ ...at(), taskId, place: 'next' }))} />}
@@ -80,10 +96,21 @@ function Open({ view }: { view: Shown }) {
         </View>
       )}
       {!closed && <Planning task={task} act={act} />}
-      <Section title="Steps">
-        <Checklist steps={task.todos} onChange={(todos) => edit({ todos })} />
+      {!deleted && (
+        <>
+          <Section title="Steps">
+            <Checklist steps={task.todos} onChange={(todos) => edit({ todos })} />
+          </Section>
+          <Section title="Time spent">
+            <Times task={task} />
+          </Section>
+          <Details key={detailsKey(task)} task={task} onSave={edit} />
+        </>
+      )}
+      <Section title="What changed today">
+        <ChangeList changes={service.listChanges({ taskId })} />
+        <Button label="Undo something" onPress={() => router.push('/changes')} />
       </Section>
-      <Details key={detailsKey(task)} task={task} onSave={edit} />
       {!closed && (
         <ConfirmButton
           label="Cancel this task"
@@ -92,12 +119,14 @@ function Open({ view }: { view: Shown }) {
           onConfirm={() => act(() => service.cancelTask({ ...at(), taskId }))}
         />
       )}
+      {!deleted && <Button label="Delete this task" kind="danger" onPress={() => act(() => service.deleteTasks({ ...at(), taskIds: [taskId] }))} />}
+      <Problem message={problem} />
     </Page>
   )
 }
 
-function fieldsOf({ title, notes, projectId, priority, estimate, dueDate, todos }: Task): Fields {
-  return { title, notes, projectId, priority, estimate, dueDate, todos }
+function fieldsOf({ title, notes, projectId, priority, estimate, dueDate, todos, picture }: Task): Fields {
+  return { title, notes, projectId, priority, estimate, dueDate, todos, picture }
 }
 
 // The form starts again when what it edits has been saved, and not when a step is ticked.
@@ -106,8 +135,28 @@ function detailsKey(task: Task) {
   return JSON.stringify(rest)
 }
 
+// Each stretch on the clock. A finished task also has how long somebody said it took.
+function Times({ task }: { task: Task }) {
+  const taskId = task.id
+  const list = {
+    stretches: service.listTime({ ...at(), taskId }),
+    today: today(),
+    onCorrect: (intervalId: string, minutes: number | null) =>
+      attempt(() => change(() => service.correctTime({ ...at(), intervalId, minutes }))),
+  }
+  if (task.status !== 'done') return <TimeList {...list} />
+  return (
+    <TimeList
+      {...list}
+      took={task.actual}
+      onTook={(minutes) => attempt(() => change(() => service.reportTime({ ...at(), taskId, minutes })))}
+    />
+  )
+}
+
 function about({ task, worked, running, inToday }: Shown) {
   const list: string[] = []
+  if (task.deleted !== null) return 'Deleted. Everything about it is kept.'
   if (task.status === 'done') list.push('Done')
   if (task.status === 'cancelled') list.push('Cancelled')
   if (running) list.push('The clock is running')
@@ -123,7 +172,8 @@ function about({ task, worked, running, inToday }: Shown) {
 
 // When to do it, whether somebody else has it, and its box on the matrix. Each saves at once.
 function Planning({ task, act }: { task: Task; act: (action: () => void) => void }) {
-  const [waiting, setWaiting] = useState(task.followUpOn !== null)
+  const [choosing, setChoosing] = useState(false)
+  const waiting = task.followUpOn !== null
   const taskId = task.id
   const boxes = quadrants.map((quadrant) => ({ value: quadrant as Quadrant | 'none', label: quadrantStyle[quadrant].label }))
 
@@ -135,11 +185,7 @@ function Planning({ task, act }: { task: Task; act: (action: () => void) => void
 
   function lookAgain(day: string | null) {
     if (day) act(() => service.waitForReply({ ...at(), taskId, day }))
-  }
-
-  function replied() {
-    act(() => service.replyReceived({ ...at(), taskId }))
-    setWaiting(false)
+    setChoosing(false)
   }
 
   return (
@@ -154,14 +200,25 @@ function Planning({ task, act }: { task: Task; act: (action: () => void) => void
         />
         <Chips label="On the matrix" options={[{ value: NONE, label: 'Not sorted' }, ...boxes]} value={task.quadrant ?? NONE} onChange={sort} />
       </Section>
-      <Section title="Waiting for somebody">
-        {!waiting && <Button label="Wait for a reply" onPress={() => setWaiting(true)} />}
-        {waiting && <DayPicker label="Look again" later today={today()} value={task.followUpOn} onChange={lookAgain} />}
-        {waiting && task.followUpOn && <Button label="The reply came" kind="main" onPress={replied} />}
-        {waiting && !task.followUpOn && <Button label="Not waiting" kind="quiet" onPress={() => setWaiting(false)} />}
+      <Section title="Waiting for somebody" note={waitingNote(task)}>
+        <View style={styles.row}>
+          {waiting && <Button label="The reply came" kind="main" onPress={() => act(() => service.replyReceived({ ...at(), taskId }))} />}
+          <Button label="Follow up in one week" onPress={() => lookAgain(addDays(today(), 7))} />
+          <Button label="Follow up in two weeks" onPress={() => lookAgain(addDays(today(), 14))} />
+          <Button label="Another day" expanded={choosing} onPress={() => setChoosing(!choosing)} />
+          {waiting && (
+            <Button label="Not waiting" kind="quiet" onPress={() => act(() => service.scheduleTask({ ...at(), taskId, day: null }))} />
+          )}
+        </View>
+        {choosing && <DayPicker label="Look again" later today={today()} value={task.followUpOn} onChange={lookAgain} />}
       </Section>
     </>
   )
+}
+
+function waitingNote({ followUpOn }: Task) {
+  if (!followUpOn) return 'Put it aside until somebody answers. It comes back in the review on the day you choose.'
+  return 'You’ll look again ' + dayInWords(followUpOn, today()) + '. Choose again to start the wait over.'
 }
 
 // The details you write. They save together.
@@ -172,6 +229,7 @@ function Details({ task, onSave }: { task: Task; onSave: (changes: Partial<Field
   const [priority, setPriority] = useState<Priority | 'none'>(task.priority ?? NONE)
   const [estimate, setEstimate] = useState(task.estimate ?? 0)
   const [dueDate, setDueDate] = useState(task.dueDate)
+  const [picture, setPicture] = useState(task.picture ?? '')
 
   const projects = service.listProjects({ today: today() }).map((row) => row.project)
   const projectChoices = projects.map((project) => ({ value: project.id, label: project.title }))
@@ -182,9 +240,11 @@ function Details({ task, onSave }: { task: Task; onSave: (changes: Partial<Field
     priority: orNull(priority) as Priority | null,
     estimate: estimate || null,
     dueDate,
+    picture: readPicture(picture),
   }
-  const saved = { title: task.title, notes: task.notes, projectId: task.projectId, priority: task.priority, estimate: task.estimate, dueDate: task.dueDate }
+  const saved = { title: task.title, notes: task.notes, projectId: task.projectId, priority: task.priority, estimate: task.estimate, dueDate: task.dueDate, picture: task.picture }
   const same = JSON.stringify(draft) === JSON.stringify(saved)
+  const wrongPicture = picture.trim() !== '' && draft.picture === null
   let estimateText = 'None'
   if (estimate > 0) estimateText = duration(estimate)
 
@@ -196,9 +256,27 @@ function Details({ task, onSave }: { task: Task; onSave: (changes: Partial<Field
       <Chips label="Priority" options={[{ value: NONE, label: 'None' }, ...priorities]} value={priority} onChange={setPriority} />
       <Stepper label="Estimate" value={estimate} text={estimateText} step={5} min={0} max={480} onChange={setEstimate} />
       <DayPicker label="Due" none="No date" today={today()} value={dueDate} onChange={setDueDate} />
-      <Button label="Save details" kind="main" disabled={same || title.trim() === ''} onPress={() => onSave(draft)} />
+      <Field
+        label="Picture"
+        hint="The web address of a picture, starting with https. Leave it empty to use one from a link in the notes, or the project’s."
+        value={picture}
+        onChangeText={setPicture}
+        maxLength={2048}
+        autoCapitalize="none"
+        autoCorrect={false}
+        inputMode="url"
+      />
+      {wrongPicture && <Problem message="Type the address of a picture, such as https://example.com/shed.jpg." />}
+      <Button label="Save details" kind="main" disabled={wrongPicture || same || title.trim() === ''} onPress={() => onSave(draft)} />
     </Section>
   )
+}
+
+// A picture's address, or null when it isn't one that is safe to load.
+function readPicture(text: string) {
+  const address = readAddress(text)
+  if (address?.startsWith('https:')) return address
+  return null
 }
 
 function orNull(value: string) {
@@ -217,7 +295,9 @@ function Gone() {
 }
 
 const styles = StyleSheet.create({
-  top: { gap: space.sm, alignItems: 'flex-start' },
+  top: { gap: space.md, alignItems: 'flex-start' },
+  named: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
+  words: { flex: 1, gap: space.xs },
   title: { fontSize: 24, lineHeight: 30, fontWeight: '700', letterSpacing: -0.4, color: colors.ink },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 })

@@ -3,7 +3,9 @@ import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { at, attempt, change, service, today, useWorkspace } from '../../client.ts'
 import { AddTask } from '../../components/AddTask.tsx'
+import { Bookmarks } from '../../components/Bookmarks.tsx'
 import { TaskRow } from '../../components/TaskRow.tsx'
+import { Cover } from '../../components/internal/Cover.tsx'
 import { Page } from '../../components/internal/Page.tsx'
 import { Button, Chips, Note, Problem, Section } from '../../components/internal/parts.tsx'
 import type { Results } from '../../contracts.ts'
@@ -56,7 +58,7 @@ export function ProjectDetail() {
     <Page>
       <Stack.Screen options={{ title: project.title }} />
       <View style={styles.about}>
-        <View style={[styles.stripe, { backgroundColor: project.color }]} />
+        <Cover project={project} />
         <Text style={styles.health}>{health}</Text>
         <Note>{progress(done, open + done, project.targetDate)}</Note>
         {project.description !== '' && <Text style={styles.body}>{project.description}</Text>}
@@ -65,6 +67,13 @@ export function ProjectDetail() {
           <Button label={archiveLabel} kind="quiet" onPress={archive} />
         </View>
       </View>
+      <Section title="Bookmarks">
+        <Bookmarks
+          bookmarks={project.bookmarks}
+          onSave={(title, url) => attempt(() => change(() => service.saveBookmark({ ...at(), projectId: id, title, url })))}
+          onRemove={(url) => attempt(() => change(() => service.removeBookmark({ ...at(), projectId: id, url })))}
+        />
+      </Section>
       <Section title="Tasks">
         {!project.archived && <AddTask onAdd={add} />}
         <Chips label="Show" bare options={shows} value={show} onChange={setShow} />
@@ -73,8 +82,8 @@ export function ProjectDetail() {
           {rows.map((row) => (
             <TaskRow
               key={row.task.id}
-              // The project is this whole screen, so its name isn't repeated on each task.
-              row={{ ...row, project: null }}
+              row={row}
+              bare
               today={today()}
               onOpen={() => router.push(`/tasks/${row.task.id}`)}
               onTick={() => tick(row.task.id)}
@@ -116,7 +125,6 @@ function Gone() {
 
 const styles = StyleSheet.create({
   about: { gap: space.sm },
-  stripe: { height: 6, borderRadius: 3 },
   health: { fontSize: 22, lineHeight: 28, fontWeight: '700', letterSpacing: -0.3, color: colors.ink },
   body: { fontSize: 16, lineHeight: 23, color: colors.ink },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
