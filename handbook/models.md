@@ -4,15 +4,15 @@
 
 ## Projects {#model:projects}
 
-`prefix` starts the code of each task added to it.
+`prefix` starts the code of each task added to it. `bookmarks` holds up to 30 links, and `picture` a web address.
 
 ## Tasks {#model:tasks}
 
-`position` is its place in the list, lowest first. `estimate` is a guess, and `actual` is what it took.
+`position` is its place in the list, lowest first. `estimate` is a guess, and `actual` is what it took. `deleted` says when it was deleted.
 
 ## Days {#model:days}
 
-One for each day that has a plan. Its id is the date.
+One for each day that has a plan. Its id is the date. `suggested` is the order you gave the suggestions.
 
 ## Entries {#model:entries}
 
@@ -20,7 +20,7 @@ One item in a day’s stack: a task, an activity or a break. `afterId` marks a b
 
 ## Intervals {#model:intervals}
 
-A stretch of time on one entry. It has no end while the clock runs.
+A stretch of time on one entry. It has no end while the clock runs. `corrected` is how long somebody says it was.
 
 ## Routines {#model:routines}
 
@@ -32,4 +32,8 @@ There is one, called `default`.
 
 ## Changes {#model:changes}
 
-Each record as it was before one change. Undo puts them back.
+What one change did to each record, before and after, and why it was undone.
+
+### Work saved earlier
+
+A new field has a default, so older work still opens. `saved.ts` fills in what 1.0.0 didn’t keep about changes, and a test opens a workspace that 1.0.0 saved.

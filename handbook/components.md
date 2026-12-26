@@ -1,10 +1,10 @@
 # Components
 
-**Fifteen parts.** They take what they show as props and report taps through callbacks. None imports another. Shared drawings and controls live in `components/internal/`.
+**Twenty-two parts.** They take what they show as props and report taps through callbacks. None imports another. Shared drawings and controls live in `components/internal/`.
 
 ## StackRow {#ui:StackRow}
 
-One item in today’s stack, with when it starts and ends. The one being timed is green and counts down.
+One item in today’s stack, with when it starts and ends. The one being timed is green and counts down. Drag it by the dots, or press them for its options. Swipe it for quick buttons. With the keyboard, the up and down arrows move it.
 
 ## StackMenu {#ui:StackMenu}
 
@@ -20,7 +20,7 @@ One line for a new task. It stays ready for the next one.
 
 ## TaskRow {#ui:TaskRow}
 
-One task in a list. Tick it to finish it, or to open it again.
+One task in a list. Tick it to finish it, or to open it again. While you choose several, the whole row is a box to tick.
 
 ## LoadMeter {#ui:LoadMeter}
 
@@ -28,7 +28,35 @@ How much of the time you have is spoken for. It turns red when there is more wor
 
 ## SuggestionCard {#ui:SuggestionCard}
 
-A task that might belong in today, and why.
+A task that might belong in today, and why. It drags and swipes like a `StackRow`.
+
+## PlannedCard {#ui:PlannedCard}
+
+A task already in today, in the review. It drags and swipes too.
+
+## MoveMenu {#ui:MoveMenu}
+
+Every place a drag can put a task in the review, as buttons.
+
+## TaskFilters {#ui:TaskFilters}
+
+Narrows the task list and puts it in order. It stays folded away until asked for.
+
+## BulkBar {#ui:BulkBar}
+
+What to do with the tasks you have chosen. It stays at the foot of the screen.
+
+## TimeList {#ui:TimeList}
+
+Each stretch of time spent on something, with a way to correct it.
+
+## ChangeList {#ui:ChangeList}
+
+What was done lately, newest first. What was undone stays, with why.
+
+## Bookmarks {#ui:Bookmarks}
+
+Links kept with a project.
 
 ## ProjectCard {#ui:ProjectCard}
 
@@ -61,3 +89,13 @@ A routine and what is in it.
 ## RoutineForm {#ui:RoutineForm}
 
 Names a routine and lists its items.
+
+### Shared parts
+
+| File | What it does |
+| --- | --- |
+| `Drag.tsx` | `DragPage` is a page whose rows drag. `DragList` and `DragRow` mark what moves, and `DragHandle` is what you hold. Escape lets go |
+| `SwipeRow.tsx` | Shows a row’s quick buttons. A swipe does nothing until you choose one |
+| `Cover.tsx` | A task’s or project’s picture. The order is in `cover.ts` |
+
+Everything a drag or a swipe can do is also a button.

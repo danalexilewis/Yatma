@@ -92,7 +92,10 @@ They may mean the card they have open in Strata. `node .strata/strata.mjs select
 - Every write is told `now` and `today`. A rule never reads the clock. In a screen, pass `...at()`.
 - Screens call `useWorkspace()`, read through `service` while they render, and write with `change(() => service.…)`. Wrap a request that may be refused in `attempt()`.
 - An operation that changes tasks, entries or preferences ends with `settleDay`, so breaks and order stay right.
-- Every write except time spent can be undone. A new table that people change joins the list in `models/changes.model.ts`.
+- Every write except time spent can be undone. A new table that people change joins the list in `models/changes.model.ts`. If a field names another record, or only makes sense beside another field, add it to `pointers` or `together` in `domains/history.domain.ts`.
+- A new field on a model gets a `.default(…)`, so work saved by an earlier version still opens. `test/everyday.test.ts` opens one.
+- An operation that changes a task finds it with `liveTask()`, which refuses a deleted one, and sets `updated: now`.
+- Everything a drag or a swipe does is also a button. Use `aria-checked` and the like, because a browser ignores `accessibilityState`.
 - Keep the React Compiler off. It would cache what screens read from `service`.
 - Pictures are SVG drawn in code. Styles stay in the same file, made with `StyleSheet.create`.
 

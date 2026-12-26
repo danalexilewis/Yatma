@@ -1,23 +1,23 @@
 # Pages
 
-**Twelve screens.** Four are tabs. The rest open above them.
+**Thirteen screens.** Four are tabs. The rest open above them.
 
 ```text
  Today ────▶ Focus, Review, Task
  Tasks ────▶ Task
  Projects ─▶ Project ──▶ Task
- More ─────▶ Matrix, Review, Focus, Routines, Settings
+ More ─────▶ Matrix, Review, Focus, Routines, Recent changes, Settings
 ```
 
-Each tab has **Undo** at the top right. It takes back the last change, wherever you made it.
+Each tab has **Undo** at the top right. It takes back the last change, wherever you made it, and says above the title what it did.
 
 ## Today {#ui:Today}
 
-**The first tab.** Today’s stack, with a time for each item if you work straight through. Choose the dots beside an item for everything you can do with it. Add tasks, activities, breaks or a whole routine underneath.
+**The first tab.** Today’s stack, with a time for each item if you work straight through. Drag an item by the dots beside it: up or down, or to the places that appear at the foot of the screen. Press the dots for everything you can do with it. Choose something finished to correct its time. Add tasks, activities, breaks or a whole routine underneath.
 
 ## Tasks {#ui:Tasks}
 
-**The second tab.** Everything there is to do. Show open, waiting, done or cancelled tasks, and search by word or code.
+**The second tab.** Everything there is to do. Show open, waiting, done, cancelled or deleted tasks, filter and sort them, and search by word or code. **Select** changes several at once.
 
 ## Projects {#ui:Projects}
 
@@ -33,7 +33,7 @@ Each tab has **Undo** at the top right. It takes back the last change, wherever 
 
 ## Review {#ui:Review}
 
-**Fits today to the time you have.** Set how much time is free, take tasks off, or add one that is suggested.
+**Fits today to the time you have.** Set how much time is free, and drag tasks between today and the suggestions. Each has buttons for the same.
 
 ## Matrix {#ui:Matrix}
 
@@ -41,11 +41,11 @@ Every open task in four boxes. Choose a task, then its box.
 
 ## TaskDetail {#ui:TaskDetail}
 
-One task. Its day, its box and its steps save at once. The details you write save together.
+One task. Its day, its box, its steps and its follow-up save at once. The details you write save together. Its time and what changed today are here too.
 
 ## ProjectDetail {#ui:ProjectDetail}
 
-One project and its tasks. Archive it here, or bring it back.
+One project, its bookmarks and its tasks. Archive it here, or bring it back.
 
 ## ProjectForm {#ui:ProjectForm}
 
@@ -54,6 +54,10 @@ Starts a project. With `?id=` in the address, it edits one.
 ## Routines {#ui:Routines}
 
 Makes routines, adds one to today, and chooses the one that starts each day.
+
+## Changes {#ui:Changes}
+
+What was done today. Choose one or several, say why, and undo them together.
 
 ## Settings {#ui:Settings}
 

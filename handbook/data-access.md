@@ -14,7 +14,7 @@ Read, create and update. A project is archived, never deleted.
 
 ## Tasks {#data:tasks}
 
-Read, create and update. A task is cancelled, never deleted.
+Read, create and update. A deleted task is only marked, so it can come back.
 
 ## Days {#data:days}
 
@@ -26,7 +26,7 @@ Read, create, update and delete. Only a break Yatma put in is deleted.
 
 ## Intervals {#data:intervals}
 
-Read, create, update and delete. These aren’t noted for Undo, because time spent stays spent. Undo deletes one only when it takes away the item it belongs to.
+Read, create, update and delete. These aren’t noted for Undo, because time spent stays spent. A correction is noted, because somebody chose it. Undo deletes one only when it takes away the item it belongs to.
 
 ## Routines {#data:routines}
 
@@ -38,4 +38,4 @@ Read and update.
 
 ## Changes {#data:changes}
 
-Read, create and delete, and put a set of records back.
+Read, create, update and delete, and put a set of records back.

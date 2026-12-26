@@ -18,4 +18,4 @@ It also keeps a journal:
         put everything back    keep the notes for Undo
 ```
 
-The last 20 changes can be undone, newest first. Opening a new day clears them.
+The last 20 changes can be undone, in any order. Opening a new day clears them.

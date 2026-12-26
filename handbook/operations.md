@@ -6,7 +6,7 @@
 
 ## List tasks {#listTasks}
 
-Open, waiting, done or cancelled. Every word of a search must start a word in the title, code or notes.
+Open, waiting, done, cancelled, deleted or all, narrowed by day, due date or project, in the order you choose. Every word of a search must start a word in the title, code or notes.
 
 ## View task {#viewTask}
 
@@ -18,7 +18,7 @@ Gives it a code from its project, such as `GAR-006`, or `TSK-003` without one. T
 
 ## Edit task {#updateTask}
 
-Its title, notes, project, priority, estimate, due date and steps.
+Its title, notes, project, priority, estimate, due date, picture and steps.
 
 ## Sort task {#sortTask}
 
@@ -48,6 +48,18 @@ Clears how long it took.
 
 Keeps it, with a reason if you give one.
 
+## Change several tasks {#changeTasks}
+
+Gives them the same project, priority or day. If one can’t change, none do.
+
+## Delete {#deleteTasks}
+
+Puts tasks out of sight, with everything about them kept. Pause one that is being timed first.
+
+## Bring back {#restoreTasks}
+
+Brings them back as they were, with their day, their steps and their time.
+
 ### Projects
 
 ## List projects {#listProjects}
@@ -66,6 +78,14 @@ Two projects can’t share a name. The first three letters start its tasks’ co
 
 Also archives it, or brings it back.
 
+## Save bookmark {#saveBookmark}
+
+Keeps a link. The same address again replaces the old one.
+
+## Remove bookmark {#removeBookmark}
+
+Takes it off the project.
+
 ### Today
 
 ## Open day {#openDay}
@@ -78,7 +98,7 @@ The stack with times, what is finished, and how full the day is.
 
 ## Add to today {#addToDay}
 
-`place` is `now`, `next` or `end`.
+`place` is `now`, `next` or `end`. `before` puts it just before another item instead.
 
 ## Add activity or break {#addEntry}
 
@@ -87,6 +107,10 @@ Something for today only.
 ## Move item {#moveEntry}
 
 Up, down, to the top or to the bottom.
+
+## Place item {#placeEntry}
+
+Just before another item, or at the end. Dragging uses this.
 
 ## Change minutes {#resizeEntry}
 
@@ -122,11 +146,27 @@ Finishes the task behind it too.
 
 Starts one now.
 
+## List time spent {#listTime}
+
+Each stretch on a task, or on one item in a stack.
+
+## Correct time spent {#correctTime}
+
+Says how long a stretch really was. Sending `null` goes back to the clock.
+
+## Change how long it took {#reportTime}
+
+For a finished task, at any time.
+
 ### Review
 
 ## List suggestions {#listSuggestions}
 
 [Why each is offered](domains.md#domain:review) comes with it.
+
+## Place suggestion {#suggestTask}
+
+Puts a task where you want it in the suggestions. One in today leaves the stack.
 
 ## Set time available {#setBudget}
 
@@ -168,6 +208,10 @@ Send only what changes.
 
 What Undo would take back.
 
-## Undo {#undoChange}
+## List changes {#listChanges}
 
-Newest first. Time already spent is kept.
+What was done today, for everything or for one task.
+
+## Undo {#undoChanges}
+
+One change or several together. [What changed later stays](domains.md#domain:history), and the reply names it.

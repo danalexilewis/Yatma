@@ -12,7 +12,7 @@ The list follows the original’s own [feature index](https://github.com/danalex
 
 The Strata version has the planning half: tasks, projects, today’s stack, Focus, the review and routines. It has no assistant, contacts, mail, notifications, files or accounts. The README called these “left out”. They are now on the list to build.
 
-Of the 50 outcomes, 7 are built, 13 are partly built and 30 are to build.
+Of the 50 outcomes, 14 are built, 7 are partly built and 29 are to build. Step 1 is done.
 
 ## Every feature
 
@@ -25,20 +25,20 @@ Of the 50 outcomes, 7 are built, 13 are partly built and 30 are to build.
 | TASK-001 | Create and edit a task | Built | – |
 | TASK-002 | Finish a task and open it again | Built | – |
 | TASK-003 | Description, checklist and priority | Built | – |
-| TASK-004 | Undo a group of changes, with a reason, and keep later edits | Partly. Goes back one change at a time | 1 |
-| TASK-005 | Filter, sort and change several at once | Partly. Four lists and a search | 1 |
-| TASK-006 | A picture for each task, with something sensible when there isn’t one | To build | 1 |
+| TASK-004 | Undo a group of changes, with a reason, and keep later edits | Built | – |
+| TASK-005 | Filter, sort and change several at once | Built | – |
+| TASK-006 | A picture for each task, with something sensible when there isn’t one | Built | – |
 | TASK-007 | Add your own private pictures | To build | 8 |
 | TASK-008 | A day to do it, separate from the day it is due | Built | – |
-| TASK-009 | Delete a task and bring it back | Partly. You can cancel, but not delete | 1 |
+| TASK-009 | Delete a task and bring it back | Built | – |
 
 ### Today, Focus and routines
 
 | ID | Feature | Now | Step |
 | --- | --- | --- | --- |
-| TODAY-001 | Put the day in order, move things to later, take them off | Partly. Buttons only, no dragging or swiping | 1 |
+| TODAY-001 | Put the day in order, move things to later, take them off | Built | – |
 | TODAY-002 | Activities and breaks | Built | – |
-| TODAY-003 | Correct the time you recorded | Partly. Only when you finish | 1 |
+| TODAY-003 | Correct the time you recorded | Built | – |
 | PLAYER-001 | Time your work, and change how long it gets | Built | – |
 | PLAYER-002 | Routines you can use again | Built | – |
 | PLAYER-003 | Forest, rain and sea sounds, with their own volume | Partly. Pictures, no sound | 2 |
@@ -49,7 +49,7 @@ Of the 50 outcomes, 7 are built, 13 are partly built and 30 are to build.
 
 | ID | Feature | Now | Step |
 | --- | --- | --- | --- |
-| PROJECT-001 | Create, describe and archive projects | Partly. No bookmarks or pictures | 1 |
+| PROJECT-001 | Create, describe and archive projects | Built | – |
 | PROJECT-002 | Wrap up a project and keep what was learned | To build | 6 |
 | PAGE-001 | Read, edit, pin and restore pages, and ask about one | To build | 6 |
 
@@ -109,8 +109,8 @@ The index doesn’t give these their own ID.
 
 | Feature | In the original | Now | Step |
 | --- | --- | --- | --- |
-| Drag between today and the suggestions, or to “Later” | `src/features/home/ReviewDrag.tsx` | Buttons only | 1 |
-| “Follow up in one week” and “in two weeks” | `src/application/replyFollowUp.ts` | Partly. You choose the day | 1 |
+| Drag between today and the suggestions, or to “Later” | `src/features/home/ReviewDrag.tsx` | Built | – |
+| “Follow up in one week” and “in two weeks” | `src/application/replyFollowUp.ts` | Built | – |
 | Contacts, and what people owe you | `src/features/contacts/` | To build | 3 |
 | Tasks as Markdown files, in a folder you choose | `src/db/taskFolder.ts`, `src/db/documents.ts` | To build | 4 |
 | Talk through your list | `src/features/home/reviewSpeech.ts` | To build | 7 |
@@ -130,7 +130,7 @@ File names are from `apps/mobile/` in the original.
 
 Each step ends with something you can try. Every step also updates the handbook, the previews, the tests and the README. Steps 1 to 4 need no account and no signal.
 
-1. **Finish the everyday work.** Filters, sorting, choosing several, deleting, dragging, swiping, covers, bookmarks, correcting time, and undo that keeps later edits.
+1. **Finish the everyday work.** Done, 26 December 2026. Filters, sorting, choosing several, deleting, dragging, swiping, covers, bookmarks, correcting time, and undo that keeps later edits. What still needs a phone is under “How it is checked”.
 2. **The look and the way around.** Dark mode and accents, sounds in Focus, a wide layout for tablets and desktops, jumping straight to a task, and settings in sections.
 3. **People and reminders.** Contacts, what they owe you, and the three phone notifications.
 4. **Your files.** Tasks and projects as Markdown files, and the export of your history. The history that export needs comes first.
@@ -148,14 +148,28 @@ Each step ends with something you can try. Every step also updates the handbook,
 | **Run** may reach a phone app’s own server. Added on 26 December 2026 | 8 |
 | **Run** may reach one named outside address, for the assistant | 6 |
 | Canvas stand-ins for notifications on a schedule, the clipboard and sharing | 3, 6 |
-| Dragging that works on a phone and in a browser, with only the allowed packages | 1 |
+| A stand-in for `expo-crypto`, if a task that names an email address should show that person’s Gravatar, as in the original | Any |
 
 ## How it is checked
 
 - A test for each operation, as now, and one for each rule that comes from the original’s tests.
 - Each screen used in a browser, at phone, tablet and desktop widths. Headings and tabs must not move.
 - Files, sounds, notifications and speech need a real phone. A step says so until somebody has tried them.
+- Step 1 was used in a browser only, with a mouse, with touch and with the keyboard. On an iPhone and an Android phone, somebody still needs to try:
+  - dragging by the handle, and that the list keeps still under it and scrolls near its edges
+  - swiping a row, and scrolling when the thumb starts on one
+  - VoiceOver and TalkBack: “Move up” and “Move down” on a handle, and choosing several tasks
+  - a cover from a link in the notes. A browser isn’t allowed to read other sites, so it only shows the site’s icon
 - The assistant is tested with a pretend model. A real one needs your key, and costs money.
+
+## What step 1 does differently
+
+- **Undo with one tap** is still at the top of each tab, and doesn’t ask why. **Recent changes** undoes several together, and asks for a reason as the original does. The list starts again each day and holds 20 changes.
+- **Your own order** is still the usual order of the task list. The original’s five are under **Filter and sort**.
+- **Several tasks at once** can also get a day or a priority, or be deleted. The original only sets the project.
+- **A deleted task comes back as it was**, even if it was finished. The original opens it again.
+- **Pictures are web addresses.** Photos from the phone wait for TASK-007 in step 8, because the text the workspace is saved as has little room.
+- **A site’s icon comes from the site itself.** The original asks Google for it.
 
 ## Decisions for you
 

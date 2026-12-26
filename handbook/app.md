@@ -29,6 +29,8 @@ There is no server and there are no accounts. Everything stays on the phone.
 | What the review suggests | [Review domain](domains.md#domain:review) |
 | Where a sorted task lands | [Tasks domain](domains.md#domain:tasks) |
 | A screen | [Pages](pages.md), in `app/` |
+| What Undo puts back | [History domain](domains.md#domain:history) |
+| Dragging and swiping | `Drag.tsx` and `SwipeRow.tsx` in `components/internal/` |
 | What is stored | [Models](models.md) |
 | Colours and the Focus scenes | `theme.ts` |
 
@@ -37,7 +39,7 @@ There is no server and there are no accounts. Everything stays on the phone.
 1. One clock runs at a time.
 2. An open task scheduled for today is in the stack once.
 3. A break follows each stretch of work, and never ends the day.
-4. Undo keeps the time already spent on an item, for as long as the item is there.
+4. Undo keeps what was changed later, and the time already spent on an item for as long as the item is there.
 5. The rules never read a clock. The caller passes `now` and `today`.
 
 ### Run it
