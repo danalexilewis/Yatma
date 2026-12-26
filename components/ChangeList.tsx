@@ -68,7 +68,8 @@ function undoneNote({ at, reason }: NonNullable<Change['undone']>) {
 const styles = StyleSheet.create({
   list: { borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, overflow: 'hidden', backgroundColor: colors.surface },
   item: { flexDirection: 'row', alignItems: 'center', minHeight: 56, borderBottomWidth: 1, borderBottomColor: colors.line },
-  noBox: { width: 32 },
+  // As wide as a box, so that all the words line up.
+  noBox: { width: 44 },
   chosen: { backgroundColor: colors.pineSoft },
   pressed: { opacity: 0.6 },
   words: { flex: 1, gap: 2, paddingVertical: space.sm, paddingHorizontal: space.md },
