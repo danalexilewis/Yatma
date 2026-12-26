@@ -27,6 +27,8 @@ const UNREADABLE = 'yatma.workspace.unreadable'
 // What to tell somebody about their saved work, or '' when all is well.
 let trouble = ''
 let hasSaved = false
+// Whether saving may write over what is there. Not while it is the only copy of unreadable work.
+let mayReplace = true
 
 function readStorage() {
   try {
@@ -43,13 +45,24 @@ function openWorkspace(): Workspace {
   try {
     return readSaved(saved)
   } catch {
-    trouble = 'Yatma couldn’t read your saved work, so it started afresh. The old copy is kept on this device.'
-    localStorage.setItem(UNREADABLE, saved)
+    keepAside(saved)
     return sampleWorkspace(today(), Date.now())
   }
 }
 
+function keepAside(saved: string) {
+  try {
+    localStorage.setItem(UNREADABLE, saved)
+    trouble = 'Yatma couldn’t read your saved work, so it started afresh. The old copy is kept on this device.'
+  } catch {
+    mayReplace = false
+    trouble =
+      'Yatma couldn’t read your saved work, and there is no room here to set it aside. So that it isn’t lost, nothing you do now is saved. Free some space, then open Yatma again.'
+  }
+}
+
 function save() {
+  if (!mayReplace) return
   try {
     localStorage.setItem(WORKSPACE, JSON.stringify(workspace))
     if (trouble === NO_ROOM) trouble = ''

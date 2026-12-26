@@ -13,7 +13,7 @@ Newest first. See “Releases” in `AGENTS.md`.
 - Bookmarks on a project.
 - Follow up in one week or in two weeks.
 - The space bar works on every box and choice, and a screen reader in a browser hears which are chosen.
-- A saved workspace that can’t be read is kept aside instead of being replaced. Yatma says so, and also when the device has no room to save.
+- A saved workspace that can’t be read is kept aside instead of being replaced. Yatma says so, and also when the device has no room to save. With no room to keep a copy, it leaves the old work alone and saves nothing.
 
 Work saved by 1.0.0 opens as it was.
 

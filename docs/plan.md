@@ -139,7 +139,7 @@ Each step ends with something you can try. Every step also updates the handbook,
 7. **Your voice.** Dictation, and talking through your list.
 8. **Accounts and several devices.** Sign-in, a server, sync, pictures, usage and deleting an account.
 9. **Gmail.** Reading matching mail, and what needs a decision.
-10. **Ready to publish.** Builds for iPhone and Android, under the original’s name in the stores, `com.yatma.app`, and its Expo project, with a higher version number than 0.2.0. Until step 8 nobody signs in, so the stores ask only for a privacy page.
+10. **Ready to publish.** Builds for iPhone and Android, under the original’s name in the stores, `com.yatma.app`, and its Expo project, with a higher version number than 0.2.0. Until step 8 nobody signs in, so the stores ask only for a privacy page. It also needs a first start for a new person: an empty workspace with a short welcome. Today it opens on made-up tasks, which are there to try it with.
 
 ## What Strata needs
 
@@ -176,6 +176,6 @@ Each step ends with something you can try. Every step also updates the handbook,
 | Question | Default | The alternative |
 | --- | --- | --- |
 | **What does the assistant run on?** | OpenRouter, with your own key on the device, like the original | Anthropic’s API directly |
-| **Where do accounts live?** The original uses Clerk and Cloudflare | A small server of our own, with codes by email | Clerk and Cloudflare. Strata would have to allow both |
+| **Where do accounts live?** The original uses Clerk and Cloudflare | A small server of our own, with codes by email and its data in Turso. SQLite on your own computer | Clerk and Cloudflare. Strata would have to allow both |
 | **How does sync settle two edits?** The original has since stopped sending task changes to its server, and is rethinking this | Wait until step 8, and copy what the original has settled on | Build the older design now |
 | **Gmail** needs a Google project that Google has checked | Leave it until step 9 | Leave it out |
