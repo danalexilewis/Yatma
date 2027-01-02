@@ -33,6 +33,8 @@ There is no server and there are no accounts. Everything stays on the phone.
 | Dragging and swiping | `Drag.tsx` and `SwipeRow.tsx` in `components/internal/` |
 | What is stored | [Models](models.md) |
 | Colours, light, dark and the Focus scenes | `theme.ts` |
+| What a brain dump says | `capture.ts` |
+| Reminders and the Lock Screen | `notices.ts` says what, `notify.ts` and `liveActivityView.tsx` show it |
 | When a sound plays | `ambience.ts`. How it plays is in `sound.ts` |
 | The menu, and what **Jump to…** finds | `places.ts` |
 

@@ -38,7 +38,9 @@ A task you sort joins the end of its box in the list, ahead of anything less pre
 
 1. Every open task scheduled for the day is there once.
 2. A break follows each stretch of work as long as `workMinutes`, which is two hours at first. It never ends the day.
-3. Items are numbered from 0.
+3. Items are numbered from 0, with pinned ones last.
+
+`forecast` then says when each happens. A pinned item is placed by its time: whatever it lands on stops for it and carries on after. None goes ahead of the item being timed.
 
 A break of your own starts the count again. One you removed doesn’t come back that day.
 
