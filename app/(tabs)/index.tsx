@@ -220,7 +220,8 @@ export function Today() {
           </View>
         )}
         {doneId !== '' && <Done key={doneId} taskId={doneId} onClose={() => setDoneId('')} />}
-        {moved > 0 && <Note>{'Moved ' + plural(moved, 'task', 'tasks') + ' to tomorrow. Undo, at the top, brings them back.'}</Note>}
+        {/* Gone once a task is back, as after Undo. */}
+        {moved > 0 && !stack.some((item) => item.entry.kind === 'task') && <Note>{'Moved ' + plural(moved, 'task', 'tasks') + ' to tomorrow. Undo, at the top, brings them back.'}</Note>}
         <Section title={'Your stack · ' + stack.length} note={endNote(stack)}>
           {openId === '' && <Problem message={problem} />}
           <DragList id="stack">{stack.map(row)}</DragList>
