@@ -1,5 +1,5 @@
 ---
-lastUpdatedAt: 2026-12-26
+lastUpdatedAt: 2027-01-02
 status: in progress
 ---
 # Yatma · Matching the original
@@ -12,7 +12,9 @@ The list follows the original’s own [feature index](https://github.com/danalex
 
 The Strata version has the planning half: tasks, projects, today’s stack, Focus, the review and routines, with its look and its sounds. It has no assistant, contacts, mail, notifications, files or accounts. The README called these “left out”. They are now on the list to build.
 
-Of the 50 outcomes, 17 are built, 5 are partly built and 28 are to build. Steps 1 and 2 are done.
+Of the 50 outcomes, 20 are built, 5 are partly built and 25 are to build. Steps 1 and 2 are done, and the reminders from step 3.
+
+Version 1.3.0 also adds things the original doesn’t have: pinned times, several tasks at once, steps in Focus, and the Lock Screen. [The comparison with Tiimo](tiimo-comparison.md) says why.
 
 ## Every feature
 
@@ -42,8 +44,8 @@ Of the 50 outcomes, 17 are built, 5 are partly built and 28 are to build. Steps 
 | PLAYER-001 | Time your work, and change how long it gets | Built | – |
 | PLAYER-002 | Routines you can use again | Built | – |
 | PLAYER-003 | Forest, rain and sea sounds, with their own volume | Built | – |
-| PLAYER-004 | A reminder when the time is up | To build | 3 |
-| PLAYER-005 | Say so when reminders aren’t available | To build | 3 |
+| PLAYER-004 | A reminder when the time is up | Built. Not yet tried on a phone | – |
+| PLAYER-005 | Say so when reminders aren’t available | Built | – |
 
 ### Projects and pages
 
@@ -75,7 +77,7 @@ Of the 50 outcomes, 17 are built, 5 are partly built and 28 are to build. Steps 
 | ID | Feature | Now | Step |
 | --- | --- | --- | --- |
 | REVIEW-001 | Go through what needs a decision, with no signal | Partly. Tasks, not messages | 9 |
-| REVIEW-002 | An invitation to review, at the time you choose | To build | 3 |
+| REVIEW-002 | An invitation to review, at the time you choose | Built. Not yet tried on a phone | – |
 | GMAIL-001 | Connect Gmail, read matching mail, disconnect | To build | 9 |
 
 ### Settings
@@ -132,7 +134,7 @@ Each step ends with something you can try. Every step also updates the handbook,
 
 1. **Finish the everyday work.** Done, 26 December 2026. Filters, sorting, choosing several, deleting, dragging, swiping, covers, bookmarks, correcting time, and undo that keeps later edits. What still needs a phone is under “How it is checked”.
 2. **The look and the way around.** Done, 26 December 2026. Dark mode and accents, sounds in Focus, a wide layout for tablets and desktops, jumping straight to a task, and settings in sections. What still needs a phone is under “How it is checked”.
-3. **People and reminders.** Contacts, what they owe you, and the three phone notifications.
+3. **People and reminders.** Contacts, what they owe you, and the notification for a reply that is due. The other two are done.
 4. **Your files.** Tasks and projects as Markdown files, and the export of your history. The history that export needs comes first.
 5. **The conversation, without the assistant.** One long thread, with quick notes, live task lists, mentions, search and the four ways to prioritise.
 6. **The assistant.** Your own key, the tools it may use, a card for each change with undo, planning a day, skills, pages, and text to copy or share.

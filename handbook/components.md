@@ -70,9 +70,13 @@ Four boxes, and a tray for tasks nobody has sorted. Each box lights up when a ch
 
 The clock and its buttons: five minutes less, play or pause, five minutes more, and finish. In a wide window it lists everything that comes next. Its parts keep one height, so the buttons stay put from item to item.
 
-## FinishCard {#ui:FinishCard}
+## FinishedNote {#ui:FinishedNote}
 
-Asks how long a task really took. The clock’s answer is filled in. You can finish without one.
+Says a task is finished, and offers to change how long it took.
+
+## BrainDump {#ui:BrainDump}
+
+Several things written at once, one to a line, with what Yatma read from each. Only ticked lines are added.
 
 ## SceneChooser {#ui:SceneChooser}
 

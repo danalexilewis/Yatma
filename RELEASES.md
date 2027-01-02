@@ -2,6 +2,21 @@
 
 Newest first. See “Releases” in `AGENTS.md`.
 
+## 1.3.0 — 2 January 2027
+
+- **Steps in Focus.** A task’s steps show under its clock, to tick as you go.
+- **Finish at one press.** It takes the clock’s time, and then offers to change it. It no longer asks first.
+- **Move the rest to tomorrow**, from Today.
+- **Add** is at the top of Today.
+- **Pin to a time.** Hold an item to a time, such as a call at 2 pm. Whatever it lands on stops for it, and the finish time allows for it.
+- **Several at once.** Write or dictate one thing to a line, with a length, a day or a time if you like, and tick what to keep.
+- **Reminders**, on a phone: when time is up, and each day to review. Both start off, under **Settings → Reminders**.
+- **The Lock Screen and Dynamic Island** show the item being timed, in an iPhone build of Yatma. Expo Go doesn’t.
+
+Work saved by 1.2.0 opens as it was.
+
+Bundles: None built.
+
 ## 1.2.0 — 26 December 2026
 
 - Light, dark, or the same as the device, with eight colours. It starts the same as the device, so Yatma is now dark on a device that is. **Settings → Appearance** changes it.

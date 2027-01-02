@@ -5,6 +5,8 @@ import { ambience, type SoundState } from './ambience.ts'
 import { readLook, saveLook, usualLook, type Look } from './look.ts'
 import { pictureInPage } from './cover.ts'
 import { dayOf } from './format.ts'
+import { noticesFor, underWay, type Running } from './notices.ts'
+import { askToNotify, canNotify, scheduleNotices } from './notify.ts'
 import { sampleWorkspace } from './sample.ts'
 import { readSaved } from './saved.ts'
 import type { Workspace } from './schema.ts'
@@ -86,6 +88,48 @@ export const service = connect(workspace)
 service.openDay(at())
 save()
 
+// Reminders and the Lock Screen follow the stack. They are told only when what they show changes.
+let outside = ''
+let underway: Running | null = null
+const runningListeners = new Set<(running: Running | null) => void>()
+let scheduling = Promise.resolve()
+function tellOutside(again = false) {
+  const now = Date.now()
+  const day = service.viewDay({ now, today: dayOf(now) })
+  const notices = noticesFor(day, service.readPreferences({}), now)
+  const running = underWay(day, now)
+  const next = JSON.stringify([notices, running])
+  if (next === outside && !again) return
+  outside = next
+  // One after another, so an older plan never lands on top of a newer one.
+  scheduling = scheduling.then(() => scheduleNotices(notices)).catch(() => {})
+  underway = running
+  runningListeners.forEach((listener) => listener(running))
+}
+tellOutside(true)
+AppState.addEventListener('change', (state) => {
+  if (state === 'active') tellOutside(true)
+})
+
+// Hears which item is under way, now and whenever that changes. `lockScreen.ts` shows it.
+export function watchRunning(listener: (running: Running | null) => void) {
+  runningListeners.add(listener)
+  listener(underway)
+}
+
+export const remindersWork = canNotify
+
+// Asks the phone to let Yatma notify. Returns why not, or ''.
+export async function allowReminders() {
+  try {
+    if (!(await askToNotify())) return 'Notifications are off for Yatma. Turn them on in your phone’s settings.'
+  } catch {
+    return 'Your phone couldn’t be asked. Try again.'
+  }
+  tellOutside(true)
+  return ''
+}
+
 // The sound behind Focus. It follows the settings, whichever screen changes them.
 let soundState: SoundState = 'off'
 const soundListeners = new Set<() => void>()
@@ -145,6 +189,7 @@ export function change<T>(action: () => T): T {
   const result = action()
   save()
   sound.wants(service.readPreferences({}))
+  tellOutside()
   revision += 1
   listeners.forEach((listener) => listener())
   return result

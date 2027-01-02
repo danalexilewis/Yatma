@@ -3,13 +3,14 @@ import { useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { at, attempt, beginSound, change, service, useClock, useLook, useSoundState, useWorkspace } from '../client.ts'
-import { FinishCard } from '../components/FinishCard.tsx'
+import { FinishedNote } from '../components/FinishedNote.tsx'
 import { FocusPlayer } from '../components/FocusPlayer.tsx'
 import { SceneChooser } from '../components/SceneChooser.tsx'
 import { SoundControls } from '../components/SoundControls.tsx'
 import { CloseIcon, SilentIcon, SoundIcon } from '../components/internal/Icons.tsx'
 import { Scene } from '../components/internal/Scene.tsx'
 import type { Results } from '../contracts.ts'
+import { counted } from '../format.ts'
 import { LookOf, useColors, useStyles } from '../components/internal/look.tsx'
 import type { Scene as SceneName } from '../schema.ts'
 import { DESKTOP, radius, scenes, space, type Colors } from '../theme.ts'
@@ -30,6 +31,8 @@ export function Focus() {
   const wide = width >= DESKTOP
   const [choosing, setChoosing] = useState(false)
   const current = stack.find((item) => item.running) ?? stack[0]
+  // The task finished last, until the note about it is closed.
+  const [doneId, setDoneId] = useState('')
 
   useEffect(beginSound, [])
 
@@ -62,7 +65,10 @@ export function Focus() {
         </View>
         {!wide && choosing && <Surroundings />}
         <View style={styles.middle}>
-          {current && <Working key={current.entry.id} item={current} all={wide} next={stack.filter((item) => item !== current)} />}
+          {doneId !== '' && <Done key={doneId} taskId={doneId} onClose={() => setDoneId('')} />}
+          {current && (
+            <Working key={current.entry.id} item={current} all={wide} next={stack.filter((item) => item !== current)} onDone={setDoneId} />
+          )}
           {!current && <Clear />}
         </View>
       </ScrollView>
@@ -102,33 +108,25 @@ function Surroundings() {
   )
 }
 
-function Working({ item, next, all }: { item: Placed; next: Placed[]; all: boolean }) {
+type WorkingProps = { item: Placed; next: Placed[]; all: boolean; onDone: (taskId: string) => void }
+
+function Working({ item, next, all, onDone }: WorkingProps) {
   const styles = useStyles(makeStyles)
-  const [finishing, setFinishing] = useState(false)
   const [problem, setProblem] = useState('')
   const { entry, worked } = item
 
   function act(action: () => void) {
-    setProblem(attempt(() => change(action)))
+    const why = attempt(() => change(action))
+    setProblem(why)
+    return why === ''
   }
 
-  // A task asks how long it took first. Anything else is simply done.
-  function finish(actual?: number) {
-    act(() => service.finishEntry({ ...at(), entryId: entry.id, actual }))
+  // Finished at a press, with the clock's time. The note that follows can change it.
+  function finish() {
+    const done = act(() => service.finishEntry({ ...at(), entryId: entry.id, actual: entry.taskId ? counted(worked) : undefined }))
+    if (done && entry.taskId) onDone(entry.taskId)
   }
 
-  function check() {
-    if (entry.kind === 'task') setFinishing(true)
-    else finish()
-  }
-
-  if (finishing) {
-    return (
-      <View style={styles.asking}>
-        <FinishCard title={entry.title} counted={Math.round(worked / 60000)} onFinish={finish} onCancel={() => setFinishing(false)} />
-      </View>
-    )
-  }
   return (
     <>
       <FocusPlayer
@@ -138,7 +136,8 @@ function Working({ item, next, all }: { item: Placed; next: Placed[]; all: boole
         onPlay={(entryId) => act(() => service.playEntry({ ...at(), entryId }))}
         onPause={() => act(() => service.pauseEntry(at()))}
         onResize={(minutes) => act(() => service.resizeEntry({ ...at(), entryId: entry.id, minutes }))}
-        onFinish={check}
+        onFinish={finish}
+        onTick={(place, done) => act(() => service.tickStep({ ...at(), taskId: entry.taskId!, place, done }))}
       />
       {problem !== '' && (
         <Text accessibilityLiveRegion="polite" style={styles.problem}>
@@ -146,6 +145,23 @@ function Working({ item, next, all }: { item: Placed; next: Placed[]; all: boole
         </Text>
       )}
     </>
+  )
+}
+
+function Done({ taskId, onClose }: { taskId: string; onClose: () => void }) {
+  const styles = useStyles(makeStyles)
+  const { task } = service.viewTask({ ...at(), taskId })
+  // Undo may have opened it again.
+  if (task.status !== 'done') return null
+  return (
+    <View style={styles.asking}>
+      <FinishedNote
+        title={task.title}
+        took={task.actual}
+        onTook={(minutes) => attempt(() => change(() => service.reportTime({ ...at(), taskId, minutes })))}
+        onClose={onClose}
+      />
+    </View>
   )
 }
 

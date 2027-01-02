@@ -5,6 +5,7 @@ import { countdown, duration, spent } from '../format.ts'
 import { useColors, useStyles } from './internal/look.tsx'
 import { digits, radius, space, type Colors } from '../theme.ts'
 import { CheckIcon, MinusIcon, PauseIcon, PlayIcon, PlusIcon } from './internal/Icons.tsx'
+import { spacePresses } from './internal/keys.ts'
 
 type Placed = Results['viewDay']['stack'][number]
 
@@ -17,16 +18,19 @@ type Props = {
   onPause: () => void
   onResize: (minutes: number) => void
   onFinish: () => void
+  // Ticks or unticks a step of the task.
+  onTick: (place: number, done: boolean) => void
 }
 
 // How many coming items to list on a phone.
 const SHOWN = 3
 
 // One item, its clock and four buttons: less time, play or pause, more time, and finish.
-export function FocusPlayer({ item, next, all = false, onPlay, onPause, onResize, onFinish }: Props) {
+export function FocusPlayer({ item, next, all = false, onPlay, onPause, onResize, onFinish, onTick }: Props) {
   const colors = useColors()
   const styles = useStyles(makeStyles)
-  const { entry, project, running, left, worked } = item
+  const { entry, task, project, running, left, worked } = item
+  const steps = task?.todos ?? []
   let shown = SHOWN
   if (all) shown = next.length
   const share = 1 - left / (entry.minutes * 60000)
@@ -68,6 +72,28 @@ export function FocusPlayer({ item, next, all = false, onPlay, onPause, onResize
         </Round>
       </View>
 
+      {steps.length > 0 && (
+        <View style={styles.steps}>
+          <Text style={styles.meta}>{stepsTitle(steps)}</Text>
+          {steps.map((step, place) => (
+            <Pressable
+              key={place}
+              onPress={() => onTick(place, !step.done)}
+              accessibilityRole="checkbox"
+              accessibilityLabel={step.text}
+              aria-checked={step.done}
+              {...spacePresses(() => onTick(place, !step.done))}
+              style={({ pressed }) => [styles.step, pressed && styles.pressed]}
+            >
+              <View style={[styles.box, step.done && styles.ticked]}>
+                {step.done && <CheckIcon size={16} color={colors.focus.onAccent} />}
+              </View>
+              <Text style={[styles.stepText, step.done && styles.struck]}>{step.text}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+
       <View style={styles.next}>
         <Text style={styles.meta}>{nextTitle(next.length, shown)}</Text>
         {next.slice(0, shown).map((other) => (
@@ -96,6 +122,10 @@ function under({ entry, running, left, worked }: Placed, project?: string) {
   if (entry.kind === 'break') return 'Step away for a bit'
   if (running) return 'Under way'
   return 'Ready when you are'
+}
+
+function stepsTitle(steps: { done: boolean }[]) {
+  return steps.filter((step) => step.done).length + ' of ' + steps.length + ' steps done'
 }
 
 function nextTitle(count: number, shown: number) {
@@ -145,6 +175,12 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
   main: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.focus.accent },
   disabled: { opacity: 0.35 },
   pressed: { opacity: 0.6 },
+  steps: { paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.focus.line },
+  step: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44 },
+  box: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 2, borderColor: colors.focus.muted },
+  ticked: { borderColor: colors.focus.accent, backgroundColor: colors.focus.accent },
+  stepText: { flex: 1, fontSize: 15, lineHeight: 20, color: colors.focus.ink },
+  struck: { textDecorationLine: 'line-through', color: colors.focus.muted },
   // Room for three coming items, for the same reason.
   next: { minHeight: 176, paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.focus.line },
   nextRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44 },

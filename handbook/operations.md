@@ -36,6 +36,26 @@ Puts it aside until somebody answers. It leaves today, and the review offers it 
 
 Puts it at the top of the suggestions.
 
+## Add several tasks {#addMany}
+
+Several at once, each with its own day, length and time. One undo takes them all back.
+
+## Tick a step {#tickStep}
+
+Ticks one step, and changes nothing else.
+
+## Pin to a time {#pinEntry}
+
+Holds an item in the stack to a time, or lets it follow your order again.
+
+## Move the rest to tomorrow {#deferRest}
+
+Every task left goes to tomorrow with the time it has left. Activities and breaks left are taken off.
+
+## Change reminders {#setNotices}
+
+Whether to say when time is up, and when to invite you to review.
+
 ## Complete task {#completeTask}
 
 Stops its clock if it is running.

@@ -272,8 +272,11 @@ const saved11 = readFileSync(new URL('./workspace-1.1.0.json', import.meta.url),
 test('a workspace saved by 1.1.0 opens with nothing lost, and the sound off', () => {
   const old = JSON.parse(saved11)
   const data = readSaved(saved11)
-  const [{ volume, muted, ...preferences }] = data.preferences
-  assert.deepEqual({ ...data, preferences: [preferences] }, old)
+  // Fields added since come in at their defaults, and everything else is as it was.
+  const [{ volume, muted, timeUpNotice, reviewAt, ...preferences }] = data.preferences
+  const entries = data.entries.map(({ pinnedAt, ...entry }) => entry)
+  assert.deepEqual({ ...data, entries, preferences: [preferences] }, old)
+  assert.deepEqual([timeUpNotice, reviewAt, data.entries.some((entry) => entry.pinnedAt !== null)], [false, null, false])
   // Rain was only a view then, so it must not start to make a sound by itself.
   assert.deepEqual([preferences.scene, volume, muted], ['rain', 0.5, true])
   assert.deepEqual(readSaved(JSON.stringify(data)), data)

@@ -72,6 +72,8 @@ export const usualPreferences: Preferences = {
   scene: 'quiet',
   volume: 0.5,
   muted: true,
+  timeUpNotice: false,
+  reviewAt: null,
 }
 
 export function emptyWorkspace(): Workspace {

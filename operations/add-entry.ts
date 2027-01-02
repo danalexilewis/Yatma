@@ -17,12 +17,13 @@ export const addEntry = {
       'updateEntry',
       'deleteEntry',
     ],
-    (db, { kind, title, minutes, now, today }: Requests['addEntry']) => {
+    (db, { kind, title, minutes, pinnedAt = null, now, today }: Requests['addEntry']) => {
       if (!db.readDays().some((day) => day.id === today && day.opened)) throw Error('Open today first.')
       const places = stackOf(db.readEntries(), today).map((item) => item.position)
       const entry = db.createEntry({
         ...plainEntry(today, kind, title, minutes),
         position: Math.max(-1, ...places) + 1,
+        pinnedAt,
       })
       settleDay(db, today, now)
       return db.readEntries().find((item) => item.id === entry.id)!

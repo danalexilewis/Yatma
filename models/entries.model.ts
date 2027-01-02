@@ -18,4 +18,7 @@ export const entriesTable = z.strictObject({
   preparation: z.boolean(),
   // Brought over from the day before.
   carried: z.boolean(),
+  // The moment it is held to, such as a call at 2 pm. Null when it follows the stack's order.
+  // Added in version 1.3.0.
+  pinnedAt: z.int().nullable().default(null),
 })

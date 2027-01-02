@@ -51,6 +51,14 @@ export function MoreIcon(props: Props) {
   return <Line {...props} d="M4 7 L20 7 M4 12 L20 12 M4 17 L20 17" />
 }
 
+export function PinIcon(props: Props) {
+  return <Line {...props} d="M9 4 L15 4 L14 10 L17 13.5 L7 13.5 L10 10 Z M12 13.5 L12 20" />
+}
+
+export function PlusSignIcon(props: Props) {
+  return <Line {...props} d="M12 5 L12 19 M5 12 L19 12" />
+}
+
 export function FocusIcon(props: Props) {
   return <Line {...props} d="M4 9 L4 4 L9 4 M15 4 L20 4 L20 9 M20 15 L20 20 L15 20 M9 20 L4 20 L4 15" />
 }

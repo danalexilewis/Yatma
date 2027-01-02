@@ -7,7 +7,7 @@ import { digits, radius, space, type Colors } from '../theme.ts'
 import { Cover } from './internal/Cover.tsx'
 import { DoneCircle } from './internal/DoneCircle.tsx'
 import { DragHandle, DragRow } from './internal/Drag.tsx'
-import { BreakIcon } from './internal/Icons.tsx'
+import { BreakIcon, PinIcon } from './internal/Icons.tsx'
 import { SwipeRow, type SwipeAction } from './internal/SwipeRow.tsx'
 
 type Placed = Results['viewDay']['stack'][number]
@@ -42,6 +42,7 @@ export function StackRow({ item, open, onToggle, onFinish, onStep, right, left, 
             <DoneCircle label={'Finish ' + entry.title} done={false} onPress={onFinish} />
             {entry.kind === 'task' && <Cover task={task} project={project} size={36} />}
             {entry.kind === 'break' && <BreakIcon size={22} color={colors.muted} />}
+            {entry.pinnedAt !== null && <PinIcon size={18} color={colors.accent} />}
             <View style={styles.words}>
               <Text style={[styles.title, entry.kind === 'break' && styles.light]}>{entry.title}</Text>
               <Text style={[styles.meta, digits]}>{metaOf(item)}</Text>
@@ -55,7 +56,15 @@ export function StackRow({ item, open, onToggle, onFinish, onStep, right, left, 
   )
 }
 
-function metaOf({ entry, running, worked, left, starts, ends }: Placed) {
+function metaOf(item: Placed) {
+  const { entry, stops } = item
+  let text = timesOf(item)
+  if (entry.pinnedAt !== null) text += ' · Pinned to ' + clockTime(entry.pinnedAt)
+  if (stops !== null) text += ' · Stops for ' + stops
+  return text
+}
+
+function timesOf({ entry, running, worked, left, starts, ends }: Placed) {
   if (running && left === 0) return 'Time’s up'
   if (running) return countdown(left) + ' left'
   if (left === 0) return 'Its time has run out'

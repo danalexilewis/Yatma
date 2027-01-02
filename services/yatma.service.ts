@@ -2,6 +2,11 @@ import { checkYatma, yatmaContract, type ActionName, type Requests, type Results
 import { models, type Journal, type ModelFunctions } from '../data-access.ts'
 import { aboutResult, MOST_CHANGES, whatChanged } from '../domains/history.domain.ts'
 import type { Workspace } from '../schema.ts'
+import { addMany } from '../operations/add-many.ts'
+import { tickStep } from '../operations/tick-step.ts'
+import { pinEntry } from '../operations/pin-entry.ts'
+import { deferRest } from '../operations/defer-rest.ts'
+import { setNotices } from '../operations/set-notices.ts'
 import { listTasks } from '../operations/list-tasks.ts'
 import { viewTask } from '../operations/view-task.ts'
 import { addTask } from '../operations/add-task.ts'
@@ -110,13 +115,18 @@ export const appService = {
     readLastChange,
     listChanges,
     undoChanges,
+    addMany,
+    tickStep,
+    pinEntry,
+    deferRest,
+    setNotices,
   },
 }
 
 export type YatmaService = { [K in ActionName]: (input: Requests[K]) => Results[K] }
 
 // Changes nobody would think to undo.
-const unremembered = ['openDay', 'finishReview', 'setSound', 'undoChanges']
+const unremembered = ['openDay', 'finishReview', 'setSound', 'setNotices', 'undoChanges']
 
 // Bind each operation to the workspace, granting it only the model functions it asked for.
 // Every record it changes is noted first. If it refuses halfway, they are all put back. If it

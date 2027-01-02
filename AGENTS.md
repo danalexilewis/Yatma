@@ -96,6 +96,7 @@ They may mean the card they have open in Strata. `node .strata/strata.mjs select
 - A new field on a model gets a `.default(…)`, so work saved by an earlier version still opens. `test/everyday.test.ts` opens one.
 - An operation that changes a task finds it with `liveTask()`, which refuses a deleted one, and sets `updated: now`.
 - Everything a drag or a swipe does is also a button. Use `aria-checked` and the like, because a browser ignores `accessibilityState`.
+- While developing, look at changes with `npm run web` in a web view. Don’t build for the iPhone simulator unless asked, and say what a browser can’t show, such as notifications.
 - Keep the React Compiler off. It would cache what screens read from `service`.
 - Pictures are SVG drawn in code. Styles stay in the same file, made with `StyleSheet.create`.
 

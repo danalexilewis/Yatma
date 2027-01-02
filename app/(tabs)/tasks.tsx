@@ -4,11 +4,12 @@ import { StyleSheet, View } from 'react-native'
 import { addDays, weekday } from '../../calendar.ts'
 import { at, attempt, change, service, today, useWorkspace } from '../../client.ts'
 import { AddTask } from '../../components/AddTask.tsx'
+import { BrainDump, type Dumped } from '../../components/BrainDump.tsx'
 import { BulkBar, type BulkChange } from '../../components/BulkBar.tsx'
 import { noFilters, TaskFilters, type Filters } from '../../components/TaskFilters.tsx'
 import { TaskRow } from '../../components/TaskRow.tsx'
 import { Page, TabHeader } from '../../components/internal/Page.tsx'
-import { Chips, Field, Note, Problem } from '../../components/internal/parts.tsx'
+import { Button, Chips, Field, Note, Problem } from '../../components/internal/parts.tsx'
 import type { SwipeAction } from '../../components/internal/SwipeRow.tsx'
 import type { Requests, Results } from '../../contracts.ts'
 import { isOpen } from '../../domains/tasks.domain.ts'
@@ -48,6 +49,7 @@ export function Tasks() {
   const [swipedId, setSwipedId] = useState('')
   const [selecting, setSelecting] = useState(false)
   const [picked, setPicked] = useState<string[]>([])
+  const [dumping, setDumping] = useState(false)
   const rows = service.listTasks({ today: today(), show, query, ...askFor(filters) })
   const open = service.listTasks({ today: today(), show: 'open' }).length
   // Only what you can see is changed, even if a filter has hidden something chosen before.
@@ -67,6 +69,12 @@ export function Tasks() {
 
   function add(title: string) {
     return attempt(() => change(() => service.addTask({ ...at(), title })))
+  }
+
+  function addSeveral(items: Dumped[]) {
+    const why = attempt(() => change(() => service.addMany({ ...at(), items })))
+    if (why === '') setDumping(false)
+    return why
   }
 
   function tick({ task }: Row) {
@@ -165,7 +173,13 @@ export function Tasks() {
     <>
       <TabHeader title="Tasks" note={plural(open, 'open task', 'open tasks')} />
       <Page footer={footer}>
-        <AddTask onAdd={add} wanted={wanted !== undefined} />
+        <View style={styles.list}>
+          <AddTask onAdd={add} wanted={wanted !== undefined} />
+          <View style={styles.start}>
+            <Button label="Add several at once" kind="quiet" expanded={dumping} onPress={() => setDumping(!dumping)} />
+          </View>
+          {dumping && <BrainDump today={today()} usualDay={null} onAdd={addSeveral} />}
+        </View>
         <View style={styles.find}>
           <Chips label="Show" bare options={shows} value={show} onChange={showOnly} />
           <Field label="Search" placeholder="A word, or a code such as TSK-001" value={query} onChangeText={setQuery} maxLength={100} />
@@ -200,4 +214,4 @@ function askFor({ scheduled, due, sort, project }: Filters) {
   return ask
 }
 
-const styles = StyleSheet.create({ find: { gap: space.md }, list: { gap: space.sm } })
+const styles = StyleSheet.create({ find: { gap: space.md }, list: { gap: space.sm }, start: { alignItems: 'flex-start' } })

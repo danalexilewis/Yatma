@@ -1,5 +1,5 @@
 import type { Day, Entry, Interval, Preferences, Task } from '../schema.ts'
-import { leftOn, runningInterval, workedOn } from './focus.domain.ts'
+import { leftOn, minutesToCarry, runningInterval, workedOn } from './focus.domain.ts'
 import { isOpen } from './tasks.domain.ts'
 export const todayDomain = {
   id: 'today',
@@ -19,6 +19,8 @@ export const todayDomain = {
     'laterEntry',
     'deferEntry',
     'removeEntry',
+    'pinEntry',
+    'deferRest',
   ],
 } as const
 
@@ -67,7 +69,8 @@ export type Settlement = { create: NewEntry[]; update: { id: string; changes: Pa
 // Puts a day in order after a change:
 // 1. Every open task scheduled for the day is in the stack once, and nothing else is.
 // 2. A break follows each stretch of work as long as `workMinutes`, but never ends the day.
-// 3. Items are numbered from 0.
+// 3. Items are numbered from 0, in your order. Pinned ones come after, because their time
+//    places them and not their number.
 export function settle({ day, entries, tasks, intervals, preferences, now }: Records): Settlement {
   const result: Settlement = { create: [], update: [], remove: [] }
   const due = tasks.filter((task) => isOpen(task) && task.scheduledDate === day.id)
@@ -87,7 +90,9 @@ export function settle({ day, entries, tasks, intervals, preferences, now }: Rec
   }
 
   const breaks = entries.filter((entry) => entry.status === 'pending' && untouched(entry, intervals))
-  const planned = withBreaks(stack, { day, breaks, intervals, preferences, now })
+  const flexible = stack.filter((entry) => entry.pinnedAt === null)
+  const pinned = stack.filter((entry) => entry.pinnedAt !== null)
+  const planned: (Entry | NewEntry)[] = [...withBreaks(flexible, { day, breaks, intervals, preferences, now }), ...pinned]
   planned.forEach((entry, position) => {
     if (!('id' in entry)) {
       result.create.push({ ...entry, position })
@@ -131,7 +136,7 @@ function minutesLeft(entry: Entry | NewEntry, intervals: Interval[], now: number
   return entry.minutes
 }
 
-const blank = { taskId: null, position: 0, status: 'pending', afterId: null, preparation: false, carried: false } as const
+const blank = { taskId: null, position: 0, status: 'pending', afterId: null, preparation: false, carried: false, pinnedAt: null } as const
 
 export function taskEntry(dayId: string, task: Task, usualMinutes: number): NewEntry {
   return {
@@ -152,6 +157,17 @@ export function plainEntry(dayId: string, kind: 'activity' | 'break', title: str
   return { ...blank, dayId, kind, title, minutes }
 }
 
+// The item a task leaves for tomorrow, with the time it has left. A pin belongs to its day, so it
+// stays behind.
+export function carriedEntry(day: string, task: Task, entry: Entry, intervals: Interval[], now: number, position: number): NewEntry {
+  return {
+    ...taskEntry(day, task, entry.minutes),
+    minutes: minutesToCarry(entry, intervals, now),
+    position,
+    carried: true,
+  }
+}
+
 export type Placed = {
   entry: Entry
   worked: number
@@ -159,13 +175,24 @@ export type Placed = {
   running: boolean
   starts: number
   ends: number
+  // The pinned item that interrupts it, if one does.
+  stops: string | null
 }
 
-// When each item starts and ends, if you work straight down the stack from now.
+// When each item starts and ends, if you work straight down the stack from now. Pinned items
+// happen at their time, and whatever is under way then stops for them and carries on after. The
+// answer is in the order things happen.
 export function forecast(stack: Entry[], intervals: Interval[], now: number): Placed[] {
   const running = runningInterval(intervals)
+  // One that is running, or whose time has passed, is due now.
+  const due = (entry: Entry) => {
+    if (running?.entryId === entry.id) return now
+    return Math.max(now, entry.pinnedAt!)
+  }
+  const waiting = stack.filter((entry) => entry.pinnedAt !== null).sort((a, b) => due(a) - due(b))
   let clock = now
-  return stack.map((entry) => {
+
+  function place(entry: Entry): Placed {
     const left = leftOn(entry, intervals, now)
     const starts = clock
     clock += left
@@ -176,8 +203,34 @@ export function forecast(stack: Entry[], intervals: Interval[], now: number): Pl
       running: running?.entryId === entry.id,
       starts,
       ends: clock,
+      stops: null,
     }
-  })
+  }
+
+  const placed: Placed[] = []
+  for (const entry of stack) {
+    if (entry.pinnedAt !== null) continue
+    // Nothing goes ahead of the item whose clock is going: you are on it already.
+    const going = running?.entryId === entry.id
+    while (!going && waiting.length > 0 && due(waiting[0]) <= clock) placed.push(place(waiting.shift()!))
+    const item = place(entry)
+    placed.push(item)
+    // Whatever is pinned inside it takes its turn, and the rest of the item follows.
+    while (waiting.length > 0 && due(waiting[0]) < item.ends && !(going && due(waiting[0]) <= now)) {
+      const pinned = waiting.shift()!
+      clock = due(pinned)
+      const other = place(pinned)
+      placed.push(other)
+      item.stops ??= pinned.title
+      item.ends += other.left
+      clock = item.ends
+    }
+  }
+  for (const entry of waiting) {
+    clock = Math.max(clock, due(entry))
+    placed.push(place(entry))
+  }
+  return placed
 }
 
 // Minutes of open tasks against the minutes free for them. Activities and breaks don't count.
