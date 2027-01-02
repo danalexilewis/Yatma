@@ -21,6 +21,7 @@ export function Preview() {
         onResize={nothing}
         onLater={nothing}
         onDefer={nothing}
+        onPin={() => {}}
         onRemove={nothing}
         onOpen={nothing}
       />

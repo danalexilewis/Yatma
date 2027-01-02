@@ -1,13 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router'
+import { useState } from 'react'
 import { StyleSheet, useWindowDimensions, View } from 'react-native'
-import { at, beginSound, change, service, setLook, startAgain, useLook, useSoundState, useWorkspace } from '../client.ts'
+import { allowReminders, at, beginSound, change, remindersWork, service, setLook, startAgain, useLook, useSoundState, useWorkspace } from '../client.ts'
 import { LookChooser } from '../components/LookChooser.tsx'
 import { SceneChooser } from '../components/SceneChooser.tsx'
 import { SettingsMenu } from '../components/SettingsMenu.tsx'
 import { SoundControls } from '../components/SoundControls.tsx'
 import { Page } from '../components/internal/Page.tsx'
-import { Chips, ConfirmButton, Section, Stepper } from '../components/internal/parts.tsx'
-import { duration } from '../format.ts'
+import { Button, Chips, ConfirmButton, Field, Note, Problem, Section, Stepper } from '../components/internal/parts.tsx'
+import { clockTime, duration, momentOf, readTime } from '../format.ts'
 import { sectionFor, type SettingsSection } from '../places.ts'
 import type { Scene } from '../schema.ts'
 import { space, TABLET } from '../theme.ts'
@@ -45,6 +46,7 @@ export default Settings
 
 function Part({ section }: { section: SettingsSection }) {
   if (section === 'sound') return <Sound />
+  if (section === 'reminders') return <Reminders />
   if (section === 'day') return <Day />
   if (section === 'device') return <Device />
   return <Appearance />
@@ -112,6 +114,70 @@ function Day() {
       </Section>
     </>
   )
+}
+
+// When the review invitation starts out, if you turn it on.
+const EVENING = 17 * 60
+
+function Reminders() {
+  useWorkspace()
+  const { timeUpNotice, reviewAt } = service.readPreferences({})
+  const [problem, setProblem] = useState('')
+  const [text, setText] = useState('')
+  let timeUp: Answer = 'off'
+  if (timeUpNotice) timeUp = 'on'
+  let review: Answer = 'off'
+  if (reviewAt !== null) review = 'on'
+
+  if (!remindersWork) {
+    return (
+      <Section title="Reminders">
+        <Note>A browser can’t remind you later. Open Yatma on your phone to turn these on.</Note>
+      </Section>
+    )
+  }
+
+  // Saves the choice, then asks the phone if anything is to be shown.
+  async function set(changes: { timeUpNotice?: boolean; reviewAt?: number | null }) {
+    change(() => service.setNotices({ ...at(), ...changes }))
+    setProblem('')
+    if (changes.timeUpNotice === false || changes.reviewAt === null) return
+    setProblem(await allowReminders())
+  }
+
+  function setTime() {
+    const minutes = readTime(text)
+    if (minutes === undefined) {
+      setProblem('Write a time, such as 17:00 or 5pm.')
+      return
+    }
+    setText('')
+    set({ reviewAt: minutes })
+  }
+
+  return (
+    <>
+      <Section title="Time’s up" note="A notification when the time for the running item ends.">
+        <Chips label="Tell me" options={onOrOff} value={timeUp} onChange={(value) => set({ timeUpNotice: value === 'on' })} />
+      </Section>
+      <Section title="Review the day" note="An invitation each day to fit what’s left to your time.">
+        <Chips label="Invite me" options={onOrOff} value={review} onChange={(value) => set({ reviewAt: eveningIf(value) })} />
+        {reviewAt !== null && (
+          <>
+            <Note>{'Each day at ' + clockTime(momentOf('2027-01-01', reviewAt)) + '.'}</Note>
+            <Field label="Another time" placeholder="17:00" value={text} onChangeText={setText} maxLength={8} onSubmitEditing={setTime} />
+            <Button label="Change the time" onPress={setTime} />
+          </>
+        )}
+      </Section>
+      <Problem message={problem} />
+    </>
+  )
+}
+
+function eveningIf(answer: Answer) {
+  if (answer === 'on') return EVENING
+  return null
 }
 
 function Device() {

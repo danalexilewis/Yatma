@@ -4,21 +4,28 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { addDays } from '../../calendar.ts'
 import { at, attempt, change, service, today, useClock, useWorkspace } from '../../client.ts'
 import { AddToStack, type Kind } from '../../components/AddToStack.tsx'
-import { FinishCard } from '../../components/FinishCard.tsx'
+import { BrainDump, type Dumped } from '../../components/BrainDump.tsx'
+import { FinishedNote } from '../../components/FinishedNote.tsx'
 import { StackMenu } from '../../components/StackMenu.tsx'
 import { StackRow } from '../../components/StackRow.tsx'
 import { TimeList } from '../../components/TimeList.tsx'
 import { DragList, DragPage, type Drop } from '../../components/internal/Drag.tsx'
-import { FocusIcon } from '../../components/internal/Icons.tsx'
+import { FocusIcon, PlusSignIcon } from '../../components/internal/Icons.tsx'
 import { TabHeader } from '../../components/internal/Page.tsx'
-import { Button, Note, Problem, Section } from '../../components/internal/parts.tsx'
+import { Button, Chips, Note, Problem, Section } from '../../components/internal/parts.tsx'
 import type { SwipeAction } from '../../components/internal/SwipeRow.tsx'
 import type { Results } from '../../contracts.ts'
-import { clockTime, longDay, spent } from '../../format.ts'
+import { clockTime, counted, longDay, momentOf, plural, spent } from '../../format.ts'
 import { useColors, useStyles } from '../../components/internal/look.tsx'
 import { digits, space, type Colors } from '../../theme.ts'
 
 type Placed = Results['viewDay']['stack'][number]
+
+type Adding = 'closed' | 'one' | 'many'
+const ways: { value: Adding; label: string }[] = [
+  { value: 'one', label: 'One thing' },
+  { value: 'many', label: 'Several at once' },
+]
 
 // Where a dragged item can go besides another place in the stack.
 const targets = [
@@ -34,7 +41,10 @@ export function Today() {
   useWorkspace()
   useClock(1000)
   const [openId, setOpenId] = useState('')
-  const [finishingId, setFinishingId] = useState('')
+  // The task finished last, until the note about it is closed.
+  const [doneId, setDoneId] = useState('')
+  const [adding, setAdding] = useState<Adding>('closed')
+  const [moved, setMoved] = useState(0)
   const [swipedId, setSwipedId] = useState('')
   const [timesId, setTimesId] = useState('')
   const [problem, setProblem] = useState('')
@@ -50,31 +60,48 @@ export function Today() {
 
   function toggle(entryId: string) {
     setProblem('')
-    setFinishingId('')
     setSwipedId('')
     if (entryId === openId) setOpenId('')
     else setOpenId(entryId)
   }
 
-  // A task asks how long it took first. Anything else is simply done.
-  function finish({ entry }: Placed) {
+  // Finished at a press, with the clock's time. The note that follows can change it.
+  function finish({ entry, worked }: Placed) {
     setOpenId('')
-    if (entry.kind === 'task') setFinishingId(entry.id)
-    else act(() => service.finishEntry({ ...at(), entryId: entry.id }))
+    const actual = entry.taskId ? counted(worked) : undefined
+    const done = act(() => service.finishEntry({ ...at(), entryId: entry.id, actual }))
+    if (done && entry.taskId) setDoneId(entry.taskId)
   }
 
-  function finishTask(entryId: string, actual?: number) {
-    act(() => service.finishEntry({ ...at(), entryId, actual }))
-    setFinishingId('')
-  }
-
-  function add({ kind, title, minutes }: { kind: Kind; title: string; minutes: number }) {
+  function add({ kind, title, minutes, time }: { kind: Kind; title: string; minutes: number; time: number | null }) {
+    let pinnedAt: number | null = null
+    if (time !== null) pinnedAt = momentOf(today(), time)
     return attempt(() => {
       change(() => {
-        if (kind === 'task') service.addTask({ ...at(), title, estimate: minutes, scheduledDate: today() })
-        else service.addEntry({ ...at(), kind, title, minutes })
+        if (kind !== 'task') service.addEntry({ ...at(), kind, title, minutes, pinnedAt })
+        else service.addMany({ ...at(), items: [{ title, estimate: minutes, scheduledDate: today(), pinnedAt }] })
       })
     })
+  }
+
+  function addSeveral(items: Dumped[]) {
+    const why = attempt(() => change(() => service.addMany({ ...at(), items })))
+    if (why === '') setAdding('closed')
+    return why
+  }
+
+  function moveRest() {
+    let count = 0
+    const done = act(() => {
+      count = service.deferRest(at()).length
+    })
+    if (done) setMoved(count)
+  }
+
+  function showAdding() {
+    setMoved(0)
+    if (adding === 'closed') setAdding('one')
+    else setAdding('closed')
   }
 
   function later({ entry, left }: Placed) {
@@ -88,10 +115,17 @@ export function Today() {
     if (!item) return
     const entryId = item.entry.id
     setOpenId('')
-    if (!('target' in to)) act(() => service.placeEntry({ ...at(), entryId, before: to.before }))
+    if (!('target' in to)) act(() => service.placeEntry({ ...at(), entryId, before: unpinnedFrom(to.before) }))
     else if (to.target === 'later') later(item)
     else if (to.target === 'off') act(() => service.removeEntry({ ...at(), entryId }))
     else act(() => service.deferEntry({ ...at(), entryId, day: addDays(today(), 1) }))
+  }
+
+  // A pinned item is placed by its time, so dropping before one means before whatever follows it.
+  function unpinnedFrom(before: string | null) {
+    const place = stack.findIndex((item) => item.entry.id === before)
+    if (place < 0) return before
+    return stack.slice(place).find((item) => item.entry.pinnedAt === null)?.entry.id ?? null
   }
 
   function swipes(item: Placed) {
@@ -101,7 +135,8 @@ export function Today() {
       right.push({ label: 'Pause', onPress: () => act(() => service.pauseEntry(at())) })
       right.push({ label: 'Finish', onPress: () => finish(item) })
     } else right.push({ label: 'Start', onPress: () => act(() => service.playEntry({ ...at(), entryId })) })
-    const left: SwipeAction[] = [{ label: 'Do it last', onPress: () => later(item) }]
+    const left: SwipeAction[] = []
+    if (item.entry.pinnedAt === null) left.push({ label: 'Do it last', onPress: () => later(item) })
     if (item.entry.kind === 'task' && !item.running) {
       const day = addDays(today(), 1)
       left.push({ label: 'Tomorrow', onPress: () => act(() => service.deferEntry({ ...at(), entryId, day })) })
@@ -109,14 +144,17 @@ export function Today() {
     return { right, left }
   }
 
-  function menu(item: Placed, place: number) {
+  function menu(item: Placed) {
     const entryId = item.entry.id
+    // Its place among those that follow your order.
+    const flexible = stack.filter((other) => other.entry.pinnedAt === null)
+    const place = flexible.indexOf(item)
     return (
       <StackMenu
         item={item}
         today={today()}
         first={place === 0}
-        last={place === stack.length - 1}
+        last={place === flexible.length - 1}
         problem={problem}
         onPlay={() => act(() => service.playEntry({ ...at(), entryId }))}
         onPause={() => act(() => service.pauseEntry(at()))}
@@ -125,24 +163,18 @@ export function Today() {
         onLater={() => later(item)}
         onDefer={(day) => act(() => service.deferEntry({ ...at(), entryId, day }))}
         onRemove={() => act(() => service.removeEntry({ ...at(), entryId }))}
+        onPin={(minutes) => {
+          let pinnedAt: number | null = null
+          if (minutes !== null) pinnedAt = momentOf(today(), minutes)
+          act(() => service.pinEntry({ ...at(), entryId, pinnedAt }))
+        }}
         onOpen={() => router.push(`/tasks/${item.entry.taskId}`)}
       />
     )
   }
 
-  function row(item: Placed, place: number) {
-    const { entry, worked } = item
-    if (entry.id === finishingId) {
-      return (
-        <FinishCard
-          key={entry.id}
-          title={entry.title}
-          counted={Math.round(worked / 60000)}
-          onFinish={(actual) => finishTask(entry.id, actual)}
-          onCancel={() => setFinishingId('')}
-        />
-      )
-    }
+  function row(item: Placed) {
+    const { entry } = item
     return (
       <StackRow
         key={entry.id}
@@ -155,7 +187,7 @@ export function Today() {
         swiped={entry.id === swipedId}
         onSwipe={(swiped) => setSwipedId(openAfter(entry.id, swiped))}
       >
-        {menu(item, place)}
+        {menu(item)}
       </StackRow>
     )
   }
@@ -173,15 +205,31 @@ export function Today() {
           />
           <Button label={reviewLabel(view.day.reviewed)} onPress={() => router.push('/review')} />
           <Button label="Break now" onPress={() => act(() => service.takeBreak(at()))} />
+          <Button label="Add" expanded={adding !== 'closed'} icon={<PlusSignIcon size={20} />} onPress={showAdding} />
         </View>
+        {adding !== 'closed' && (
+          <View style={styles.adding}>
+            <Chips label="How to add" bare options={ways} value={adding} onChange={setAdding} />
+            {adding === 'one' && (
+              <>
+                <AddToStack usual={service.readPreferences({}).defaultMinutes} onAdd={add} />
+                <Routines onLoad={(routineId) => act(() => service.loadRoutine({ ...at(), routineId }))} />
+              </>
+            )}
+            {adding === 'many' && <BrainDump today={today()} usualDay={today()} onAdd={addSeveral} />}
+          </View>
+        )}
+        {doneId !== '' && <Done key={doneId} taskId={doneId} onClose={() => setDoneId('')} />}
+        {moved > 0 && <Note>{'Moved ' + plural(moved, 'task', 'tasks') + ' to tomorrow. Undo, at the top, brings them back.'}</Note>}
         <Section title={'Your stack · ' + stack.length} note={endNote(stack)}>
           {openId === '' && <Problem message={problem} />}
           <DragList id="stack">{stack.map(row)}</DragList>
         </Section>
-        <Section title="Add something">
-          <AddToStack usual={service.readPreferences({}).defaultMinutes} onAdd={add} />
-          <Routines onLoad={(routineId) => act(() => service.loadRoutine({ ...at(), routineId }))} />
-        </Section>
+        {stack.some((item) => item.entry.kind === 'task') && (
+          <View style={styles.row}>
+            <Button label="Move the rest to tomorrow" onPress={moveRest} />
+          </View>
+        )}
         {finished.length > 0 && (
           <Section title={'Finished · ' + finished.length} note="Choose one to see or correct its time.">
             <View>
@@ -208,6 +256,21 @@ export function Today() {
 }
 
 export default Today
+
+// The note about the task just finished.
+function Done({ taskId, onClose }: { taskId: string; onClose: () => void }) {
+  const { task } = service.viewTask({ ...at(), taskId })
+  // Undo may have opened it again.
+  if (task.status !== 'done') return null
+  return (
+    <FinishedNote
+      title={task.title}
+      took={task.actual}
+      onTook={(minutes) => attempt(() => change(() => service.reportTime({ ...at(), taskId, minutes })))}
+      onClose={onClose}
+    />
+  )
+}
 
 // The time spent on something finished. A task also has how long somebody said it took.
 function Times({ entryId, taskId }: { entryId: string; taskId: string | null }) {
@@ -260,12 +323,13 @@ function reviewLabel(reviewed: boolean) {
 }
 
 function endNote(stack: Placed[]) {
-  if (stack.length === 0) return 'Your stack is clear. Add something below, or see what the review suggests.'
-  return 'Straight through, you’d finish at ' + clockTime(stack[stack.length - 1].ends) + '.'
+  if (stack.length === 0) return 'Your stack is clear. Add something above, or see what the review suggests.'
+  return 'Straight through, you’d finish at ' + clockTime(Math.max(...stack.map((item) => item.ends))) + '.'
 }
 
 const makeStyles = (colors: Colors) => StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  adding: { gap: space.md },
   done: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44 },
   pressed: { opacity: 0.6 },
   doneTitle: { flex: 1, fontSize: 15, lineHeight: 20, textDecorationLine: 'line-through', color: colors.muted },

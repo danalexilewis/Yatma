@@ -5,7 +5,6 @@ import { addDays } from '../../calendar.ts'
 import { at, attempt, change, service, today, useWorkspace } from '../../client.ts'
 import { ChangeList } from '../../components/ChangeList.tsx'
 import { Checklist } from '../../components/Checklist.tsx'
-import { FinishCard } from '../../components/FinishCard.tsx'
 import { TimeList } from '../../components/TimeList.tsx'
 import { Cover } from '../../components/internal/Cover.tsx'
 import { DayPicker } from '../../components/internal/DayPicker.tsx'
@@ -15,7 +14,7 @@ import { Button, Chips, ConfirmButton, Field, Note, Problem, Section, Stepper } 
 import type { Requests, Results } from '../../contracts.ts'
 import { readAddress } from '../../domains/projects.domain.ts'
 import { quadrants } from '../../domains/tasks.domain.ts'
-import { dayInWords, duration, spent } from '../../format.ts'
+import { counted, dayInWords, duration, spent } from '../../format.ts'
 import type { Priority, Quadrant, Task } from '../../schema.ts'
 import { useStyles } from '../../components/internal/look.tsx'
 import { priorities, quadrantWords, space, type Colors } from '../../theme.ts'
@@ -47,7 +46,6 @@ function find(taskId: string): Shown | undefined {
 function Open({ view }: { view: Shown }) {
   const styles = useStyles(makeStyles)
   const [problem, setProblem] = useState('')
-  const [finishing, setFinishing] = useState(false)
   const { task, project, worked, inToday } = view
   const taskId = task.id
   const deleted = task.deleted !== null
@@ -62,9 +60,9 @@ function Open({ view }: { view: Shown }) {
     act(() => service.updateTask({ ...at(), taskId, ...fieldsOf(task), ...changes }))
   }
 
-  function finish(actual?: number) {
-    act(() => service.completeTask({ ...at(), taskId, actual }))
-    setFinishing(false)
+  // It takes the clock's time. “Time spent”, below, is where to change it.
+  function finish() {
+    act(() => service.completeTask({ ...at(), taskId, actual: counted(worked) }))
   }
 
   return (
@@ -83,17 +81,14 @@ function Open({ view }: { view: Shown }) {
         {project && <Button label={'Open ' + project.title} onPress={() => router.push(`/projects/${project.id}`)} />}
       </View>
       <Problem message={problem} />
-      {finishing && (
-        <FinishCard title={task.title} counted={Math.round(worked / 60000)} onFinish={finish} onCancel={() => setFinishing(false)} />
-      )}
       {deleted && (
         <View style={styles.row}>
           <Button label="Bring it back" kind="main" onPress={() => act(() => service.restoreTasks({ ...at(), taskIds: [taskId] }))} />
         </View>
       )}
-      {!finishing && !deleted && (
+      {!deleted && (
         <View style={styles.row}>
-          {!closed && <Button label="Finish" kind="main" onPress={() => setFinishing(true)} />}
+          {!closed && <Button label="Finish" kind="main" onPress={finish} />}
           {!closed && !inToday && <Button label="Do it next" onPress={() => act(() => service.addToDay({ ...at(), taskId, place: 'next' }))} />}
           {closed && <Button label="Open it again" kind="main" onPress={() => act(() => service.reopenTask({ ...at(), taskId }))} />}
         </View>

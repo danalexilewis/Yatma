@@ -7,6 +7,7 @@ import type { Project, Task } from './schema.ts'
 export const settingsSections = [
   { id: 'appearance', title: 'Appearance', about: 'Light or dark, and its colour' },
   { id: 'sound', title: 'Focus and sound', about: 'What is behind Focus, and what you hear' },
+  { id: 'reminders', title: 'Reminders', about: 'When time is up, and when to review' },
   { id: 'day', title: 'Your day', about: 'Breaks, and how long a task gets' },
   { id: 'device', title: 'This device', about: 'Where your tasks are kept' },
 ] as const

@@ -17,6 +17,7 @@ export function Preview() {
         onPlay={() => setRunning(true)}
         onPause={() => setRunning(false)}
         onResize={() => {}}
+        onTick={() => {}}
         onFinish={() => {}}
       />
     </View>

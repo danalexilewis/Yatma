@@ -97,7 +97,9 @@ export function Review() {
   }
 
   function stepPlanned(id: string, way: Way) {
-    const before = neighbour(tasks.map((item) => item.entry.id), id, way)
+    const ids = tasks.filter((item) => item.entry.pinnedAt === null).map((item) => item.entry.id)
+    if (!ids.includes(id)) return
+    const before = neighbour(ids, id, way)
     if (before !== id) act(() => service.placeEntry({ ...at(), entryId: id, before }))
   }
 
