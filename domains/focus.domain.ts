@@ -6,7 +6,7 @@ export const focusDomain = {
   x: 850,
   y: 90,
   brief: 'Working on one thing at a time, against its own clock.',
-  owns: ['playEntry', 'pauseEntry', 'finishEntry', 'takeBreak', 'listTime', 'correctTime', 'reportTime', 'setSound'],
+  owns: ['playEntry', 'pauseEntry', 'finishEntry', 'takeBreak', 'listTime', 'correctTime', 'reportTime', 'setSound', 'setNotices'],
 } as const
 
 const MINUTE = 60 * 1000

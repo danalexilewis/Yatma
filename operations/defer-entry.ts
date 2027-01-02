@@ -1,8 +1,8 @@
 import { operation } from '../data-access.ts'
 import type { Requests } from '../contracts.ts'
 import { addDays } from '../calendar.ts'
-import { minutesToCarry, runningInterval } from '../domains/focus.domain.ts'
-import { newDay, stackOf, taskEntry } from '../domains/today.domain.ts'
+import { runningInterval } from '../domains/focus.domain.ts'
+import { carriedEntry, newDay, stackOf } from '../domains/today.domain.ts'
 import { settleDay } from '../settle.ts'
 export const deferEntry = {
   id: 'deferEntry',
@@ -34,12 +34,7 @@ export const deferEntry = {
       if (day === addDays(today, 1)) {
         if (!db.readDays().some((item) => item.id === day)) db.createDay(newDay(day))
         const waiting = stackOf(db.readEntries(), day)
-        db.createEntry({
-          ...taskEntry(day, task, entry.minutes),
-          minutes: minutesToCarry(entry, intervals, now),
-          position: waiting.length,
-          carried: true,
-        })
+        db.createEntry(carriedEntry(day, task, entry, intervals, now, waiting.length))
       }
       settleDay(db, today, now)
       return task

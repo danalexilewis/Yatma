@@ -27,11 +27,41 @@ export function spent(ms: number) {
   return duration(Math.round(ms / MINUTE))
 }
 
+// What the clock counted, as how long a task took: whole minutes, or nothing if it hardly ran.
+export function counted(ms: number) {
+  const minutes = Math.round(ms / MINUTE)
+  if (minutes < 1) return undefined
+  return Math.min(1440, minutes)
+}
+
 // The day a moment falls on where you are, as 2026-12-26.
 export function dayOf(at: number) {
   const date = new Date(at)
   const month = String(date.getMonth() + 1).padStart(2, '0')
   return date.getFullYear() + '-' + month + '-' + String(date.getDate()).padStart(2, '0')
+}
+
+// The moment a number of minutes after midnight falls on a day, where you are.
+export function momentOf(day: string, minutes: number) {
+  const date = new Date(day + 'T00:00:00')
+  date.setHours(0, minutes, 0, 0)
+  return date.getTime()
+}
+
+// Reads a time somebody typed, such as 14:00, 2pm, 2.30 pm or 1430, as minutes after midnight.
+// Without am or pm, one to six o'clock means the afternoon. Returns undefined when it isn't one.
+export function readTime(text: string) {
+  const found = /^(\d{1,2})(?:[:.]?(\d{2}))?\s*(am|pm)?$/i.exec(text.trim())
+  if (!found) return
+  let hour = Number(found[1])
+  const minute = Number(found[2] ?? 0)
+  const half = found[3]?.toLowerCase()
+  if (minute > 59 || hour > 23 || (half && (hour < 1 || hour > 12))) return
+  if (half) hour = hour % 12
+  if (half === 'pm') hour += 12
+  // A leading nought, as in 02:00, means what it says.
+  if (!half && hour >= 1 && hour <= 6 && !found[1].startsWith('0')) hour += 12
+  return hour * 60 + minute
 }
 
 export function clockTime(at: number) {

@@ -40,6 +40,8 @@ const placed = z.strictObject({
   // When it starts and ends if you work straight down the stack.
   starts: z.int(),
   ends: z.int(),
+  // The pinned item that interrupts it, if one does.
+  stops: z.string().nullable(),
 })
 const dayView = z.strictObject({
   day: dayRow,
@@ -133,6 +135,26 @@ export const yatmaContract = {
   deleteTasks: route('deleteTasks', z.strictObject({ ...when, taskIds }), task.array()),
   restoreTasks: route('restoreTasks', z.strictObject({ ...when, taskIds }), task.array()),
 
+  addMany: route(
+    'addMany',
+    z.strictObject({
+      ...when,
+      items: z
+        .array(
+          z.strictObject({
+            title: task.shape.title,
+            estimate: minutes.nullable().optional(),
+            scheduledDate: day.nullable().optional(),
+            pinnedAt: z.int().nullable().optional(),
+          }),
+        )
+        .min(1)
+        .max(50),
+    }),
+    task.array(),
+  ),
+  tickStep: route('tickStep', z.strictObject({ ...when, taskId: id, place: count, done: z.boolean() }), task),
+
   listProjects: route(
     'listProjects',
     z.strictObject({ today: day, archived: z.boolean().optional() }),
@@ -162,7 +184,13 @@ export const yatmaContract = {
   ),
   addEntry: route(
     'addEntry',
-    z.strictObject({ ...when, kind: z.enum(['activity', 'break']), title: entry.shape.title, minutes }),
+    z.strictObject({
+      ...when,
+      kind: z.enum(['activity', 'break']),
+      title: entry.shape.title,
+      minutes,
+      pinnedAt: z.int().nullable().optional(),
+    }),
     entry,
   ),
   moveEntry: route('moveEntry', z.strictObject({ ...when, entryId: id, to: z.enum(['up', 'down', 'top', 'bottom']) }), entry),
@@ -170,6 +198,8 @@ export const yatmaContract = {
   placeEntry: route('placeEntry', z.strictObject({ ...when, entryId: id, before: id.nullable() }), entry),
   resizeEntry: route('resizeEntry', z.strictObject({ ...when, entryId: id, minutes }), entry),
   laterEntry: route('laterEntry', z.strictObject({ ...when, entryId: id, minutes: minutes.optional() }), entry),
+  pinEntry: route('pinEntry', z.strictObject({ ...when, entryId: id, pinnedAt: z.int().nullable() }), entry),
+  deferRest: route('deferRest', z.strictObject(when), task.array()),
   deferEntry: route('deferEntry', z.strictObject({ ...when, entryId: id, day }), task),
   removeEntry: route('removeEntry', z.strictObject({ ...when, entryId: id }), entry),
 
@@ -207,7 +237,10 @@ export const yatmaContract = {
   readPreferences: route('readPreferences', z.strictObject({}), preferences),
   updatePreferences: route(
     'updatePreferences',
-    preferences.omit({ id: true, volume: true, muted: true }).partial().extend(when),
+    preferences
+      .omit({ id: true, volume: true, muted: true, timeUpNotice: true, reviewAt: true })
+      .partial()
+      .extend(when),
     preferences,
   ),
   setSound: route(
@@ -216,6 +249,16 @@ export const yatmaContract = {
       ...when,
       volume: preferences.shape.volume.unwrap().optional(),
       muted: preferences.shape.muted.unwrap().optional(),
+    }),
+    preferences,
+  ),
+
+  setNotices: route(
+    'setNotices',
+    z.strictObject({
+      ...when,
+      timeUpNotice: preferences.shape.timeUpNotice.unwrap().optional(),
+      reviewAt: preferences.shape.reviewAt.unwrap().optional(),
     }),
     preferences,
   ),

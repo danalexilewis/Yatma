@@ -22,6 +22,8 @@ export const tasksDomain = {
     'changeTasks',
     'deleteTasks',
     'restoreTasks',
+    'addMany',
+    'tickStep',
   ],
 } as const
 
